@@ -22,7 +22,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 
-type Stats = Record<string, number>;
+type Stats = Partial<Record<string, number>>;
+type ReadProblem = "stats" | "week" | "badges" | "measurements";
 
 type Day = {
   date: string;
@@ -168,14 +169,14 @@ function Chart({
     <div className="grid gap-2">
       <svg
         viewBox="0 0 300 140"
-        className="w-full"
+        className="w-full text-accent"
         role="img"
         aria-label={`Verlauf ${metric}`}
       >
         <path
           d={path}
           fill="none"
-          stroke="#B7F34B"
+          stroke="currentColor"
           strokeWidth="3"
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -187,7 +188,7 @@ function Chart({
             cx={x(index)}
             cy={y(point.value)}
             r="4"
-            fill="#B7F34B"
+            fill="currentColor"
           />
         ))}
       </svg>
@@ -224,6 +225,7 @@ export default function FortschrittPage() {
 
   const [rows, setRows] = useState<Row[]>([]);
   const [fresh, setFresh] = useState<string[]>([]);
+  const [badgeFilter, setBadgeFilter] = useState<"all" | "earned" | "open">("all");
 
   const [metric, setMetric] =
     useState<MetricKey>("weight_kg");
@@ -238,66 +240,61 @@ export default function FortschrittPage() {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
+  const [loadProblems, setLoadProblems] = useState<ReadProblem[]>([]);
 
   const load = useCallback(
     async (refreshForm = true) => {
-      const sb = getSupabase();
-
-      const [s, w, d, e, r] = await Promise.all([
-        sb.rpc("user_stats"),
-        sb.rpc("week_overview"),
-        sb
-          .from("achievement_defs")
-          .select("*")
-          .order("sort"),
-        sb
-          .from("user_achievements")
-          .select("key"),
-        sb
-          .from("body_measurements")
-          .select("*")
-          .order("log_date", {
-            ascending: true,
-          }),
-      ]);
-
-      if (r.error) {
-        setMsg(
-          `Körperdaten konnten nicht geladen werden: ${r.error.message}`
-        );
-      } else {
-        const measurements = (r.data ?? []) as Row[];
-
-        setRows(measurements);
-
-        if (refreshForm) {
-          setForm(latestValues(measurements));
-          setDirty(new Set());
+      setLoadingData(true);
+      try {
+        const sb = getSupabase();
+        const [s, w, d, e, r] = await Promise.all([
+          sb.rpc("user_stats"),
+          sb.rpc("week_overview"),
+          sb.from("achievement_defs").select("*").order("sort"),
+          sb.from("user_achievements").select("key"),
+          sb.from("body_measurements").select("*").order("log_date", { ascending: true }),
+        ]);
+        const problems: ReadProblem[] = [];
+        const statsData = Array.isArray(s.data) ? s.data[0] : s.data;
+        if (s.error || !statsData || typeof statsData !== "object") {
+          problems.push("stats");
+          setStats({});
+        } else {
+          const counters = Object.entries(statsData).filter(([, value]) =>
+            typeof value === "number" && Number.isFinite(value) && value >= 0
+          );
+          setStats(Object.fromEntries(counters) as Stats);
         }
+        if (w.error || !Array.isArray(w.data)) {
+          problems.push("week");
+          setWeek([]);
+        } else {
+          setWeek((w.data ?? []) as Day[]);
+        }
+        if (d.error || e.error || !Array.isArray(d.data) || !Array.isArray(e.data)) {
+          problems.push("badges");
+          setDefs([]);
+          setEarned(new Set());
+        } else {
+          setDefs((d.data ?? []) as Def[]);
+          setEarned(new Set(((e.data ?? []) as { key: string }[]).map((item) => item.key)));
+        }
+        if (r.error || !Array.isArray(r.data)) {
+          problems.push("measurements");
+        } else {
+          const measurements = (r.data ?? []) as Row[];
+          setRows(measurements);
+          if (refreshForm) {
+            setForm(latestValues(measurements));
+            setDirty(new Set());
+          }
+        }
+        setLoadProblems(problems);
+      } catch {
+        setLoadProblems(["stats", "week", "badges", "measurements"]);
+      } finally {
+        setLoadingData(false);
       }
-
-      if (!s.error && s.data) {
-        setStats(s.data as Stats);
-      }
-
-      if (!w.error && w.data) {
-        setWeek(w.data as Day[]);
-      }
-
-      if (!d.error) {
-        setDefs((d.data ?? []) as Def[]);
-      }
-
-      if (!e.error) {
-        setEarned(
-          new Set(
-            ((e.data ?? []) as { key: string }[])
-              .map((item) => item.key)
-          )
-        );
-      }
-
-      setLoadingData(false);
     },
     []
   );
@@ -312,22 +309,16 @@ export default function FortschrittPage() {
 
       if (cancelled) return;
 
-      const result = await getSupabase().rpc(
-        "check_achievements"
-      );
-
-      if (
-        !cancelled &&
-        !result.error &&
-        Array.isArray(result.data) &&
-        result.data.length
-      ) {
-        setFresh(
-          (
-            result.data as { title: string }[]
-          ).map((item) => item.title)
-        );
+      // Preserve the existing award procedure, but refresh its read view after a real award.
+      try {
+        const result = await getSupabase().rpc("check_achievements");
+        if (cancelled || result.error || !Array.isArray(result.data) || !result.data.length) return;
+        setFresh(result.data.map((item) => item?.title).filter((title): title is string => typeof title === "string"));
+        await load(false);
+      } catch {
+        // Loading existing progress should still work even if checking new awards fails.
       }
+
     }
 
     void initialize();
@@ -356,7 +347,7 @@ export default function FortschrittPage() {
   }
 
   async function save() {
-    if (busy) return;
+    if (busy || loadingData || loadProblems.includes("measurements")) return;
 
     const payload: Record<string, unknown> = {};
 
@@ -466,6 +457,9 @@ export default function FortschrittPage() {
     );
   }
 
+  const unlocked = defs.filter((definition) => earned.has(definition.key)).length;
+  const shownBadges = defs.filter((definition) => badgeFilter === "all" || (earned.has(definition.key) === (badgeFilter === "earned")));
+
   const field = (
     key: MetricKey,
     label: string
@@ -477,7 +471,7 @@ export default function FortschrittPage() {
         className="field"
         inputMode="decimal"
         value={form[key]}
-        disabled={busy || loadingData}
+        disabled={busy || loadingData || loadProblems.includes("measurements")}
         onChange={(event) =>
           changeField(key, event.target.value)
         }
@@ -491,6 +485,15 @@ export default function FortschrittPage() {
         title="Mein Weg"
         subtitle="Dein Fortschritt und deine Erfolge auf einen Blick."
       />
+
+      {loadProblems.length > 0 && (
+        <section className="card flex flex-wrap items-center justify-between gap-3" aria-label="Ladeprobleme">
+          <p role="status" className="text-sm text-muted">Einige Fortschrittsdaten konnten nicht geladen werden. Bereits gespeicherte Werte bleiben erhalten.</p>
+          <button type="button" className="btn-ghost" disabled={loadingData || busy} onClick={() => void load(dirty.size === 0 && !form.note.trim())}>
+            Erneut laden
+          </button>
+        </section>
+      )}
 
       {fresh.length > 0 && (
         <p
@@ -518,7 +521,7 @@ export default function FortschrittPage() {
             className="card"
           >
             <p className="font-display text-3xl font-bold leading-none">
-              {value ?? 0}
+              {loadingData || loadProblems.includes("stats") ? "–" : value ?? "–"}
             </p>
 
             <p className="mt-1 text-xs text-muted">
@@ -536,7 +539,11 @@ export default function FortschrittPage() {
           Diese Woche
         </h2>
 
-        <ul className="grid grid-cols-7 gap-1 text-center">
+        {loadProblems.includes("week") ? (
+          <p className="text-sm text-muted">Wochenübersicht konnte nicht geladen werden.</p>
+        ) : !week.length ? (
+          <p className="text-sm text-muted">{loadingData ? "Wochenübersicht wird geladen …" : "Keine Einträge für diese Woche."}</p>
+        ) : <ul className="grid grid-cols-7 gap-1 text-center">
           {week.map((day) => {
             const full =
               day.total > 0 &&
@@ -571,7 +578,7 @@ export default function FortschrittPage() {
               </li>
             );
           })}
-        </ul>
+        </ul>}
       </section>
 
       <section
@@ -606,7 +613,7 @@ export default function FortschrittPage() {
             className="field"
             maxLength={300}
             value={form.note}
-            disabled={busy || loadingData}
+            disabled={busy || loadingData || loadProblems.includes("measurements")}
             onChange={(event) => {
               setForm((previous) => ({
                 ...previous,
@@ -619,7 +626,7 @@ export default function FortschrittPage() {
 
         <button
           className="btn-primary"
-          disabled={busy || loadingData}
+          disabled={busy || loadingData || loadProblems.includes("measurements")}
           onClick={save}
         >
           {busy
@@ -669,20 +676,32 @@ export default function FortschrittPage() {
           ))}
         </div>
 
-        <Chart
-          rows={rows}
-          metric={metric}
-          unit={unit}
-        />
+        {loadProblems.includes("measurements") ? (
+          <p className="text-sm text-muted">Körperdaten konnten nicht geladen werden.</p>
+        ) : <Chart rows={rows} metric={metric} unit={unit} />}
       </section>
 
-      <section aria-label="Erfolge">
+      <section aria-label="Halle der Erfolge">
         <h2 className="mb-3 font-display text-2xl font-semibold">
-          Erfolge ({earned.size}/{defs.length})
+          Halle der Erfolge {!loadingData && !loadProblems.includes("badges") && defs.length > 0 && `(${unlocked}/${defs.length})`}
         </h2>
 
-        <ul className="grid grid-cols-2 gap-3">
-          {defs.map((definition) => {
+        {!loadProblems.includes("badges") && defs.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Erfolge filtern">
+            {([["all", "Alle"], ["earned", "Erreicht"], ["open", "Offen"]] as const).map(([key, label]) => (
+              <button key={key} type="button" className={badgeFilter === key ? "btn-primary" : "btn-ghost"}
+                aria-pressed={badgeFilter === key} onClick={() => setBadgeFilter(key)}>{label}</button>
+            ))}
+          </div>
+        )}
+        {loadProblems.includes("badges") ? (
+          <p className="text-sm text-muted">Erfolge konnten nicht geladen werden.</p>
+        ) : !defs.length ? (
+          <p className="text-sm text-muted">{loadingData ? "Erfolge werden geladen …" : "Noch keine Erfolge verfügbar."}</p>
+        ) : !shownBadges.length ? (
+          <p className="text-sm text-muted">Für diesen Filter sind keine Erfolge sichtbar.</p>
+        ) : <ul className="grid grid-cols-2 gap-3">
+          {shownBadges.map((definition) => {
             const got = earned.has(
               definition.key
             );
@@ -693,10 +712,9 @@ export default function FortschrittPage() {
                 ] ?? Trophy
               : Lock;
 
-            const current = Math.min(
-              stats[definition.metric] ?? 0,
-              definition.threshold
-            );
+            const count = stats[definition.metric];
+            const current = loadProblems.includes("stats") || count === undefined
+              ? null : Math.min(count, definition.threshold);
 
             return (
               <li
@@ -724,7 +742,8 @@ export default function FortschrittPage() {
                   {definition.description}
                 </p>
 
-                {!got && (
+                {got && <p className="text-xs font-semibold text-accent">Erreicht</p>}
+                {!got && current !== null && (
                   <p className="text-xs text-muted">
                     {current} /{" "}
                     {definition.threshold}
@@ -733,7 +752,7 @@ export default function FortschrittPage() {
               </li>
             );
           })}
-        </ul>
+        </ul>}
       </section>
     </div>
   );

@@ -252,7 +252,12 @@ export default function DashboardPage() {
       </div>
 
       <section aria-labelledby="dashboard-shortcuts">
-        <h2 id="dashboard-shortcuts" className="mb-3 font-display text-2xl font-bold text-paper">Schnellzugriff</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="dashboard-shortcuts" className="font-display text-2xl font-bold text-paper">Schnellzugriff</h2>
+          <Link href="/fortschritt" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-accent underline-offset-4 hover:underline">
+            Fortschritt &amp; Erfolge <ChevronRight className="h-4 w-4" aria-hidden />
+          </Link>
+        </div>
         <ul className={design.shortcutGrid}>
           {SHORTCUTS.map(({ href, title, description, icon: Icon }) => (
             <li key={href} className="min-w-0">
