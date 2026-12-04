@@ -1,5 +1,6 @@
 "use client";
 
+import { SocialProfileEditor } from "@/components/SocialProfile";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -171,11 +172,7 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      <section id="profile-social" tabIndex={-1} className="card scroll-m-4 space-y-2" aria-labelledby="profile-social-heading">
-        <h2 id="profile-social-heading" className="font-display text-xl font-semibold">Social Media</h2>
-        <p className="text-sm text-accent">Instagram · TikTok · LinkedIn</p>
-        <p className="text-sm text-muted">In Vorbereitung. Sobald die Freigabe verfügbar ist, kannst du hier deine Profile eintragen und jeden Link einzeln für andere Mitglieder sichtbar machen. Standardmäßig bleibt alles privat.</p>
-      </section>
+      <SocialProfileEditor key={profile.id} userId={profile.id} profileShared={profile.is_public && profile.show_in_leaderboard} />
 
       <section id="profile-preferences" tabIndex={-1} className="card scroll-m-4 grid gap-3" aria-labelledby="profile-preferences-heading">
         <h2 id="profile-preferences-heading" className="font-display text-2xl font-semibold">Über mich</h2>
@@ -209,7 +206,7 @@ export default function ProfilePage() {
 
       <section id="profile-privacy" tabIndex={-1} className="card scroll-m-4" aria-labelledby="profile-privacy-heading">
         <h2 id="profile-privacy-heading" className="font-display text-2xl font-semibold">Privatsphäre & Benachrichtigungen</h2>
-        {toggle(isPublic, setIsPublic, "Profil öffentlich", "Nur Name, Bild, Beschreibung und Level. Körperdaten bleiben privat.")}
+        {toggle(isPublic, setIsPublic, "Profil öffentlich", "Name, Bild, Beschreibung und Level. Freigegebene Social-Media-Links sehen nur angemeldete Mitglieder über die Rangliste. Körperdaten bleiben privat.")}
         {toggle(ranking, setRanking, "In der Rangliste erscheinen")}
         {toggle(notif.daily_reminder, (v) => setNotif({ ...notif, daily_reminder: v }), "Tägliche Erinnerung")}
         {toggle(notif.weekly_report, (v) => setNotif({ ...notif, weekly_report: v }), "Wochenbericht")}

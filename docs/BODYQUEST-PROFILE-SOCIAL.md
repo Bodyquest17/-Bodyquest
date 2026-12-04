@@ -1,0 +1,13 @@
+# Freiwillige Social-Media-Links im Athletenprofil
+
+Instagram, TikTok und LinkedIn sind optional. Mitglieder können einen Profilnamen oder Profil-Link eintragen. Der Parser speichert ausschließlich den Namen und baut den öffentlichen HTTPS-Link aus einer festen Plattformadresse neu auf. Keine Trackingparameter, eingebetteten Widgets oder Kontoverknüpfungen. Löschen aller Felder entfernt den Datensatz; beim Bearbeiten eines Links bleibt die gewählte Sichtbarkeit erhalten.
+
+Bei einem leeren Eingabefeld ist „anzeigen“ vorausgewählt und transparent erklärt; erst nach Eingabe und Speichern kann ein Link sichtbar werden. Bestehende private Einstellungen werden nicht geändert. Jedes Mitglied kann die Sichtbarkeit pro Plattform direkt im Formular ändern; es gibt keine Admin-Freigabe. Die Datenbank speichert keine implizite Freigabe. Ausgegeben werden nur freigegebene Felder, wenn sowohl das öffentliche Profil als auch die Ranglisten-Teilnahme aktiv sind und das Mitglied in der aktuellen Rangliste erscheint. Die Links sind nur für angemeldete Mitglieder sichtbar. Rohdaten sind ausschließlich für den Eigentümer abruf- und änderbar. Die bestehende Profil- und Ranglistenlogik wird nicht ersetzt.
+
+Dateien: die beiden Profilseiten, `components/SocialProfile.tsx`, `lib/socialProfiles.mjs`, `lib/socialProfiles.d.mts`, `tests/social-profiles.test.mjs`, `scripts/test-social-rls.mjs`. Additive Migration: `supabase/migrations/20261204150000_bodyquest_social_links.sql`. Die Migration ändert keine bestehenden Mitgliederdaten. Ohne Migration nicht zusammenführen.
+
+Vorprüfung am 4. Dezember 2026: Exaktes BodyQuest-Projekt verifiziert. Produktionsspalten `profiles.id`, `is_public`, `show_in_leaderboard` und die Signatur/Sortierung/Filter von `get_bodyquest_leaderboard()` lesend bestätigt. Die hinzugefügte Tabelle und das private Schema existierten noch nicht. Keine personenbezogenen Profildaten gelesen. Die private Hilfsfunktion prüft die Rangliste selbst; ein direkter Aufruf kann den Filter nicht umgehen. Das private Schema wird nicht zur Data API hinzugefügt.
+
+Geprüft mit Unit-Tests, Produktionsbuild, mobilem Browser-Fixture und isolierten PostgreSQL-Rollentests mit zwei Mitgliedern und anonymer Rolle, einschließlich der echten Top-100-Logik. Die Produktion wird ohne Testdatenänderungen geprüft. Notdienst360 ist kein Ziel.
+
+Rollback: UI separat rückgängig machen; API-Zugriff zum sofortigen Ausblenden serverseitig widerrufen, optionale gespeicherte Links nicht automatisch löschen. Referenz: [Supabase: Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security).
