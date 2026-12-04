@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
+import { HealthLexicon } from "@/components/HealthLexicon";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
 
 type MealType = "Frühstück" | "Mittagessen" | "Abendessen" | "Snacks";
@@ -402,6 +403,7 @@ export default function HealthPage() {
         <a href="#health-food" className="btn-ghost px-3 text-sm">Ernährung</a>
         <a href="#health-water" className="btn-ghost px-3 text-sm">Wasser</a>
         <a href="#health-sleep" className="btn-ghost px-3 text-sm">Schlaf</a>
+        <a href="#health-lexicon" className="btn-primary px-3 text-sm">Health-Lexikon</a>
         <a href="#health-supplements" className="btn-ghost px-3 text-sm">Supplements</a>
       </nav>
 
@@ -589,6 +591,8 @@ export default function HealthPage() {
           <button type="button" className="btn-primary" onClick={addMeal}>Mahlzeit speichern</button>
         </div>
       </section>
+
+      <HealthLexicon />
 
       <section className="card grid gap-3">
         <h2 id="health-supplements" className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Pill className="text-accent" /> Supplements</h2>
