@@ -13,7 +13,8 @@ async function importHelper(relativePath) {
 
 const {
   startHomeBoot, pendingHomeProgress,
-  HOME_AUTH_TIMEOUT_MS, HOME_READY_HOLD_MS, HOME_NAV_TIMEOUT_MS,
+  HOME_AUTH_TIMEOUT_MS, HOME_FINISH_TARGET_MS, HOME_FINISH_MIN_MS,
+  HOME_COUNT_STEP_MS, HOME_READY_HOLD_MS, HOME_NAV_TIMEOUT_MS,
 } = await importHelper("../lib/home-boot.ts");
 const {
   HOME_COPY, HOME_LANGUAGE_OPTIONS, selectHomeLanguage, homeDirection, formatHomeProgress,
@@ -67,23 +68,32 @@ test("progress starts at zero and cannot report 100 while auth is pending", asyn
   stop();
 });
 
-test("guest lands on the public homepage after the 100 percent state", async (context) => {
+test("fast guest boot renders intermediate percentages in strictly increasing order before 100", async (context) => {
   const { events, stop, tick } = setup(context, async () => false);
   await flush();
-  assert.deepEqual(events, [100]);
+  assert.deepEqual(events, []);
+  for (let elapsed = HOME_COUNT_STEP_MS; elapsed < HOME_FINISH_TARGET_MS; elapsed += HOME_COUNT_STEP_MS) {
+    tick(HOME_COUNT_STEP_MS);
+    assert.ok(events.at(-1) < 100);
+  }
+  assert.ok(events.length >= 5);
+  tick(HOME_FINISH_TARGET_MS % HOME_COUNT_STEP_MS);
+  assert.equal(events.at(-1), 100);
+  assert.ok(events.every((value, i) => value > (events[i - 1] ?? 0)));
   tick(HOME_READY_HOLD_MS);
-  assert.deepEqual(events, [100, "home"]);
+  assert.deepEqual(events.slice(-2), [100, "home"]);
   stop();
 });
 
-test("signed-in visitor is redirected, with an escape hatch if navigation stalls", async (context) => {
+test("signed-in visitor is redirected after 100, with an escape hatch if navigation stalls", async (context) => {
   const { events, stop, tick } = setup(context, async () => true);
   await flush();
-  assert.deepEqual(events, [100]);
+  tick(HOME_FINISH_TARGET_MS);
+  assert.equal(events.at(-1), 100);
   tick(HOME_READY_HOLD_MS);
-  assert.deepEqual(events, [100, "dashboard"]);
+  assert.deepEqual(events.slice(-2), [100, "dashboard"]);
   tick(HOME_NAV_TIMEOUT_MS);
-  assert.deepEqual(events, [100, "dashboard", "home"]);
+  assert.deepEqual(events.slice(-2), ["dashboard", "home"]);
   stop();
 });
 
@@ -92,12 +102,30 @@ test("a hung auth check releases the loader and still permits a late dashboard r
   const { events, stop, tick } = setup(context, () => new Promise((resolve) => { finish = resolve; }));
   await flush();
   tick(HOME_AUTH_TIMEOUT_MS);
+  assert.ok(events.every((event) => event < 100));
+  tick(HOME_FINISH_MIN_MS);
   assert.equal(events.at(-1), 100);
   tick(HOME_READY_HOLD_MS);
   assert.equal(events.at(-1), "home");
   finish(true);
   await flush();
   assert.equal(events.at(-1), "dashboard");
+  stop();
+});
+
+test("slow auth resumes at the previously displayed progress, then finishes quickly", async (context) => {
+  let finish;
+  const { events, stop, tick } = setup(context, () => new Promise((resolve) => { finish = resolve; }));
+  await flush();
+  tick(1_200);
+  const lastPending = events.at(-1);
+  assert.ok(lastPending > 0 && lastPending <= 90);
+  finish(false);
+  await flush();
+  tick(HOME_COUNT_STEP_MS);
+  assert.ok(events.at(-1) > lastPending && events.at(-1) < 100);
+  tick(HOME_FINISH_MIN_MS - HOME_COUNT_STEP_MS);
+  assert.equal(events.at(-1), 100);
   stop();
 });
 
@@ -119,4 +147,15 @@ test("cleanup cancels timers and ignores an auth result after unmount", async (c
   finish(true);
   await flush();
   assert.deepEqual(events, []);
+});
+
+test("cleanup stops the in-progress finish animation", async (context) => {
+  const { events, stop, tick } = setup(context, async () => true);
+  await flush();
+  tick(HOME_COUNT_STEP_MS);
+  const last = events.at(-1);
+  assert.ok(last > 0 && last < 100);
+  stop();
+  tick(HOME_FINISH_TARGET_MS + HOME_READY_HOLD_MS + HOME_NAV_TIMEOUT_MS);
+  assert.deepEqual(events, [last]);
 });
