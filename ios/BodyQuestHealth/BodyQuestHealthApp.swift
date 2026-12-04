@@ -37,7 +37,6 @@ private struct StepsView: View {
                     Button("Mit Apple Health verbinden") {
                         Task {
                             requestedConnection = await reader.requestStepAccess()
-                            if requestedConnection && scenePhase == .active { await reader.refresh() }
                         }
                     }
                     .disabled(reader.busy)
@@ -51,8 +50,9 @@ private struct StepsView: View {
         .buttonStyle(.borderedProminent)
         .tint(.yellow)
         .preferredColorScheme(.dark)
-        .task(id: scenePhase) {
-            if scenePhase == .active && requestedConnection { await reader.refresh() }
+        .onChange(of: scenePhase == .active && requestedConnection, initial: true) { _, isActive in
+            if isActive { reader.startObserving() }
+            else { reader.stopObserving() }
         }
     }
 }
@@ -61,6 +61,8 @@ private struct StepsView: View {
 private final class StepReader {
     private let store = HKHealthStore()
     private var revision = 0
+    private var observer: HKObserverQuery?
+    private var refreshPending = false
     private(set) var busy = false
     private(set) var steps: Int?
     private(set) var message = HKHealthStore.isHealthDataAvailable()
@@ -82,11 +84,53 @@ private final class StepReader {
         }
     }
 
+    func startObserving() {
+        guard observer == nil,
+              let stepCount = HKQuantityType.quantityType(forIdentifier: .stepCount) else { return }
+        let observationRevision = revision
+        let query = HKObserverQuery(sampleType: stepCount, predicate: nil) { [weak self] _, completion, error in
+            let sampleChanged = error == nil
+            Task { @MainActor [weak self] in
+                defer { completion() }
+                guard let self, self.revision == observationRevision else { return }
+                if sampleChanged { await self.refresh() }
+            }
+        }
+        observer = query
+        store.execute(query)
+        Task { @MainActor [weak self] in
+            guard let self, self.revision == observationRevision else { return }
+            await self.refresh()
+        }
+    }
+
+    func stopObserving() {
+        guard let observer else { return }
+        self.observer = nil
+        revision += 1
+        refreshPending = false
+        busy = false
+        store.stop(observer)
+    }
+
     func refresh() async {
-        guard !busy, let stepCount = HKQuantityType.quantityType(forIdentifier: .stepCount) else { return }
+        guard observer != nil,
+              let stepCount = HKQuantityType.quantityType(forIdentifier: .stepCount) else { return }
+        // A sample can arrive during an existing statistics query. Do not lose that update.
+        if busy {
+            refreshPending = true
+            return
+        }
         busy = true
         let requestRevision = revision
         defer { if requestRevision == revision { busy = false } }
+        repeat {
+            refreshPending = false
+            await loadDailyTotal(stepCount, revision: requestRevision)
+        } while requestRevision == revision && refreshPending
+    }
+
+    private func loadDailyTotal(_ stepCount: HKQuantityType, revision requestRevision: Int) async {
         let now = Date()
         let midnight = Calendar.autoupdatingCurrent.startOfDay(for: now)
         let predicate = HKQuery.predicateForSamples(withStart: midnight, end: now, options: .strictStartDate)
@@ -103,7 +147,7 @@ private final class StepReader {
             guard requestRevision == revision, !Task.isCancelled else { return }
             if let number, number.isFinite, number >= 0, number < Double(Int.max) {
                 steps = Int(number.rounded(.towardZero))
-                message = "Aus Apple Health geladen."
+                message = "Aktualisiert sich, sobald Apple Health neue Schritte speichert."
             } else {
                 steps = nil
                 message = "Keine Schrittdaten verfügbar. Prüfe, ob Apple Health Schritte erfasst und der Lesezugriff erlaubt ist."
@@ -116,8 +160,7 @@ private final class StepReader {
     }
 
     func clear() {
-        revision += 1
-        busy = false
+        stopObserving()
         steps = nil
         message = "Die Anzeige ist getrennt."
     }
