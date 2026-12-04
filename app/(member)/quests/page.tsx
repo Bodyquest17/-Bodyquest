@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Dumbbell, ImagePlus, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { QuestHistorySlider } from "@/components/QuestHistorySlider";
+import { QuestHistoryArchive } from "@/components/QuestHistoryArchive";
+import { questDay } from "@/lib/adaptiveQuests.mjs";
 import { type Mission } from "@/components/MissionCard";
 import { PersonalQuestWeek } from "@/components/PersonalQuestWeek";
 import { TodayQuestList } from "@/components/TodayQuestList";
@@ -19,7 +20,6 @@ export default function QuestsPage() {
 
   const [today, setToday] = useState<Mission[]>([]);
   const [todayState, setTodayState] = useState<"loading" | "ready" | "unavailable">("loading");
-  const [past, setPast] = useState<Mission[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [selectedMission, setSelectedMission] = useState<Mission | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -55,22 +55,7 @@ export default function QuestsPage() {
       }
     }
 
-    const date = list[0]?.mission_date;
 
-    if (date) {
-      const h = await sb
-        .from("daily_missions")
-        .select("*")
-        .lt("mission_date", date)
-        .order("mission_date", { ascending: false })
-        .limit(60);
-
-      if (h.error) {
-        setMsg(h.error.message);
-      } else {
-        setPast((h.data ?? []) as Mission[]);
-      }
-    }
   }
 
   useEffect(() => {
@@ -303,7 +288,13 @@ export default function QuestsPage() {
         </div>
       )}
 
-      <QuestHistorySlider missions={past} />
+      {profile && todayState !== "loading" && (
+        <QuestHistoryArchive
+          key={`${profile.id}:${today[0]?.mission_date ?? questDay()}`}
+          ownerId={profile.id}
+          beforeDate={today[0]?.mission_date ?? questDay()}
+        />
+      )}
       <section className="card mt-8 mb-6 p-5" aria-labelledby="arena-title">
         <div className="flex items-start gap-3">
           <div className="rounded-xl bg-accent/10 p-3 text-accent">

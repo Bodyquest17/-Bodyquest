@@ -6,9 +6,11 @@ import { EmptyState } from "@/components/EmptyState";
 import type { Mission } from "@/components/MissionCard";
 import { historyDayLabel, historyMonthLabel, questHistoryIndex, questMonthCells, summarizeHistoryDay } from "@/lib/questHistoryCalendar.mjs";
 
+export type HistoryMission = Pick<Mission, "id" | "mission_date" | "title" | "status" | "xp">;
+
 const weekLabels = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 
-function historyStatus(m: Mission) {
+function historyStatus(m: HistoryMission) {
   switch (m.status) {
     case "approved":
     case "done": return { label: `+${m.xp} XP`, color: "text-accent" };
@@ -18,7 +20,7 @@ function historyStatus(m: Mission) {
   }
 }
 
-export function QuestHistorySlider({ missions }: { missions: Mission[] }) {
+export function QuestHistorySlider({ missions }: { missions: HistoryMission[] }) {
   const [picked, setPicked] = useState<string | null>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const { days, byDate, months } = useMemo(() => questHistoryIndex(missions), [missions]);
@@ -70,7 +72,7 @@ export function QuestHistorySlider({ missions }: { missions: Mission[] }) {
                   </button>;
                 })}
               </div>
-              <p className="text-xs text-muted">Goldene Tage haben Einträge. Der Kalender zeigt die letzten bis zu 60 geladenen Missionen.</p>
+              <p className="text-xs text-muted">Goldene Tage haben Einträge. Nachgeladene Missionen erscheinen auch hier.</p>
             </div>
           </details>}
           <div className="flex items-center justify-between gap-2" role="group" aria-label="Verlaufstage wechseln">
