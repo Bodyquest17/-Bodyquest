@@ -12,15 +12,10 @@ begin
 end;
 $$;
 
-update storage.buckets
-set allowed_mime_types = case when allowed_mime_types is null then null else
-  array(select distinct unnest(allowed_mime_types || array['video/mp4', 'video/quicktime', 'video/webm']))
-end,
-file_size_limit = case when file_size_limit is null then null else greatest(file_size_limit, 26214400) end
-where id = 'mission-proofs' and public = false;
-
-create function public.bq_submit_mission_video(p_mission_id uuid, p_video_path text)
-returns void language plpgsql security invoker set search_path = '' as $$
+-- Configure types/size through the supported Storage dashboard/API, not via a metadata UPDATE.
+-- This narrow helper checks a single authenticated owner's object even when the bucket RLS grants only upload.
+create function public.bq_assert_own_mission_video(p_mission_id uuid, p_video_path text)
+returns void language plpgsql security definer set search_path = '' as $$
 declare
   member_id uuid := auth.uid();
   object_mime text;
@@ -38,7 +33,8 @@ begin
   end if;
   select o.metadata ->> 'mimetype', o.metadata ->> 'size'
   into object_mime, object_size
-  from storage.objects as o where o.bucket_id = 'mission-proofs' and o.name = p_video_path;
+  from storage.objects as o
+  where o.bucket_id = 'mission-proofs' and o.name = p_video_path and o.owner_id = member_id::text;
   if object_mime is null or not (
     (object_mime = 'video/mp4' and p_video_path like '%.mp4') or
     (object_mime = 'video/quicktime' and p_video_path like '%.mov') or
@@ -50,6 +46,17 @@ begin
   if object_size::integer not between 1 and 26214400 then
     raise exception 'Videos dürfen maximal 25 MB groß sein.';
   end if;
+end;
+$$;
+
+revoke all on function public.bq_assert_own_mission_video(uuid, text) from public, anon, authenticated;
+grant execute on function public.bq_assert_own_mission_video(uuid, text) to authenticated;
+
+-- The existing proof writer keeps the same caller privileges as the photo flow.
+create function public.bq_submit_mission_video(p_mission_id uuid, p_video_path text)
+returns void language plpgsql security invoker set search_path = '' as $$
+begin
+  perform public.bq_assert_own_mission_video(p_mission_id, p_video_path);
   perform public.submit_mission_proof(p_mission_id, p_video_path);
 end;
 $$;
