@@ -6,6 +6,7 @@ import { ArrowRight, Dumbbell, ImagePlus, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { QuestHistorySlider } from "@/components/QuestHistorySlider";
 import { type Mission } from "@/components/MissionCard";
+import { PersonalQuestWeek } from "@/components/PersonalQuestWeek";
 import { TodayQuestList } from "@/components/TodayQuestList";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
@@ -214,6 +215,8 @@ export default function QuestsPage() {
 
       <TodayQuestList missions={today} state={todayState} busy={busy} onComplete={openUpload}
         onRetry={() => { setTodayState("loading"); void load(); }} />
+
+      {profile && <PersonalQuestWeek key={profile.id} profile={profile} />}
 
       {selectedMission && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
