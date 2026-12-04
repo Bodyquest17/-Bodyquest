@@ -1,0 +1,22 @@
+name: BodyQuestHealth
+options:
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  BodyQuestHealth:
+    type: application
+    platform: iOS
+    sources: [BodyQuestHealth]
+    entitlements:
+      path: BodyQuestHealth/BodyQuestHealth.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.bodyquest.healthprototype
+        PRODUCT_NAME: BodyQuest Health
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSHealthShareUsageDescription: BodyQuest liest deine heutige Schrittzahl, damit du sie im Trainingstagebuch siehst. Die Test-App überträgt keine Gesundheitsdaten.
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
