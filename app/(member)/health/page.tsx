@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import {
   Droplets, Footprints, Moon, NotebookPen, Save,
-  Utensils, Pill, Trash2, ChevronLeft, ChevronRight, Search, Calculator, Star,
+  Utensils, Pill, Trash2, ChevronLeft, ChevronRight, Search, Calculator, Star, LayoutGrid, HeartPulse, BookOpen,
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
@@ -13,6 +13,7 @@ import { HealthCoach, HealthLexicon } from "@/components/HealthLexicon";
 import { foodCategories, findBasicFoods, parseFoodProducts, readFoodFavorites, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
 import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
+import { healthGroupFor, healthGroups, resolveHealthView, type HealthView } from "@/lib/healthSections.mjs";
 
 type MealType = "Frühstück" | "Mittagessen" | "Abendessen" | "Snacks";
 type Meal = {
@@ -136,7 +137,29 @@ function format(n: number) {
 
 // Integrierte Basiswerte pro 100 g (ungefähre Durchschnittswerte, keine Markenangaben).
 // Funktioniert auch, wenn der externe Produktdienst nicht erreichbar ist.
+const groupIcons = {overview:LayoutGrid,nutrition:Utensils,daily:HeartPulse,knowledge:BookOpen} as const;
+
 export default function HealthPage() {
+  const [view,setView] = useState<HealthView>("health-overview");
+  const currentGroup = healthGroupFor(view);
+  useEffect(() => {
+    const sync = () => setView(resolveHealthView(window.location.hash));
+    sync();
+    window.addEventListener("hashchange",sync);
+    window.addEventListener("popstate",sync);
+    return () => {
+      window.removeEventListener("hashchange",sync);
+      window.removeEventListener("popstate",sync);
+    };
+  },[]);
+
+  function chooseView(event:MouseEvent<HTMLAnchorElement>, next:HealthView) {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    if (window.location.hash !== `#${next}`) window.history.pushState(null,"",`#${next}`);
+    setView(next);
+  }
+
   const { loading, error, user, profile } = useProfile({ requireOnboarding: true });
   const stepGoalKey = user ? `bodyquest-step-goal:${user.id}` : "";
   const [storedGoal,setStoredGoal] = useState<{key:string; value:number}|null>(null);
@@ -429,9 +452,30 @@ export default function HealthPage() {
   if (loading || !profile?.onboarding_done || !ready) return <p role="status" className="text-muted">Health wird geladen …</p>;
   return (
     <div className="grid gap-5">
-      <header className="grid gap-2">
-        <h1 className="font-display text-3xl font-bold">BodyQuest Health</h1>
-        <p className="text-muted">Dein Fitness-Tagebuch, ohne XP und Nachweise. Einträge bleiben in diesem Browser.</p>
+      <header className="grid gap-1">
+        <p className="text-xs font-bold uppercase tracking-widest text-accent">BodyQuest</p>
+        <h1 className="font-display text-3xl font-bold">Gesundheit</h1>
+        <p className="text-sm text-muted">Tagebuch, Ernährung und dein Health-Coach.</p>
+      </header>
+      <nav className="grid grid-cols-2 gap-2" aria-label="Gesundheitsthemen" data-bodyquest-health-topics>
+        {healthGroups.map(group => {
+          const Icon=groupIcons[group.id];
+          const target=group.views[0][0];
+          const active=group.id===currentGroup.id;
+          return <a key={group.id} href={`#${target}`} onClick={event=>chooseView(event,target)}
+            aria-current={active?"location":undefined}
+            className={`grid min-h-16 min-w-0 content-start gap-1 rounded-xl border p-2.5 text-left motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active?"border-accent/70 bg-accent/10":"border-accent/20 bg-surface hover:border-accent/55"}`}>
+            <span className={`flex items-center gap-1.5 text-sm font-bold ${active?"text-accent":""}`}><Icon size={16} aria-hidden="true" className="shrink-0 text-accent" />{group.label}</span>
+            <span className="text-xs leading-tight text-muted">{group.hint}</span>
+          </a>;
+        })}
+      </nav>
+      {currentGroup.views.length > 1 && <nav className="flex flex-wrap gap-1.5" aria-label="Unterbereiche">
+        {currentGroup.views.map(([id,label])=><a key={id} href={`#${id}`} onClick={event=>chooseView(event,id)} aria-current={view===id?"location":undefined}
+          className={`${view===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-xs`}>{label}</a>)}
+      </nav>}
+      {currentGroup.id!=="knowledge"&&<details className="rounded-xl border border-accent/20 px-2">
+        <summary className="min-h-11 cursor-pointer px-2 py-3 text-sm font-semibold">Tagebuch · {date===localDate()?"Heute":new Date(`${date}T12:00:00`).toLocaleDateString("de-DE",{day:"numeric",month:"long"})}</summary>
         <div className="grid gap-2 rounded-xl border border-white/10 p-2" role="group" aria-label="Tagebuchdatum wählen">
           <div className="flex items-center justify-between gap-2 px-1">
             <div role="status" className="min-w-0 text-sm font-semibold"><time dateTime={date}>
@@ -451,24 +495,25 @@ export default function HealthPage() {
               disabled={date >= localDate()} onClick={() => openDiaryDay(shiftDate(date, 1))}><ChevronRight /></button>
           </div>
         </div>
-      </header>
+      </details>}
       {message && <p role="status" className="text-sm text-accent">{message}</p>}
-      <nav className="flex flex-wrap gap-2" aria-label="Health-Schnellzugriff">
-        {[
-          ["health-coach","Health-Coach"],
-          ["health-food","Ernährung"],
-          ["health-water","Wasser"],
-          ...(user ? [["health-water-reminder","Trink-Erinnerung"]] : []),
-          ["health-steps","Schritte"],
-          ["health-sleep","Schlaf"],
-          ["health-lexicon","Health-Lexikon"],
-          ["health-supplements","Supplements"],
-          ["health-notes","Notizen"],
-        ].map(([id,label]) => <a key={id} href={`#${id}`} className={`${id==="health-coach"?"btn-primary":"btn-ghost"} min-h-11 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent`}>{label}</a>)}
-      </nav>
+      <div hidden={view!=="health-overview"}><section id="health-overview" className="card space-y-3" aria-labelledby="health-overview-title">
+        <h2 id="health-overview-title" className="font-display text-xl font-semibold">Dein Tag im Überblick</h2>
+        <div className="grid grid-cols-2 gap-2">
+          {([
+            ["health-food","Kalorien",`${format(eaten)} kcal`,Utensils],
+            ["health-water","Wasser",`${format(data.waterMl / 1000)} L`,Droplets],
+            ["health-steps","Schritte",data.steps.toLocaleString("de-DE"),Footprints],
+            ["health-sleep","Schlaf",`${Math.floor(data.sleepMinutes/60)} h ${data.sleepMinutes%60} min`,Moon],
+          ] as const).map(([id,label,value,Icon]) => <a key={id} href={`#${id}`} onClick={event=>chooseView(event,id)} className="min-w-0 rounded-xl border border-accent/20 bg-accent/5 p-2.5 hover:border-accent/60 focus-visible:outline focus-visible:outline-accent">
+            <span className="flex items-center gap-1.5 text-xs text-muted"><Icon size={15} aria-hidden="true" className="shrink-0 text-accent" />{label}</span>
+            <span className="mt-1 block break-words text-base font-semibold tabular-nums">{value}</span>
+          </a>)}
+        </div>
+      </section></div>
+      <div hidden={view!=="health-coach"}><HealthCoach /></div>
 
-      <HealthCoach />
-
+      <div hidden={view!=="health-food"}>
       <section className="card grid gap-4">
         <h2 id="health-food" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> Ernährung</h2>
         <Link href="/pro-tipps" className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
@@ -609,9 +654,11 @@ export default function HealthPage() {
           </div>
         </details>
       </section>
+      </div>
 
+      <div hidden={view!=="health-calories"}>
       <section className="card grid gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-semibold"><Calculator className="text-accent" /> Kaloriencoach</h2>
+        <h2 id="health-calories" className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Calculator className="text-accent" /> Kaloriencoach</h2>
         <p className="text-sm text-muted">Dein Tagesbudget aus Profilziel, Mahlzeiten und optional zusätzlichen Schritten.</p>
         {dailyTarget > 0 ? (
           <div className="rounded-xl bg-white/5 p-4">
@@ -655,7 +702,9 @@ export default function HealthPage() {
           </div>
         </details>
       </section>
+      </div>
 
+      <div hidden={view!=="health-steps"}>
       <section className="card grid gap-3">
         <h2 id="health-steps" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Footprints className="text-accent" /> Schritte</h2>
         <p className="text-2xl font-bold">{data.steps.toLocaleString("de-DE")} <span className="text-sm font-normal text-muted">/ {stepGoal.toLocaleString("de-DE")}</span></p>
@@ -678,7 +727,9 @@ export default function HealthPage() {
           </form>
         </details>
       </section>
+      </div>
 
+      <div hidden={view!=="health-water"}>
       <section className="card grid gap-3">
         <h2 id="health-water" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Droplets className="text-accent" /> Wasser</h2>
         <p className="text-2xl font-bold">{format(data.waterMl / 1000)} L <span className="text-sm font-normal text-muted">/ {format(WATER_GOAL / 1000)} L</span></p>
@@ -693,7 +744,9 @@ export default function HealthPage() {
         </div>
         {user && <HydrationReminder key={user.id} userId={user.id} />}
       </section>
+      </div>
 
+      <div hidden={view!=="health-sleep"}>
       <section className="card grid gap-3">
         <h2 id="health-sleep" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Moon className="text-accent" /> Schlaf</h2>
         <p className="text-2xl font-bold">{Math.floor(data.sleepMinutes / 60)} h {data.sleepMinutes % 60} min <span className="text-sm font-normal text-muted">/ 8 h</span></p>
@@ -706,9 +759,11 @@ export default function HealthPage() {
           <button type="button" className="btn-primary" onClick={saveSleep}>Speichern</button>
         </div>
       </section>
+      </div>
 
-      <HealthLexicon />
+      <div hidden={view!=="health-lexicon"}><HealthLexicon /></div>
 
+      <div hidden={view!=="health-supplements"}>
       <section className="card grid gap-3">
         <h2 id="health-supplements" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Pill className="text-accent" /> Supplements</h2>
         {data.supplements.length === 0 && <p className="text-sm text-muted">Noch keine Supplements für diesen Tag.</p>}
@@ -762,7 +817,9 @@ export default function HealthPage() {
         </div>
         <p className="text-xs text-muted">Nur Dokumentation deiner Einnahme, keine Dosierungsempfehlung.</p>
       </section>
+      </div>
 
+      <div hidden={view!=="health-notes"}>
       <section className="card grid gap-3">
         <h2 id="health-notes" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><NotebookPen className="text-accent" /> Meine Notizen</h2>
         <textarea className="min-h-28 w-full rounded-xl border border-white/20 bg-transparent p-3"
@@ -771,6 +828,7 @@ export default function HealthPage() {
         <button className="btn-primary flex items-center justify-center gap-2" type="button"
           onClick={() => save(data)}><Save size={18} /> Notiz speichern</button>
       </section>
+      </div>
       <p className="text-xs text-muted">
         Beta: Alle Einträge werden nur im Browser dieses Geräts gespeichert, nicht in Supabase.
         Browserdaten löschen oder Gerät wechseln kann Einträge verlieren. Keine automatische Synchronisierung,
