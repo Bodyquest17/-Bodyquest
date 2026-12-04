@@ -5,3 +5,5 @@
 Der bisherige Essen-Tab, gespeicherte Mahlzeiten und Kalorien bleiben unverändert. Rezepte greifen nicht auf Profilwerte zu, speichern nichts ins Tagebuch und benötigen keine Datenbank, Produkt-API, Abonnements oder Berechtigungen.
 
 Der lokale Playwright-Test (`node scripts/test-health-meals-browser.mjs`) nutzt eine App auf 127.0.0.1:3018 mit dem Fixture-Supabase-Host `https://bq-fixture.invalid`. Geprüft werden Tabwechsel, Filter, Browsernavigation und unveränderte Tagebuchdaten auf Desktop und bei 360 px.
+
+Rezepte lassen sich zusätzlich per Stern merken. „Nur gemerkte Rezepte“ lässt sich mit Suche, Kategorie, Ernährungsstil und Zeitfilter kombinieren. Die Rezepte bleiben pro Konto in diesem Browser; keine Datenbankspeicherung, keine Übernahme ins Tagebuch.

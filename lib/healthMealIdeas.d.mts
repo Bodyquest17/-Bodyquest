@@ -20,3 +20,5 @@ export function findMealIdeas(filters?: {
   quick?: boolean;
 }): MealIdea[];
 export function mealPage(meals: MealIdea[], index?: number): { items: MealIdea[]; index: number; pages: number };
+export function readMealFavorites(raw: string|null): string[];
+export function toggleMealFavorite(current: string[], id: string): string[];

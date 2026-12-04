@@ -50,3 +50,13 @@ test("the initial page is varied and paging never duplicates or omits a recipe",
   assert.equal(mealPage(results, 900).index, mealPage(results).pages - 1);
   assert.deepEqual(mealPage([], 9), {items:[], index:0, pages:1});
 });
+
+test("recipe favorites accept only distinct known recipes and toggle consistently", async()=>{
+  const {readMealFavorites,toggleMealFavorite}=await import("../lib/healthMealIdeas.mjs");
+  const [a,b]=mealIdeas.map(({id})=>id);
+  assert.deepEqual(readMealFavorites(JSON.stringify([a,a,"unknown",{},b])),[a,b]);
+  assert.deepEqual(readMealFavorites("{bad"),[]);
+  assert.deepEqual(toggleMealFavorite([a],b),[a,b]);
+  assert.deepEqual(toggleMealFavorite([a,b],a),[b]);
+  assert.deepEqual(toggleMealFavorite([a],"unknown"),[a]);
+});

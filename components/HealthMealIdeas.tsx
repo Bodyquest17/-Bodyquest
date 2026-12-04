@@ -1,23 +1,34 @@
 "use client";
 
-import { useState } from "react";
-import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Clock3, Leaf, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Clock3, Leaf, Search, Star } from "lucide-react";
 import {
-  findMealIdeas, mealCategories, mealPage, mealStyles, type MealCategory, type MealStyle,
+  findMealIdeas, mealCategories, mealPage, mealStyles, readMealFavorites, toggleMealFavorite, type MealCategory, type MealStyle,
 } from "@/lib/healthMealIdeas.mjs";
 
 const fieldClass = "min-h-11 w-full min-w-0 rounded-lg border border-accent/25 bg-bg px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 
-export function HealthMealIdeas() {
+export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
+  const favoritesKey = `bodyquest-meal-favorites-v1:${ownerId}`;
   const [category, setCategory] = useState<MealCategory | "all">("all");
   const [style, setStyle] = useState<MealStyle | "all">("all");
   const [query, setQuery] = useState("");
   const [quick, setQuick] = useState(false);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
-  const matches = findMealIdeas({ query, category, style, quick });
+  const [favorites,setFavorites] = useState<string[]>([]);
+  const [ready,setReady] = useState(false);
+  const [onlyFavorites,setOnlyFavorites] = useState(false);
+  const [storageFailed,setStorageFailed] = useState(false);
+  useEffect(()=>{
+    try { setFavorites(readMealFavorites(localStorage.getItem(favoritesKey))); }
+    catch { setStorageFailed(true); }
+    setReady(true);
+  },[favoritesKey]);
+  const allMatches = findMealIdeas({ query, category, style, quick });
+  const matches = onlyFavorites?allMatches.filter(meal=>favorites.includes(meal.id)):allMatches;
   const result = mealPage(matches, index);
-  const hasFilters = category !== "all" || style !== "all" || query.trim() !== "" || quick;
+  const hasFilters = category !== "all" || style !== "all" || query.trim() !== "" || quick || onlyFavorites;
 
   function resetResults() {
     setIndex(0);
@@ -33,8 +44,16 @@ export function HealthMealIdeas() {
     setCategory("all");
     setStyle("all");
     setQuick(false);
+    setOnlyFavorites(false);
     setQuery("");
     resetResults();
+  }
+
+  function toggleFavorite(id:string) {
+    const next=toggleMealFavorite(favorites,id);
+    setFavorites(next);
+    try { localStorage.setItem(favoritesKey,JSON.stringify(next)); setStorageFailed(false); }
+    catch { setStorageFailed(true); }
   }
 
   return (
@@ -82,7 +101,13 @@ export function HealthMealIdeas() {
 
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted" role="status">{matches.length} {matches.length === 1 ? "Rezept" : "Rezepte"}</p>
-        {hasFilters && <button className="btn-ghost min-h-11 px-2 text-xs" type="button" onClick={resetFilters}>Filter zurücksetzen</button>}
+        <div className="flex flex-wrap gap-1">
+          <button type="button" aria-pressed={onlyFavorites} onClick={()=>{setOnlyFavorites(value=>!value);resetResults();}}
+            disabled={!ready} className={`${onlyFavorites?"btn-primary":"btn-ghost"} min-h-11 gap-1 px-2 text-xs`}>
+            <Star size={15} aria-hidden="true"/> Nur gemerkte Rezepte
+          </button>
+          {hasFilters && <button className="btn-ghost min-h-11 px-2 text-xs" type="button" onClick={resetFilters}>Filter zurücksetzen</button>}
+        </div>
       </div>
 
       {result.items.length ? (
@@ -94,7 +119,8 @@ export function HealthMealIdeas() {
             const categoryLabel = mealCategories.find(([id]) => id === meal.category)?.[1];
             return (
               <li key={meal.id} className="min-w-0 rounded-xl border border-accent/20 bg-bg">
-                <h3>
+                <div className="flex min-w-0 items-center gap-1 pr-1">
+                <h3 className="min-w-0 flex-1">
                   <button type="button" aria-expanded={expanded} aria-controls={detailId}
                     onClick={() => setOpen(current => current === meal.id ? null : meal.id)}
                     className="flex min-h-14 w-full items-center justify-between gap-2 rounded-xl p-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
@@ -109,6 +135,12 @@ export function HealthMealIdeas() {
                     <ChevronDown size={17} aria-hidden="true" className={`shrink-0 text-accent motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`} />
                   </button>
                 </h3>
+                <button type="button" disabled={!ready} aria-pressed={favorites.includes(meal.id)}
+                  aria-label={`Rezept merken: ${meal.name}`} onClick={()=>toggleFavorite(meal.id)}
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-accent/20 focus-visible:outline focus-visible:outline-accent ${favorites.includes(meal.id)?"text-accent":"text-muted hover:text-paper"}`}>
+                  <Star size={19} aria-hidden="true" fill={favorites.includes(meal.id)?"currentColor":"none"}/>
+                </button>
+                </div>
                 <div id={detailId} hidden={!expanded}>
                   {expanded && <div className="grid gap-2 border-t border-accent/15 px-3 py-3 text-sm">
                     <p className="font-semibold text-accent">Zutaten · ca. 1 Portion</p>
@@ -126,7 +158,7 @@ export function HealthMealIdeas() {
             );
           })}
         </ul>
-      ) : <p className="rounded-lg border border-accent/20 p-3 text-sm text-muted">Keine Treffer. Probier eine andere Zutat oder setz einen Filter zurück.</p>}
+      ) : <p className="rounded-lg border border-accent/20 p-3 text-sm text-muted">{onlyFavorites&&!favorites.length?"Noch keine Rezepte gemerkt. Deaktiviere den Filter und tippe auf den Stern neben einem Rezept.":"Keine Treffer. Probier eine andere Zutat oder setz einen Filter zurück."}</p>}
 
       {result.pages > 1 && <nav aria-label="Rezeptseiten" className="grid grid-cols-[44px_1fr_44px] items-center gap-2 text-center">
         <button type="button" className="btn-ghost min-h-11 px-0 disabled:opacity-40"
@@ -139,7 +171,8 @@ export function HealthMealIdeas() {
           <ChevronRight size={18} aria-hidden="true" />
         </button>
       </nav>}
-      <p className="text-xs text-muted">Rezeptideen werden nicht ins Tagebuch übernommen. Prüfe bei Allergien auch die Angaben auf der Packung.</p>
+      {storageFailed && <p role="alert" className="text-xs text-muted">Dieser Browser konnte gemerkte Rezepte nicht dauerhaft speichern.</p>}
+      <p className="text-xs text-muted">Gemerkte Rezepte bleiben in diesem Browser pro Konto. Rezeptideen werden nicht ins Tagebuch übernommen. Prüfe bei Allergien auch die Angaben auf der Packung.</p>
     </section>
   );
 }

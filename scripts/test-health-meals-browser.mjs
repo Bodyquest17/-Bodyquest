@@ -19,7 +19,7 @@ try {
       const now = new Date();
       const p = (n) => String(n).padStart(2,"0");
       const key = `bodyquest-health:${now.getFullYear()}-${p(now.getMonth()+1)}-${p(now.getDate())}`;
-      localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(session));
+      if(!localStorage.getItem("sb-bq-fixture-auth-token")) localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(session));
       localStorage.setItem(key,JSON.stringify(fixtureDiary));
     },{session,fixtureDiary});
     await context.route("**/*",route => {
@@ -29,7 +29,7 @@ try {
       requests.push([req.method(),url.pathname]);
       const headers = {"access-control-allow-origin":origin,"access-control-allow-methods":"*","access-control-allow-headers":"*"};
       if (req.method() === "OPTIONS") return route.fulfill({status:204,headers});
-      return route.fulfill({ status:200, headers, json: url.pathname === "/rest/v1/profiles" ? profile : [] });
+      return route.fulfill({ status:200, headers, json: url.pathname === "/rest/v1/profiles" ? {...profile,id:url.searchParams.get("id").replace(/^eq\./,"")} : [] });
     });
     const page=await context.newPage();
     await page.goto(origin+"/health");
@@ -44,9 +44,9 @@ try {
     assert.equal(await page.getByRole("heading",{name:"Ernährung",exact:true}).isVisible(),false);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
     const before=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith("bodyquest-health:"))));
-    await recipe.getByRole("button",{name:/Apfel-Zimt-Porridge/}).click();
+    await recipe.getByRole("button",{name:/^Apfel-Zimt-Porridge/}).click();
     assert.equal(await recipe.getByText("50 g Haferflocken").isVisible(),true);
-    await recipe.getByRole("button",{name:/Zitronen-Hähnchen-Bowl/}).click();
+    await recipe.getByRole("button",{name:/^Zitronen-Hähnchen-Bowl/}).click();
     assert.equal(await recipe.getByText("50 g Haferflocken").isVisible(),false);
     assert.equal(await recipe.getByText("150 g Hähnchenbrust",{exact:true}).isVisible(),true);
     await recipe.getByRole("button",{name:"Nächste Rezeptseite"}).click();
@@ -57,7 +57,7 @@ try {
     await recipe.getByRole("checkbox",{name:/Bis 20 Min/}).check();
     await recipe.getByRole("searchbox",{name:"Rezept oder Zutat suchen"}).fill("Erdnuss");
     assert.equal(await recipe.getByRole("status").innerText(),"1 Rezept");
-    assert.equal(await recipe.getByRole("button",{name:/Erdnuss-Soba/}).isVisible(),true);
+    assert.equal(await recipe.getByRole("button",{name:/^Erdnuss-Soba/}).isVisible(),true);
     await recipe.getByRole("searchbox",{name:"Rezept oder Zutat suchen"}).fill("keine-zutat-123");
     assert.equal(await recipe.getByText(/^Keine Treffer/).isVisible(),true);
     await recipe.getByRole("button",{name:"Filter zurücksetzen"}).click();
@@ -72,8 +72,39 @@ try {
     await page.reload();
     await recipe.waitFor();
     assert.equal(new URL(page.url()).hash,"#health-meals");
+    const star=recipe.getByRole("button",{name:"Rezept merken: Apfel-Zimt-Porridge",exact:true});
+    const favorites=recipe.getByRole("button",{name:"Nur gemerkte Rezepte",exact:true});
+    assert.equal(await star.getAttribute("aria-pressed"),"false");
+    await star.click();
+    assert.equal(await star.getAttribute("aria-pressed"),"true");
+    assert.equal(await star.evaluate(el=>Math.round(el.getBoundingClientRect().width)),44);
+    await favorites.click();
+    assert.equal(await recipe.getByRole("status").innerText(),"1 Rezept");
+    await recipe.getByRole("button",{name:"Hauptmahlzeit",exact:true}).click();
+    assert.equal(await recipe.getByRole("status").innerText(),"0 Rezepte");
+    await page.reload();
+    await recipe.waitFor();
+    await favorites.click();
+    assert.equal(await recipe.getByRole("status").innerText(),"1 Rezept");
+    const alt={...session,user:{...authUser,id:"11111111-0000-0000-0000-000000000002"}};
+    await page.evaluate(data=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(data)),alt);
+    await page.reload();
+    await recipe.waitFor();
+    await favorites.click();
+    await recipe.getByText(/^Noch keine Rezepte gemerkt/).waitFor();
+    assert.equal(await recipe.getByRole("status").innerText(),"0 Rezepte");
+    await page.evaluate(data=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(data)),session);
+    await page.reload();
+    await recipe.waitFor();
+    await favorites.click();
+    assert.equal(await recipe.getByRole("status").innerText(),"1 Rezept");
+    await star.click();
+    await recipe.getByText(/^Noch keine Rezepte gemerkt/).waitFor();
+    assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith("bodyquest-health:")))),before);
+    assert.equal(requests.some(([method])=>!["GET","OPTIONS"].includes(method)),false);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
     await context.close();
-    console.log(`BodyQuest /health verified ${mode}: navigation, 34 recipes, accordion, pagination, combinable filters, no overflow, deep link/back, and preserved diary.`);
+    console.log(`BodyQuest /health verified ${mode}: navigation, 34 recipes, accordion, pagination, combinable filters, no overflow, deep link/back, favorites isolation and preserved diary.`);
   }
 } finally {
   await browser.close();

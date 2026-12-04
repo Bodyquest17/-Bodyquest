@@ -657,7 +657,7 @@ export default function HealthPage() {
       </section>
       </div>
 
-      <div hidden={view!=="health-meals"}><HealthMealIdeas /></div>
+      <div hidden={view!=="health-meals"}>{user&&<HealthMealIdeas key={user.id} ownerId={user.id} />}</div>
 
       <div hidden={view!=="health-calories"}>
       <section className="card grid gap-3">
