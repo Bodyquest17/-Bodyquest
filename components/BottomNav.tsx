@@ -8,7 +8,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Hauptnavigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-bg/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-accent/20 bg-bg/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${memberNav.length}, minmax(0, 1fr))` }}>
         {memberNav.map(({ href, label, icon: Icon }) => {
@@ -18,7 +18,7 @@ export function BottomNav() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-[60px] flex-col items-center justify-center gap-1 px-0.5 text-center text-[10px] font-medium ${active ? "text-accent" : "text-muted"}`}
+                className="member-nav-link"
               >
                 <Icon className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" aria-hidden />
                 <span className="max-w-full truncate">{label}</span>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Camera, LogOut, TrendingUp, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import PremiumUnlock from "@/components/PremiumUnlock";
+import { PREMIUM_LEVEL } from "@/lib/premiumPlans";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import { GOALS, goalLabel, rankForLevel } from "@/lib/goals";
@@ -132,10 +133,10 @@ export default function ProfilePage() {
 
       <section className="card grid gap-2">
         <div className="flex items-center justify-between gap-3">
-          <div><h2 className="font-display text-xl font-bold">BodyQuest Premium</h2><p className="text-sm text-muted">Level 1–5 kostenlos · ab Level 6 Premium</p></div>
-          <button type="button" className="btn-primary" onClick={() => setPremiumOpen(true)}>{profile.level >= 5 ? "Level 6 freischalten" : "Premium ansehen"}</button>
+          <div><h2 className="font-display text-xl font-bold">BodyQuest Premium</h2><p className="text-sm text-muted">Level 1–{PREMIUM_LEVEL - 1} kostenlos · ab Level {PREMIUM_LEVEL} Premium</p></div>
+          <button type="button" className="btn-primary" onClick={() => setPremiumOpen(true)}>{profile.level >= PREMIUM_LEVEL ? "Premium öffnen" : "Premium ansehen"}</button>
         </div>
-        {profile.level >= 5 && <p className="text-sm text-amber-300">Du hast Level 5 erreicht. Für weitere Level benötigst du eine aktive Premium-Mitgliedschaft.</p>}
+        {profile.level >= PREMIUM_LEVEL && <p className="text-sm text-accent">Ab Level {PREMIUM_LEVEL} stehen dir mit Premium erweiterte Funktionen zur Verfügung.</p>}
       </section>
       {premiumOpen && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Premium freischalten" onClick={() => setPremiumOpen(false)}>
         <div className="w-full max-w-lg" onClick={(e) => e.stopPropagation()}>

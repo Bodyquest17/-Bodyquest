@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Flame, ImagePlus, PartyPopper, Target, X } from "lucide-react";
 import { XpBar } from "@/components/XpBar";
@@ -8,6 +9,8 @@ import { EmptyState } from "@/components/EmptyState";
 import { MissionCard, type Mission } from "@/components/MissionCard";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
+import { PROOF_ACCEPT } from "@/lib/proofMedia.mjs";
+import { submitMissionProof } from "@/lib/submitMissionProof";
 import { SLOGAN, goalLabel, rankForLevel } from "@/lib/goals";
 
 type Progress = {
@@ -97,40 +100,12 @@ export default function DashboardPage() {
 
   async function submitProof() {
     if (!selectedMission || !file || busy) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setMsg("Bitte ein JPG-, PNG- oder WEBP-Bild auswählen.");
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      setMsg("Das Bild darf höchstens 10 MB groß sein.");
-      return;
-    }
-
     const missionId = selectedMission.id;
     setBusy(missionId);
     setMsg("");
     setSuccess("");
     try {
-      const sb = getSupabase();
-      const auth = await sb.auth.getUser();
-      if (auth.error || !auth.data.user) throw new Error("Bitte melde dich erneut an.");
-      const userId = auth.data.user.id;
-      const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-      const path = `${userId}/${missionId}/${crypto.randomUUID()}.${ext}`;
-      const uploaded = await sb.storage.from("mission-proofs").upload(path, file, {
-        contentType: file.type,
-        upsert: false,
-      });
-      if (uploaded.error) throw new Error(`Foto-Upload: ${uploaded.error.message}`);
-
-      const submitted = await sb.rpc("submit_mission_proof", {
-        p_mission_id: missionId,
-        p_image_path: path,
-      });
-      if (submitted.error) {
-        await sb.storage.from("mission-proofs").remove([path]);
-        throw new Error(submitted.error.message);
-      }
+      await submitMissionProof(missionId, file);
 
       setSelectedMission(null);
       setFile(null);
@@ -250,8 +225,14 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      <section className="card grid gap-2" aria-label="Persönliche Tagesquests">
+        <h2 className="font-display text-2xl font-semibold">Heute für dich</h2>
+        <p className="text-sm text-muted">Mach deinen Check-in. Deine persönlichen Aufgaben passen zum Trainingsziel und dazu, wie du dich heute fühlst.</p>
+        <Link href="/quests#adaptive-quests-title" className="btn-primary w-fit">Tagesquests ansehen</Link>
+      </section>
+
       <section aria-labelledby="heute">
-        <h2 id="heute" className="mb-3 font-display text-2xl font-semibold">Heutige Missionen</h2>
+        <h2 id="heute" className="mb-3 font-display text-2xl font-semibold">XP-Missionen mit Nachweis</h2>
         {msg && <p role="alert" className="mb-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">{msg}</p>}
         {success && <p role="status" className="mb-3 rounded-xl bg-green-500/10 p-3 text-sm text-green-400">{success}</p>}
         {missions.length === 0 ? (
@@ -275,12 +256,12 @@ export default function DashboardPage() {
               </div>
               <button type="button" onClick={closeUpload} disabled={Boolean(busy)} aria-label="Schließen"><X className="h-6 w-6" /></button>
             </div>
-            <p className="text-sm text-white/80">Lade ein Foto oder einen Screenshot hoch. Nach der Adminfreigabe erhältst du deine XP.</p>
-            <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setMsg(""); }} />
+            <p className="text-sm text-white/80">Lade ein Foto, einen Screenshot oder ein kurzes Video hoch. Nach der Prüfung erhältst du deine XP.</p>
+            <input ref={inputRef} type="file" accept={PROOF_ACCEPT} className="hidden" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setMsg(""); }} />
             <button type="button" className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-white/30 p-6 text-center" onClick={() => inputRef.current?.click()} disabled={Boolean(busy)}>
               <ImagePlus className="h-9 w-9 text-accent" />
-              <span className="text-sm font-semibold">{file ? file.name : "Foto oder Screenshot auswählen"}</span>
-              <span className="text-xs text-muted">JPG, PNG oder WEBP · maximal 10 MB</span>
+              <span className="text-sm font-semibold">{file ? file.name : "Foto oder Video auswählen"}</span>
+              <span className="text-xs text-muted">Fotos: JPG, PNG oder WEBP bis 10 MB · Videos: MP4, MOV oder WEBM bis 25 MB</span>
             </button>
             {msg && <p role="alert" className="text-sm text-red-400">{msg}</p>}
             <button type="button" className="btn-primary w-full" disabled={!file || Boolean(busy)} onClick={() => void submitProof()}>

@@ -1,0 +1,10 @@
+type QuestProfile = { goal_primary?: string | null; limitations?: string | null; minutes_per_session?: number | null; days_per_week?: number | null; fitness_level?: string | null };
+export type Readiness = "easy" | "ready" | "rest";
+export type AdaptiveQuest = {key: string; title: string; detail: string};
+export type ChallengeEntry = {challenge_key: string; starts_on: string};
+export type QuestCheckin = {day: string; quest_key: string};
+export type ChallengeOption = {challenge_key: string; title: string; description: string; days: number; target: number; published: boolean};
+export function questDay(date?: Date): string;
+export function dayDistance(first: string, last: string): number;
+export function challengeProgress(option: ChallengeOption, challenge: ChallengeEntry, checkins: QuestCheckin[], today: string): ChallengeOption & {count: number; remaining: number; status: "completed" | "active" | "expired"};
+export function buildAdaptiveQuests(profile: QuestProfile, readiness: Readiness, day: string): AdaptiveQuest[];

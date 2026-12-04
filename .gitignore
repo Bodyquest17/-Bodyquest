@@ -1,0 +1,12 @@
+# Local dependencies and build output
+/node_modules/
+/.next/
+/out/
+/coverage/
+*.tsbuildinfo
+/next-env.d.ts
+
+# Developer and hosting credentials
+.env*
+!.env.example
+/.vercel/

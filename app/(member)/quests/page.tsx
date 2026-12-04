@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Dumbbell, History, ImagePlus, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -9,6 +9,9 @@ import { MissionCard, type Mission } from "@/components/MissionCard";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import Link from "next/link";
+import { AdaptiveQuestPanel } from "@/components/AdaptiveQuestPanel";
+import { PROOF_ACCEPT } from "@/lib/proofMedia.mjs";
+import { submitMissionProof } from "@/lib/submitMissionProof";
 
 export default function QuestsPage() {
   const { loading, profile, error } = useProfile({
@@ -25,107 +28,43 @@ export default function QuestsPage() {
 
   const inputRef = useRef<HTMLInputElement>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
+    if (!profile?.id) return;
     const sb = getSupabase();
-
-    const t = await sb.rpc("get_today_missions");
-
-    if (t.error) {
-      setMsg(t.error.message);
+    const result = await sb.rpc("get_today_missions");
+    if (result.error) {
+      setMsg("XP-Missionen konnten nicht geladen werden.");
       return;
     }
+    const list = (result.data ?? []) as Mission[];
+    setToday(list);
 
-
-const list = (t.data ?? []) as Mission[];
-
-// Missionen sofort anzeigen, auch wenn die
-// Ablehnungsbegründung nicht geladen werden kann.
-setToday(list);
-
-if (list.some((m) => m.status === "rejected")) {
-  const { data: notes, error: notesError } =
-    await sb.rpc("get_my_rejection_notes");
-
-  if (notesError) {
-    console.error(
-      "Ablehnungsbegründungen:",
-      notesError.message
-    );
-  } else {
-    const noteMap = new Map<string, string | null>(
-      (notes ?? []).map(
-        (n: {
-          mission_id: string;
-          rejection_note: string | null;
-        }) => [n.mission_id, n.rejection_note]
-      )
-    );
-
-    setToday(
-      list.map((m) => ({
-        ...m,
-        rejection_note: noteMap.get(m.id) ?? null
-      }))
-    );
-  }
-}
-    
-const rejectedMissions = list.filter(
-  (m) => m.status === "rejected"
-);
-
-if (rejectedMissions.length > 0) {
-  const { data: notes, error: notesError } = await sb.rpc(
-    "get_my_rejection_notes"
-  );
-
-  if (notesError) {
-    setMsg(notesError.message);
-  } else {
-    const noteMap = new Map<string, string | null>(
-      (notes ?? []).map(
-        (n: { mission_id: string; rejection_note: string | null }) => [
-          n.mission_id,
-          n.rejection_note
-        ]
-      )
-    );
-
-    setToday(
-      list.map((m) => ({
-        ...m,
-        rejection_note: noteMap.get(m.id) ?? null
-      }))
-    );
-  }
-} else {
-  setToday(list);
-}
-
-
-    const date = list[0]?.mission_date;
-
-    if (date) {
-      const h = await sb
-        .from("daily_missions")
-        .select("*")
-        .lt("mission_date", date)
-        .order("mission_date", { ascending: false })
-        .limit(60);
-
-      if (h.error) {
-        setMsg(h.error.message);
-      } else {
-        setPast((h.data ?? []) as Mission[]);
+    if (list.some((m) => m.status === "rejected")) {
+      const notes = await sb.rpc("get_my_rejection_notes");
+      if (!notes.error) {
+        const noteMap = new Map<string, string | null>(
+          ((notes.data ?? []) as { mission_id: string; rejection_note: string | null }[])
+            .map((note) => [note.mission_id, note.rejection_note])
+        );
+        setToday(list.map((mission) => ({
+          ...mission,
+          rejection_note: noteMap.get(mission.id) ?? mission.rejection_note ?? null,
+        })));
       }
     }
-  }
+
+    const date = list[0]?.mission_date;
+    if (date) {
+      const history = await sb.from("daily_missions").select("*").lt("mission_date", date)
+        .order("mission_date", { ascending: false }).limit(60);
+      if (history.error) setMsg("Der Missionsverlauf konnte nicht geladen werden.");
+      else setPast((history.data ?? []) as Mission[]);
+    }
+  }, [profile?.id]);
 
   useEffect(() => {
-    if (profile?.onboarding_done) {
-      void load();
-    }
-  }, [profile?.onboarding_done]);
+    if (profile?.onboarding_done) void load();
+  }, [profile?.onboarding_done, load]);
 
   function openUpload(id: string) {
     const mission = today.find((m) => m.id === id);
@@ -147,75 +86,18 @@ if (rejectedMissions.length > 0) {
   async function submitProof() {
     if (!selectedMission || !file || busy) return;
 
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setMsg("Nur JPG, PNG oder WEBP erlaubt.");
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      setMsg("Das Bild darf maximal 10 MB groß sein.");
-      return;
-    }
-
     const missionId = selectedMission.id;
     setBusy(missionId);
     setMsg("");
     setSuccess("");
 
     try {
-      const sb = getSupabase();
-
-      const { data: authData, error: authError } =
-        await sb.auth.getUser();
-
-      if (authError || !authData.user) {
-        throw new Error("Bitte melde dich erneut an.");
-      }
-
-      const userId = authData.user.id;
-      const extension =
-        file.type === "image/png"
-          ? "png"
-          : file.type === "image/webp"
-            ? "webp"
-            : "jpg";
-
-      const imagePath =
-        `${userId}/${missionId}/${crypto.randomUUID()}.${extension}`;
-
-      const { error: uploadError } = await sb.storage
-        .from("mission-proofs")
-        .upload(imagePath, file, {
-          contentType: file.type,
-          upsert: false
-        });
-
-      if (uploadError) {
-        throw new Error(`Foto-Upload: ${uploadError.message}`);
-      }
-
-      const { error: proofError } = await sb.rpc(
-        "submit_mission_proof",
-        {
-          p_mission_id: missionId,
-          p_image_path: imagePath
-        }
-      );
-
-      if (proofError) {
-        // Hochgeladenes Foto bei fehlgeschlagener
-        // Einreichung möglichst wieder entfernen.
-        await sb.storage
-          .from("mission-proofs")
-          .remove([imagePath]);
-
-        throw new Error(proofError.message);
-      }
+      await submitMissionProof(missionId, file);
 
       setSelectedMission(null);
       setFile(null);
       setSuccess(
-        "Nachweis eingereicht! Dein Foto wartet auf die Adminprüfung."
+        "Nachweis eingereicht! Nach der Prüfung erhältst du deine XP."
       );
 
       await load();
@@ -256,6 +138,10 @@ if (rejectedMissions.length > 0) {
         title="Quests"
         subtitle="Jede Mission bringt dich deinem Ziel näher!"
       />
+
+      {profile?.onboarding_done && <AdaptiveQuestPanel key={profile.id} profile={profile} />}
+
+      <h2 className="mb-3 font-display text-2xl font-semibold">XP-Missionen mit Nachweis</h2>
 
       {msg && (
         <p role="alert" className="mb-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">
@@ -312,15 +198,15 @@ if (rejectedMissions.length > 0) {
             </div>
 
             <p className="text-sm text-white/80">
-              Lade ein Foto oder einen Screenshot hoch,
-              der zeigt, dass du die Mission erledigt hast.
+              Lade ein Foto, einen Screenshot oder ein kurzes Video hoch.
+              Achte darauf, dass keine anderen Personen oder privaten Inhalte sichtbar sind.
               Nach der Prüfung erhältst du deine XP.
             </p>
 
             <input
               ref={inputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept={PROOF_ACCEPT}
               className="hidden"
               onChange={(e) => {
                 setFile(e.target.files?.[0] ?? null);
@@ -337,11 +223,11 @@ if (rejectedMissions.length > 0) {
               <ImagePlus className="h-9 w-9 text-accent" />
 
               <span className="text-sm font-semibold">
-                {file ? file.name : "Foto oder Screenshot auswählen"}
+                {file ? file.name : "Foto oder Video auswählen"}
               </span>
 
               <span className="text-xs text-muted">
-                JPG, PNG oder WEBP · Maximal 10 MB
+                Fotos: JPG, PNG oder WEBP bis 10 MB · Videos: MP4, MOV oder WEBM bis 25 MB
               </span>
             </button>
 
@@ -400,12 +286,12 @@ if (rejectedMissions.length > 0) {
 
                     <span
                       className={
-                        m.status === "done"
+                        (m.status === "done" || m.status === "approved")
                           ? "text-accent"
                           : "text-muted"
                       }
                     >
-                      {m.status === "done"
+                      {(m.status === "done" || m.status === "approved")
                         ? `+${m.xp} XP`
                         : m.status === "pending"
                           ? "In Prüfung"
@@ -422,11 +308,11 @@ if (rejectedMissions.length > 0) {
       )}
       <section className="card mt-8 mb-6 p-5" aria-labelledby="arena-title">
         <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-lime-400/10 p-3 text-lime-400">
+          <div className="rounded-xl bg-accent/10 p-3 text-accent">
             <Dumbbell size={26} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-lime-400">BodyQuest Trainings-Arena</p>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-accent">BodyQuest Trainings-Arena</p>
             <h2 id="arena-title" className="font-display text-xl font-bold">Eigene Workouts starten</h2>
             <p className="mt-2 text-sm text-muted">Noch Energie übrig? Entdecke Bodyweight- und Gym-Übungen und starte dein eigenes Workout.</p>
           </div>
