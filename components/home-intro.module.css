@@ -1,0 +1,10 @@
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    animation: home-intro-reveal 260ms ease-out both;
+  }
+}
+
+@keyframes home-intro-reveal {
+  from { opacity: .6; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
