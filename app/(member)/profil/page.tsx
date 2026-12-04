@@ -124,6 +124,19 @@ export default function ProfilePage() {
     <div className="grid gap-4">
       <PageHeader title="Mein Profil" subtitle="Deine Daten sind standardmäßig privat." />
 
+      <nav aria-label="Direkt zu den Profileinstellungen" className="flex flex-wrap gap-2">
+        {[
+          ["profile-social", "Social Media"],
+          ["profile-privacy", "Privatsphäre"],
+          ["profile-preferences", "Über mich"],
+          ["profile-goal", "Trainingsziel"],
+        ].map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="btn-ghost min-h-11 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            {label}
+          </a>
+        ))}
+      </nav>
+
       <Link href="/fortschritt" className="card flex items-center gap-3 transition-colors hover:border-accent/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label="Meinen Fortschritt öffnen">
         <span className="rounded-xl bg-accent/10 p-3 text-accent"><TrendingUp className="h-6 w-6" aria-hidden /></span>
         <span className="min-w-0 flex-1"><span className="block font-display text-lg font-bold">Mein Fortschritt</span><span className="block text-sm text-muted">XP, Level und deine Entwicklung ansehen</span></span>
@@ -158,14 +171,14 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      <section id="profile-social" className="card scroll-m-4 space-y-2" aria-labelledby="profile-social-heading">
+      <section id="profile-social" tabIndex={-1} className="card scroll-m-4 space-y-2" aria-labelledby="profile-social-heading">
         <h2 id="profile-social-heading" className="font-display text-xl font-semibold">Social Media</h2>
         <p className="text-sm text-accent">Instagram · TikTok · LinkedIn</p>
         <p className="text-sm text-muted">In Vorbereitung. Sobald die Freigabe verfügbar ist, kannst du hier deine Profile eintragen und jeden Link einzeln für andere Mitglieder sichtbar machen. Standardmäßig bleibt alles privat.</p>
       </section>
 
-      <section className="card grid gap-3">
-        <h2 className="font-display text-2xl font-semibold">Über mich</h2>
+      <section id="profile-preferences" tabIndex={-1} className="card scroll-m-4 grid gap-3" aria-labelledby="profile-preferences-heading">
+        <h2 id="profile-preferences-heading" className="font-display text-2xl font-semibold">Über mich</h2>
         <label className="grid gap-1 text-sm text-muted">Benutzername<input className="field" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} /></label>
         <label className="grid gap-1 text-sm text-muted">Beschreibung<textarea className="field min-h-24 py-3" maxLength={300} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} /></label>
         <div className="grid grid-cols-2 gap-3">
@@ -194,8 +207,8 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      <section className="card">
-        <h2 className="font-display text-2xl font-semibold">Privatsphäre & Benachrichtigungen</h2>
+      <section id="profile-privacy" tabIndex={-1} className="card scroll-m-4" aria-labelledby="profile-privacy-heading">
+        <h2 id="profile-privacy-heading" className="font-display text-2xl font-semibold">Privatsphäre & Benachrichtigungen</h2>
         {toggle(isPublic, setIsPublic, "Profil öffentlich", "Nur Name, Bild, Beschreibung und Level. Körperdaten bleiben privat.")}
         {toggle(ranking, setRanking, "In der Rangliste erscheinen")}
         {toggle(notif.daily_reminder, (v) => setNotif({ ...notif, daily_reminder: v }), "Tägliche Erinnerung")}
@@ -214,8 +227,8 @@ export default function ProfilePage() {
         </div>
       </section>
 
-      <section className="card grid gap-3">
-        <h2 className="font-display text-2xl font-semibold">Ziel ändern</h2>
+      <section id="profile-goal" tabIndex={-1} className="card scroll-m-4 grid gap-3" aria-labelledby="profile-goal-heading">
+        <h2 id="profile-goal-heading" className="font-display text-2xl font-semibold">Ziel ändern</h2>
         <select className="field" value={newGoal} onChange={(e) => setNewGoal(e.target.value)} aria-label="Hauptziel">
           {GOALS.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
         </select>
