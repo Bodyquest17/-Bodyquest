@@ -1,14 +1,16 @@
 export const DASHBOARD_INTRO_LIMIT_MS = 4_000;
-export const DASHBOARD_INTRO_FINISH_MS = 160;
-export const DASHBOARD_INTRO_READY_MS = 55;
+export const DASHBOARD_INTRO_FINISH_MS = 220;
+export const DASHBOARD_INTRO_READY_MS = 220;
+
+export const DASHBOARD_INTRO_TARGET_MS = 1_900;
 
 export function dashboardWaitingProgress(elapsed: number) {
-  return Math.min(92, Math.floor(92 * (1 - Math.exp(-Math.max(0, elapsed) / 670))));
+  return Math.min(92, Math.floor(Math.max(0, elapsed) * 100 / DASHBOARD_INTRO_TARGET_MS));
 }
 
-export function dashboardFinishingProgress(from: number, elapsed: number) {
-  const part = Math.min(1, Math.max(0, elapsed / DASHBOARD_INTRO_FINISH_MS));
-  return Math.min(100, Math.floor(from + (100 - from) * (1 - (1 - part) ** 2)));
+export function dashboardFinishingProgress(from: number, elapsed: number, duration = DASHBOARD_INTRO_FINISH_MS) {
+  const part = Math.min(1, Math.max(0, elapsed / duration));
+  return Math.min(100, Math.floor(from + (100 - from) * part));
 }
 
 // Runtime-only, consumed once when the public intro immediately opens the dashboard.

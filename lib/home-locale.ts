@@ -28,7 +28,7 @@ type HomeCopy = {
 
 export const HOME_COPY: Record<HomeLanguage, HomeCopy> = {
   de: {
-    welcome: "Willkommen",
+    welcome: "Hallo",
     loading: "BodyQuest startet …",
     progress: "Ladefortschritt",
     language: "Sprache",
@@ -38,7 +38,7 @@ export const HOME_COPY: Record<HomeLanguage, HomeCopy> = {
     signIn: "Anmelden",
   },
   en: {
-    welcome: "Welcome",
+    welcome: "Hello",
     loading: "Loading BodyQuest…",
     progress: "Loading progress",
     language: "Language",
@@ -48,7 +48,7 @@ export const HOME_COPY: Record<HomeLanguage, HomeCopy> = {
     signIn: "Sign in",
   },
   tr: {
-    welcome: "Hoş geldin",
+    welcome: "Merhaba",
     loading: "BodyQuest açılıyor…",
     progress: "Yükleme ilerlemesi",
     language: "Dil",
@@ -58,7 +58,7 @@ export const HOME_COPY: Record<HomeLanguage, HomeCopy> = {
     signIn: "Giriş yap",
   },
   ar: {
-    welcome: "مرحبًا بك",
+    welcome: "مرحبًا",
     loading: "جارٍ تحميل BodyQuest…",
     progress: "تقدّم التحميل",
     language: "اللغة",
@@ -68,7 +68,7 @@ export const HOME_COPY: Record<HomeLanguage, HomeCopy> = {
     signIn: "تسجيل الدخول",
   },
   fr: {
-    welcome: "Bienvenue",
+    welcome: "Bonjour",
     loading: "Chargement de BodyQuest…",
     progress: "Progression du chargement",
     language: "Langue",
@@ -78,7 +78,7 @@ export const HOME_COPY: Record<HomeLanguage, HomeCopy> = {
     signIn: "Se connecter",
   },
   es: {
-    welcome: "Te damos la bienvenida",
+    welcome: "Hola",
     loading: "Cargando BodyQuest…",
     progress: "Progreso de carga",
     language: "Idioma",
@@ -88,7 +88,7 @@ export const HOME_COPY: Record<HomeLanguage, HomeCopy> = {
     signIn: "Iniciar sesión",
   },
   it: {
-    welcome: "Benvenuto",
+    welcome: "Ciao",
     loading: "Caricamento di BodyQuest…",
     progress: "Avanzamento del caricamento",
     language: "Lingua",
@@ -98,7 +98,7 @@ export const HOME_COPY: Record<HomeLanguage, HomeCopy> = {
     signIn: "Accedi",
   },
   pl: {
-    welcome: "Witaj",
+    welcome: "Cześć",
     loading: "Ładowanie BodyQuest…",
     progress: "Postęp ładowania",
     language: "Język",
@@ -108,7 +108,7 @@ export const HOME_COPY: Record<HomeLanguage, HomeCopy> = {
     signIn: "Zaloguj się",
   },
   uk: {
-    welcome: "Ласкаво просимо",
+    welcome: "Привіт",
     loading: "Завантаження BodyQuest…",
     progress: "Хід завантаження",
     language: "Мова",
@@ -118,7 +118,7 @@ export const HOME_COPY: Record<HomeLanguage, HomeCopy> = {
     signIn: "Увійти",
   },
   ru: {
-    welcome: "Добро пожаловать",
+    welcome: "Привет",
     loading: "Загрузка BodyQuest…",
     progress: "Ход загрузки",
     language: "Язык",

@@ -1,8 +1,8 @@
 export const HOME_AUTH_TIMEOUT_MS = 4_000;
-export const HOME_FINISH_TARGET_MS = 410;
-export const HOME_FINISH_MIN_MS = 100;
-export const HOME_COUNT_STEP_MS = 40;
-export const HOME_READY_HOLD_MS = 90;
+export const HOME_FINISH_TARGET_MS = 1_900;
+export const HOME_FINISH_MIN_MS = 220;
+export const HOME_COUNT_STEP_MS = 20;
+export const HOME_READY_HOLD_MS = 220;
 export const HOME_NAV_TIMEOUT_MS = 2_500;
 
 type HomeBootCallbacks = {
@@ -12,7 +12,7 @@ type HomeBootCallbacks = {
 };
 
 export function pendingHomeProgress(elapsedMs: number): number {
-  return Math.min(90, Math.floor(90 * (1 - Math.exp(-Math.max(0, elapsedMs) / 650))));
+  return Math.min(90, Math.floor(Math.max(0, elapsedMs) * 100 / HOME_FINISH_TARGET_MS));
 }
 
 /**
@@ -88,14 +88,13 @@ export function startHomeBoot(
       return;
     }
 
-    // Fast sessions get a visible count-up, with at most 500 ms of intro
-    // including the 100% hold. Slow checks only add a short final section.
+    // Let fast sessions play a deliberate intro. A late check only adds a short final section.
     const countStarted = Date.now();
     const from = progress;
     const duration = Math.max(HOME_FINISH_MIN_MS, HOME_FINISH_TARGET_MS - Math.max(0, countStarted - started));
     countTicker = setInterval(() => {
       const fraction = Math.min(1, Math.max(0, (Date.now() - countStarted) / duration));
-      const eased = 1 - (1 - fraction) ** 3;
+      const eased = fraction;
       report(Math.min(99, Math.floor(from + (100 - from) * eased)));
     }, HOME_COUNT_STEP_MS);
     finishTimer = setTimeout(finish, duration);

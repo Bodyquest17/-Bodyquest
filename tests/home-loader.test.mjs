@@ -44,6 +44,7 @@ test("all ten home/intro translations have the same complete keys", () => {
     assert.ok(Object.values(copy).every((value) => typeof value === "string" && value.trim()), locale);
   }
   assert.equal(new Set(Object.values(HOME_COPY).map((copy) => copy.progress)).size, 10);
+  assert.deepEqual(Object.values(HOME_COPY).map(copy=>copy.welcome), ["Hallo","Hello","Merhaba","مرحبًا","Bonjour","Hola","Ciao","Cześć","Привіт","Привет"]);
 });
 
 test("saved locale takes precedence; browser order, regions and fallback work", () => {
@@ -77,7 +78,7 @@ test("fast guest boot renders intermediate percentages in strictly increasing or
     assert.ok(events.at(-1) < 100);
   }
   assert.ok(events.length >= 5);
-  tick(HOME_FINISH_TARGET_MS % HOME_COUNT_STEP_MS);
+  tick(HOME_FINISH_TARGET_MS % HOME_COUNT_STEP_MS || HOME_COUNT_STEP_MS);
   assert.equal(events.at(-1), 100);
   assert.ok(events.every((value, i) => value > (events[i - 1] ?? 0)));
   tick(HOME_READY_HOLD_MS);
@@ -124,7 +125,7 @@ test("slow auth resumes at the previously displayed progress, then finishes quic
   await flush();
   tick(HOME_COUNT_STEP_MS);
   assert.ok(events.at(-1) > lastPending && events.at(-1) < 100);
-  tick(HOME_FINISH_MIN_MS - HOME_COUNT_STEP_MS);
+  tick(Math.max(HOME_FINISH_MIN_MS, HOME_FINISH_TARGET_MS - 1200) - HOME_COUNT_STEP_MS);
   assert.equal(events.at(-1), 100);
   stop();
 });

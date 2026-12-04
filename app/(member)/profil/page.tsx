@@ -158,6 +158,12 @@ export default function ProfilePage() {
         </div>
       </section>
 
+      <section id="profile-social" className="card scroll-m-4 space-y-2" aria-labelledby="profile-social-heading">
+        <h2 id="profile-social-heading" className="font-display text-xl font-semibold">Social Media</h2>
+        <p className="text-sm text-accent">Instagram · TikTok · LinkedIn</p>
+        <p className="text-sm text-muted">In Vorbereitung. Sobald die Freigabe verfügbar ist, kannst du hier deine Profile eintragen und jeden Link einzeln für andere Mitglieder sichtbar machen. Standardmäßig bleibt alles privat.</p>
+      </section>
+
       <section className="card grid gap-3">
         <h2 className="font-display text-2xl font-semibold">Über mich</h2>
         <label className="grid gap-1 text-sm text-muted">Benutzername<input className="field" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} /></label>

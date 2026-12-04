@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Droplets, Footprints, Moon, NotebookPen, Save,
-  Utensils, Pill, Plus, Trash2, ChevronLeft, ChevronRight, Search, Calculator,
+  Utensils, Pill, Trash2, ChevronLeft, ChevronRight, Search, Calculator,
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
+import { HydrationReminder } from "@/components/HydrationReminder";
 import { HealthLexicon } from "@/components/HealthLexicon";
 import { foodCategories, findBasicFoods, parseFoodProducts, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
@@ -572,6 +573,7 @@ export default function HealthPage() {
           <button type="button" className="btn-ghost" disabled={data.waterMl === 0}
             onClick={() => save({ ...data, waterMl: Math.max(0, data.waterMl - 250) })}>−250 ml</button>
         </div>
+        {user && <HydrationReminder key={user.id} userId={user.id} />}
       </section>
 
       <section className="card grid gap-3">
