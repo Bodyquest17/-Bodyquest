@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Camera, LogOut, TrendingUp, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { RankBadge } from "@/components/RankBadge";
 import PremiumUnlock from "@/components/PremiumUnlock";
+import { PREMIUM_LEVEL } from "@/lib/premiumPlans";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
-import { GOALS, goalLabel, rankForLevel } from "@/lib/goals";
+import { GOALS, goalLabel } from "@/lib/goals";
 
 const num = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -132,10 +134,10 @@ export default function ProfilePage() {
 
       <section className="card grid gap-2">
         <div className="flex items-center justify-between gap-3">
-          <div><h2 className="font-display text-xl font-bold">BodyQuest Premium</h2><p className="text-sm text-muted">Level 1–5 kostenlos · ab Level 6 Premium</p></div>
-          <button type="button" className="btn-primary" onClick={() => setPremiumOpen(true)}>{profile.level >= 5 ? "Level 6 freischalten" : "Premium ansehen"}</button>
+          <div><h2 className="font-display text-xl font-bold">BodyQuest Premium</h2><p className="text-sm text-muted">Level 1–{PREMIUM_LEVEL - 1} kostenlos · ab Level {PREMIUM_LEVEL} Premium</p></div>
+          <button type="button" className="btn-primary" onClick={() => setPremiumOpen(true)}>{profile.level >= PREMIUM_LEVEL ? "Premium öffnen" : "Premium ansehen"}</button>
         </div>
-        {profile.level >= 5 && <p className="text-sm text-amber-300">Du hast Level 5 erreicht. Für weitere Level benötigst du eine aktive Premium-Mitgliedschaft.</p>}
+        {profile.level >= PREMIUM_LEVEL && <p className="text-sm text-accent">Ab Level {PREMIUM_LEVEL} stehen dir mit Premium erweiterte Funktionen zur Verfügung.</p>}
       </section>
       {premiumOpen && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Premium freischalten" onClick={() => setPremiumOpen(false)}>
         <div className="w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
@@ -151,9 +153,12 @@ export default function ProfilePage() {
             : <Camera className="absolute inset-0 m-auto h-8 w-8 text-muted" aria-hidden />}
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "avatars")} />
         </label>
-        <div>
-          <p className="font-display text-2xl font-bold">{profile.username ?? "Athlet"}</p>
-          <p className="text-sm text-muted">Level {profile.level} · {rankForLevel(profile.level)} · {profile.total_xp} XP</p>
+        <div className="min-w-0">
+          <p className="break-words font-display text-2xl font-bold">{profile.username ?? "Athlet"}</p>
+          <div className="my-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="text-sm text-muted">Level {profile.level} · {profile.total_xp} XP</p>
+            <RankBadge level={profile.level} />
+          </div>
           <p className="text-sm text-muted">Ziel: {goalLabel(profile.goal_primary)}</p>
         </div>
       </section>

@@ -1,0 +1,9 @@
+# BodyQuest: Sprachen auf Unterseiten
+
+Zum vorhandenen Startbildschirm und zur Startseite sind Anmeldung, Registrierung, Bestätigung und die untere Mitgliedernavigation in `de/en/tr/ar/fr/es/it/pl/uk/ru` hinzugekommen. Die Auth-Formulare verwenden dieselbe gespeicherte Präferenz `bodyquest.locale`; fehlt sie, entscheidet die bevorzugte unterstützte Browsersprache, sonst Englisch. Arabisch erhält lokal `lang="ar"` und `dir="rtl"`, E-Mail und BodyQuest-Wortmarke bleiben in Leserichtung links nach rechts. Die Auth-Abläufe (Supabase, Bestätigungslink, Weiterleitungen) bleiben unverändert.
+
+Weitere Unterseiten können `useBodyQuestLocale()` aus `@/lib/use-bodyquest-locale` und `BodyQuestLanguageSelector` aus `@/components/BodyQuestLanguageSelector` verwenden. Die zurückgegebenen Werte `language`, `direction` und `setLanguage` sind projektweit einheitlich. Setze sie am äußeren Inhaltsbereich; die globale Dokumentensprache bleibt vorerst Deutsch. Kopiere keine ungeprüften Backend-Fehlermeldungen in die Oberfläche. Eigene Dictionaries verwenden `Record<HomeLanguage, ...>`, damit alle zehn Sprachen statisch geprüft werden.
+
+Noch offen sind die vollständigen Texte für Onboarding, Dashboard, Arena, Quests, Challenges, Health, Rangliste, Fortschritt, Profil, Premium und Admin, sofern nicht separat umgesetzt. Von Mitgliedern oder Admins eingegebene Inhalte werden nicht an einen Übersetzungsdienst gesendet. Supabase-E-Mail-Vorlagen liegen außerhalb dieser Frontend-Änderung.
+
+Test: `node --test tests/account-locales.test.mjs`, dann in der Vorschau Anmeldung, Registrierung, die Bestätigungsseite einschließlich abgelaufenem Link und die Mitgliedernavigation auf Englisch, Arabisch und Deutsch prüfen. Wähle eine Sprache im Formular, öffne eine andere Auth-Seite und lade neu. Die Sprachwahl soll erhalten bleiben; Validierungs- und Ladezustände sollen dieselbe Sprache verwenden.

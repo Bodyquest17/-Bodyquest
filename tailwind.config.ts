@@ -5,10 +5,12 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        bg: "#10151C",
-        surface: "#202936",
-        accent: "#B7F34B",
-        muted: "#9CA3AF",
+        bg: "rgb(var(--bq-bg) / <alpha-value>)",
+        surface: "rgb(var(--bq-surface) / <alpha-value>)",
+        raised: "rgb(var(--bq-raised) / <alpha-value>)",
+        accent: "rgb(var(--bq-accent) / <alpha-value>)",
+        muted: "rgb(var(--bq-muted) / <alpha-value>)",
+        paper: "rgb(var(--bq-paper) / <alpha-value>)",
       },
       fontFamily: {
         sans: ["var(--font-body)", "system-ui", "sans-serif"],

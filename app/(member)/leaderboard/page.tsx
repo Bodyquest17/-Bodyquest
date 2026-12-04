@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Trophy, Medal, Users } from "lucide-react";
+import { RankBadge } from "@/components/RankBadge";
 import { getSupabase } from "@/lib/supabase";
 
 export type Player = {
@@ -68,10 +69,13 @@ export default function LeaderboardPage() {
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{player.username}</p>
-                  <p className="text-sm text-muted">Level {player.level}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <p className="text-xs text-muted">Level {player.level}</p>
+                    <RankBadge level={player.level} />
+                  </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-bold text-[#B7F34B]">{player.total_xp.toLocaleString("de-DE")} XP</p>
+                  <p className="font-bold text-accent">{player.total_xp.toLocaleString("de-DE")} XP</p>
                   <p className="text-xs text-muted">Platz {index + 1}</p>
                 </div>
               </div>
