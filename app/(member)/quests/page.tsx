@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Dumbbell, ImagePlus, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { QuestHistorySlider } from "@/components/QuestHistorySlider";
-import { MissionCard, type Mission } from "@/components/MissionCard";
+import { type Mission } from "@/components/MissionCard";
+import { TodayQuestList } from "@/components/TodayQuestList";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import Link from "next/link";
@@ -16,6 +17,7 @@ export default function QuestsPage() {
   });
 
   const [today, setToday] = useState<Mission[]>([]);
+  const [todayState, setTodayState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [past, setPast] = useState<Mission[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [selectedMission, setSelectedMission] = useState<Mission | null>(null);
@@ -30,78 +32,27 @@ export default function QuestsPage() {
 
     const t = await sb.rpc("get_today_missions");
 
-    if (t.error) {
-      setMsg(t.error.message);
+    if (t.error || !Array.isArray(t.data) && t.data !== null) {
+      setTodayState("unavailable");
       return;
     }
+    const list = (t.data ?? []) as Mission[];
+    setToday(list);
+    setTodayState("ready");
 
-
-const list = (t.data ?? []) as Mission[];
-
-// Missionen sofort anzeigen, auch wenn die
-// Ablehnungsbegründung nicht geladen werden kann.
-setToday(list);
-
-if (list.some((m) => m.status === "rejected")) {
-  const { data: notes, error: notesError } =
-    await sb.rpc("get_my_rejection_notes");
-
-  if (notesError) {
-    console.error(
-      "Ablehnungsbegründungen:",
-      notesError.message
-    );
-  } else {
-    const noteMap = new Map<string, string | null>(
-      (notes ?? []).map(
-        (n: {
-          mission_id: string;
-          rejection_note: string | null;
-        }) => [n.mission_id, n.rejection_note]
-      )
-    );
-
-    setToday(
-      list.map((m) => ({
-        ...m,
-        rejection_note: noteMap.get(m.id) ?? null
-      }))
-    );
-  }
-}
-    
-const rejectedMissions = list.filter(
-  (m) => m.status === "rejected"
-);
-
-if (rejectedMissions.length > 0) {
-  const { data: notes, error: notesError } = await sb.rpc(
-    "get_my_rejection_notes"
-  );
-
-  if (notesError) {
-    setMsg(notesError.message);
-  } else {
-    const noteMap = new Map<string, string | null>(
-      (notes ?? []).map(
-        (n: { mission_id: string; rejection_note: string | null }) => [
-          n.mission_id,
-          n.rejection_note
-        ]
-      )
-    );
-
-    setToday(
-      list.map((m) => ({
-        ...m,
-        rejection_note: noteMap.get(m.id) ?? null
-      }))
-    );
-  }
-} else {
-  setToday(list);
-}
-
+    if (list.some(mission => mission.status === "rejected")) {
+      const { data: notes, error: notesError } = await sb.rpc("get_my_rejection_notes");
+      if (notesError) {
+        setMsg("Ablehnungsbegründungen konnten nicht aktualisiert werden.");
+      } else {
+        const noteMap = new Map<string,string|null>(
+          (notes ?? []).map((note: {mission_id:string; rejection_note:string|null}) => [note.mission_id,note.rejection_note]),
+        );
+        setToday(list.map(mission => ({
+          ...mission, rejection_note: noteMap.get(mission.id) ?? mission.rejection_note ?? null,
+        })));
+      }
+    }
 
     const date = list[0]?.mission_date;
 
@@ -261,16 +212,8 @@ if (rejectedMissions.length > 0) {
         </p>
       )}
 
-      <ul className="grid gap-3">
-        {today.map((m) => (
-          <MissionCard
-            key={m.id}
-            m={m}
-            busy={busy === m.id}
-            onComplete={openUpload}
-          />
-        ))}
-      </ul>
+      <TodayQuestList missions={today} state={todayState} busy={busy} onComplete={openUpload}
+        onRetry={() => { setTodayState("loading"); void load(); }} />
 
       {selectedMission && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
