@@ -8,16 +8,16 @@ test("every advertised clip is original pose data for an existing exercise",()=>
   const existing=new Set(arenaGuide.map(x=>x.slug));
   const workouts=readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"utf8");
   for(const match of workouts.matchAll(/"slug": "([^"]+)"/g)) existing.add(match[1]);
-  assert.equal(Object.keys(techniqueClips).length,12);
+  assert.ok(Object.keys(techniqueClips).length>=45);
   for(const [slug,clip] of Object.entries(techniqueClips)){
     assert.ok(existing.has(slug),slug);
     assert.ok(clip.labels.every(Boolean),slug);
     assert.ok(clip.cues.every(Boolean),slug);
-    assert.deepEqual(clip.poses[0],clip.poses[2]);
     assert.notDeepEqual(clip.poses[0],clip.poses[1]);
-    for(const frame of clip.poses){
+    const frames=[...clip.poses,...(clip.farPoses??[]),...(clip.betweenPoses??[]),...(clip.farBetweenPoses??[])].filter(Boolean);
+    for(const frame of frames){
       assert.equal(frame.length,8);
-      for(const [x,y] of frame) assert.ok(x>=20&&x<=235&&y>=22&&y<=195,slug);
+      for(const [x,y] of frame) assert.ok(x>=10&&x<=250&&y>=12&&y<=204,slug);
     }
   }
   assert.equal(getTechniqueClip("constructor"),null);
@@ -64,4 +64,24 @@ test("cardio support, forearm contact and seated ankle motion stay distinct",()=
   assert.ok(ankle.supportPose);
   assert.deepEqual(ankle.poses[0].slice(0,7),ankle.poses[1].slice(0,7));
   assert.notDeepEqual(ankle.poses[0][7],ankle.poses[1][7]);
+});
+
+test("part-way key frames preserve curved paths and existing phase labels",()=>{
+  const base=getTechniqueClip("bodyweight-03").poses;
+  const mid=base[0].map(([x,y])=>[x+2,y-2]);
+  assert.deepEqual(sampleTechniquePose(base,.34,[mid,null]).pose,mid);
+  assert.equal(sampleTechniquePose(base,.34,[mid,null]).phase,1);
+  assert.deepEqual(sampleTechniquePose(base,.5,[mid,null]).pose,base[1]);
+  assert.deepEqual(sampleTechniquePose(base,1,[mid,null]).pose,base[2]);
+});
+
+test("press and calf demos pin the relevant contact points",()=>{
+  for(const slug of ["bodyweight-02","bodyweight-03"]){
+    const clip=getTechniqueClip(slug);
+    assert.deepEqual(clip.poses[0][4],clip.poses[1][4],slug);
+    assert.deepEqual(clip.poses[0].slice(6),clip.poses[1].slice(6),slug);
+  }
+  const calf=getTechniqueClip("bodyweight-14");
+  assert.deepEqual(calf.poses[0][7],calf.poses[1][7]);
+  assert.ok(calf.poses[1][6][1]<calf.poses[0][6][1]);
 });

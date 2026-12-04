@@ -19,29 +19,33 @@ function Scene({scene}: {scene: TechniqueClipData["scene"]}) {
 }
 
 const pts = (...points: ClipPoint[]) => points.map(([x,y])=>`${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
+const midpoint = ([x,y]:ClipPoint,[x2,y2]:ClipPoint):ClipPoint => [(x+x2)/2,(y+y2)/2];
 const shift = ([x,y]:ClipPoint, dx:number, dy:number):ClipPoint => [x+dx,y+dy];
-function Figure({clip,pose}: {clip:TechniqueClipData;pose:ClipPose}) {
+function Figure({clip,pose,farPose}: {clip:TechniqueClipData;pose:ClipPose;farPose?:ClipPose}) {
   const [head,shoulder,hip,elbow,hand,knee,heel,toe]=pose;
   const rear = (p:ClipPoint) => shift(p,-6,2);
   const fixedRear = clip.supportPose ?? pose;
-  const neck:ClipPoint = [head[0]*.36+shoulder[0]*.64,head[1]*.36+shoulder[1]*.64];
+  const torsoShoulder=clip.facing==="front"&&farPose?midpoint(shoulder,farPose[1]):shoulder;
+  const torsoHip=clip.facing==="front"&&farPose?midpoint(hip,farPose[2]):hip;
+  const neck:ClipPoint = [head[0]*.36+torsoShoulder[0]*.64,head[1]*.36+torsoShoulder[1]*.64];
   const gripAngle = Math.atan2(hand[1]-elbow[1],hand[0]-elbow[0])*180/Math.PI;
-  const face = clip.facing==="up" ? [head[0]-2,head[1]-6] : [head[0]+5,head[1]-2];
+  const face = clip.facing==="up" ? [head[0]-2,head[1]-6] : clip.facing==="front" ? [head[0],head[1]+1] : [head[0]+5,head[1]-2];
   return <svg viewBox="0 0 260 219" role="img" aria-label={`Schematische Figur: ${clip.title}`} className="mx-auto block h-[8.75rem] w-full max-w-[16rem] sm:h-[10.25rem]">
     <path d="M25 168H235M25 133H235M25 98H235M25 63H235" stroke="#d7bb78" strokeOpacity=".09" strokeDasharray="3 5"/>
     <Scene scene={clip.scene}/>
+    {clip.equipmentPaths?.map(path=><path key={path} d={path} fill="none" stroke="#857862" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>)}
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       <g stroke="#685340" strokeWidth="8">
-        <polyline points={pts(rear(hip),rear(fixedRear[5]),rear(fixedRear[6]),rear(fixedRear[7]))} />
-        <polyline points={pts(rear(shoulder),rear(elbow),rear(hand))} />
+        <polyline points={farPose?pts(farPose[2],farPose[5],farPose[6],farPose[7]):pts(rear(hip),rear(fixedRear[5]),rear(fixedRear[6]),rear(fixedRear[7]))} />
+        <polyline points={farPose?pts(farPose[1],farPose[3],farPose[4]):pts(rear(shoulder),rear(elbow),rear(hand))} />
       </g>
       <polyline points={pts(hip,knee,heel)} stroke="#1b1213" strokeWidth="17"/>
       <polyline points={pts(hip,knee,heel)} stroke="#dcaa79" strokeWidth="11"/>
       <polyline points={pts(heel,toe)} stroke="#f1d488" strokeWidth="7"/>
-      <polyline points={pts(hip,shoulder)} stroke="#1b1213" strokeWidth="26"/>
-      <polyline points={pts(hip,shoulder)} stroke="#c99f48" strokeWidth="20"/>
-      <polyline points={pts(hip,shoulder)} stroke="#f7d888" strokeWidth="3" opacity=".8"/>
-      <polyline points={pts(shoulder,neck,head)} stroke="#b28562" strokeWidth="8"/>
+      <polyline points={pts(torsoHip,torsoShoulder)} stroke="#1b1213" strokeWidth="26"/>
+      <polyline points={pts(torsoHip,torsoShoulder)} stroke="#c99f48" strokeWidth="20"/>
+      <polyline points={pts(torsoHip,torsoShoulder)} stroke="#f7d888" strokeWidth="3" opacity=".8"/>
+      <polyline points={pts(torsoShoulder,neck,head)} stroke="#b28562" strokeWidth="8"/>
       <polyline points={pts(shoulder,elbow,hand)} stroke="#1b1213" strokeWidth="13"/>
       <polyline points={pts(shoulder,elbow,hand)} stroke="#e1ae81" strokeWidth="7.5"/>
       <circle cx={knee[0]} cy={knee[1]} r="2.35" fill="#ffe1a3"/>
@@ -50,8 +54,8 @@ function Figure({clip,pose}: {clip:TechniqueClipData;pose:ClipPose}) {
     <circle cx={head[0]} cy={head[1]} r="11.5" fill="#e1ae81" stroke="#1b1213" strokeWidth="2"/>
     <path d={`M${head[0]-8} ${head[1]-5}q2 -8 12 -5`} fill="none" stroke="#604131" strokeWidth="3" strokeLinecap="round"/>
     <circle cx={face[0]} cy={face[1]} r="1.6" fill="#462c25"/>
-    {clip.prop&&<g transform={`translate(${hand[0]} ${hand[1]}) rotate(${gripAngle})`} stroke="#fff0bc" strokeWidth="1.1">
-      {clip.prop==="dumbbell" ? <>
+    {clip.prop&&<g transform={`translate(${hand[0]} ${hand[1]}) rotate(${clip.prop==="goblet"?0:clip.prop==="hammer"?gripAngle+90:gripAngle})`} stroke="#fff0bc" strokeWidth="1.1">
+      {clip.prop!=="bottle" ? <>
         <path d="M0-10v20" stroke="#fff0bc" strokeWidth="3"/>
         <rect x="-4" y="-13" width="8" height="5" rx="1" fill="#66563c"/>
         <rect x="-4" y="8" width="8" height="5" rx="1" fill="#66563c"/>
@@ -102,7 +106,8 @@ export function ArenaTechniqueClip({ clip }: { clip:TechniqueClipData }) {
     return ()=>cancelAnimationFrame(id);
   },[open,playing,reduce]);
 
-  const {pose,phase}=sampleTechniquePose(clip.poses,position);
+  const {pose,phase}=sampleTechniquePose(clip.poses,position,clip.betweenPoses);
+  const farPose=clip.farPoses?sampleTechniquePose(clip.farPoses,position,clip.farBetweenPoses).pose:undefined;
   return <details className="mt-3 rounded-xl border border-accent/25 bg-black/20" data-bodyquest-technique-clip
     onToggle={event=>{
       const expanded=event.currentTarget.open;
@@ -117,7 +122,7 @@ export function ArenaTechniqueClip({ clip }: { clip:TechniqueClipData }) {
       <span className="text-[0.7rem] font-normal text-muted">5 Sek. · ohne Ton</span>
     </summary>
     {open&&<div className="space-y-2 border-t border-accent/15 px-2.5 pb-2.5" data-technique-playing={playing} data-technique-phase={phase}>
-      <Figure clip={clip} pose={pose} />
+      <Figure clip={clip} pose={pose} farPose={farPose} />
       <div role="group" aria-label="Phasen des Mini-Clips" className="grid grid-cols-3 gap-1">
         {clip.labels.map((label,index)=><button type="button" key={label} aria-label={`Phase ${index+1}: ${label}`} aria-pressed={phase===index}
           className={`min-h-11 rounded-md border text-xs font-semibold focus-visible:outline focus-visible:outline-accent ${phase===index?"border-accent/70 bg-accent/15 text-accent":"border-white/15 text-muted hover:text-paper"}`}
