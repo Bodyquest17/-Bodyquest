@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { healthEntries, findHealthEntries, consultHealthLexicon } from "../lib/healthLexicon.mjs";
 
 test("every curated article has an original answer, tip and approved HTTPS reference", () => {
-  const domains = ["www.dge.de", "ods.od.nih.gov", "www.who.int", "www.cdc.gov"];
-  assert.equal(healthEntries.length, 19);
+  const domains = ["www.dge.de", "ods.od.nih.gov", "www.who.int", "www.cdc.gov", "www.nhs.uk", "www.newcastle-hospitals.nhs.uk", "acsm.org", "pubmed.ncbi.nlm.nih.gov"];
+  assert.equal(healthEntries.length, 29);
   assert.equal(new Set(healthEntries.map(entry => entry.id)).size, healthEntries.length);
   for (const article of healthEntries) {
     assert.ok(article.answer && article.tip && article.sources.length);
@@ -25,4 +25,35 @@ test("does not invent answers, diagnose, or suggest supplements in concerning ca
   assert.equal(consultHealthLexicon("Welche Medikamente passen zu Eisen?").mode, "care");
   assert.equal(consultHealthLexicon("Was soll ich machen?").mode, "unknown");
   assert.equal(consultHealthLexicon("Planet Jupiter").mode, "unknown");
+});
+
+test("everyday training, body and nutrition questions prioritize the intended answer", () => {
+  for (const [question, id] of [
+    ["Ist Muskelkater nach Krafttraining normal?", "soreness"],
+    ["Wie lange Pause zwischen den Sätzen?", "breaks"],
+    ["Wie oft soll ich Krafttraining machen?", "frequency"],
+    ["Muss ich mich vor dem Krafttraining aufwärmen?", "warmup"],
+    ["Wie mache ich einen Cool-down?", "cooldown"],
+    ["Was kann ich am Ruhetag machen?", "restdays"],
+    ["Wie schaffe ich mehr Schritte am Tag?", "everyday"],
+    ["Was bedeutet Sprechtest beim Cardio?", "cardio-intensity"],
+    ["Wie esse ich ausgewogen, auch mit Vollkorn?", "balanced"],
+    ["Tipps für eine bessere Schlafroutine?", "sleep-routine"],
+  ]) {
+    const result = consultHealthLexicon(question);
+    assert.equal(result.mode, "match", question);
+    assert.equal(result.entries[0].id, id, question);
+  }
+});
+
+test("urgent and clinical wording takes priority over new topics", () => {
+  for (const [question, mode] of [
+    ["Muskelkater und Druck in der Brust", "urgent"],
+    ["Beim Cardio bekomme ich keine Luft", "urgent"],
+    ["Starke Knieschmerzen trotz Aufwärmen", "care"],
+    ["Krafttraining mit einer Verletzung: Wie oft?", "care"],
+    ["Während der Schwangerschaft: Wie esse ich ausgewogen?", "care"],
+  ]) {
+    assert.deepEqual(consultHealthLexicon(question), { mode, entries: [] }, question);
+  }
 });

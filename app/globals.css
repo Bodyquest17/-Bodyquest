@@ -112,4 +112,4 @@ body { -webkit-tap-highlight-color: transparent; padding-bottom: env(safe-area-i
 }
 
 /* Do not leave member navigation focusable behind the full-screen intro. */
-body:has([data-bodyquest-intro]) [data-bodyquest-member-nav] { visibility: hidden; }
+body:has([data-bodyquest-intro]) :is([data-bodyquest-member-nav], [data-bodyquest-coach-launcher]) { visibility: hidden; }

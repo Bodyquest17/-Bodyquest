@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { BookOpen, MessageCircle, Search } from "lucide-react";
 import { consultHealthLexicon, findHealthEntries, healthCategories, type HealthCategory, type HealthEntry } from "@/lib/healthLexicon.mjs";
 
-const quick = ["Hilft Kreatin beim Krafttraining?", "Brauche ich Whey?", "Was bringen Elektrolyte?", "Wie wichtig ist Schlaf?"];
+const quick = ["Hilft Kreatin beim Krafttraining?", "Was bedeutet Muskelkater?", "Wie oft sollte ich trainieren?", "Brauche ich Whey?"];
+const moreQuick = ["Wie wärme ich mich auf?", "Wie lange zwischen den Sätzen pausieren?", "Brauche ich einen Ruhetag?", "Was ist der Sprechtest?", "Wie esse ich ausgewogen?", "Wie finde ich eine Schlafroutine?"];
 
 function EntryBody({ entry }: { entry: HealthEntry }) {
   return (
@@ -20,7 +21,9 @@ function EntryBody({ entry }: { entry: HealthEntry }) {
   );
 }
 
-export function HealthCoach() {
+export function HealthCoach({ compact = false }: { compact?: boolean }) {
+  const instance = useId();
+  const inputId = compact ? `${instance}-question` : "health-lex-question";
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<ReturnType<typeof consultHealthLexicon> | null>(null);
 
@@ -30,22 +33,30 @@ export function HealthCoach() {
   }
 
   return (
-    <section className="card grid gap-3" aria-labelledby="health-coach">
+    <section className={compact ? "grid gap-3 p-3" : "card grid gap-3"}
+      aria-labelledby={compact ? undefined : "health-coach"} aria-label={compact ? "Fragen stellen" : undefined}>
       <header>
+        {!compact &&
         <h2 id="health-coach" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold">
           <MessageCircle className="text-accent" aria-hidden="true" /> BodyQuest Health-Coach
-        </h2>
+        </h2>}
         <p className="mt-1 text-sm text-muted">Stell eine Frage zu Training, Ernährung, Supplements oder Erholung.</p>
       </header>
       <form onSubmit={event => { event.preventDefault(); if (question.trim()) ask(question); }} className="grid gap-2">
-        <label htmlFor="health-lex-question" className="text-sm font-semibold">Deine Fitness- oder Ernährungsfrage</label>
-        <input id="health-lex-question" value={question} onChange={event => { setQuestion(event.target.value); setResult(null); }}
-          maxLength={240} placeholder="Z. B. Was bringt Kreatin?" className="field" />
+        <label htmlFor={inputId} className="text-sm font-semibold">Deine Fitness- oder Ernährungsfrage</label>
+        <input id={inputId} value={question} onChange={event => { setQuestion(event.target.value); setResult(null); }}
+          maxLength={240} autoComplete="off" spellCheck={false} placeholder="Z. B. Was bringt Kreatin?" className="field" />
         <button type="submit" className="btn-primary" disabled={!question.trim()}>Frage stellen</button>
       </form>
       <div className="flex flex-wrap gap-2">
         {quick.map(text => <button key={text} type="button" className="btn-ghost px-2.5 text-xs" onClick={() => ask(text)}>{text}</button>)}
       </div>
+      <details className="rounded-lg border border-accent/20 p-2.5">
+        <summary className="cursor-pointer text-sm font-semibold">Mehr Fragen entdecken</summary>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {moreQuick.map(text => <button key={text} type="button" className="btn-ghost min-h-11 px-2.5 text-xs" onClick={() => ask(text)}>{text}</button>)}
+        </div>
+      </details>
       {result && (
         <div className="space-y-3 rounded-xl border border-accent/25 bg-accent/5 p-3" aria-label="Antwort vom Health-Coach" aria-live="polite">
           {result.mode === "urgent" && <p className="rounded-lg border border-amber-400/40 p-3 text-sm">Wenn du gerade starke Brustschmerzen, schwere Atemnot oder andere akute Notfallzeichen hast, ruf in Deutschland den Notruf 112. Dieses Lexikon kann die Situation nicht einschätzen. <a href="https://gesund.bund.de/notfallnummern" target="_blank" rel="noopener noreferrer" className="text-accent underline">Notruf-Informationen</a></p>}
