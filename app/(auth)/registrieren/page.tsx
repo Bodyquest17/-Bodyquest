@@ -1,36 +1,53 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 import { Logo } from "@/components/Logo";
+import { BodyQuestLanguageSelector } from "@/components/BodyQuestLanguageSelector";
+import { ACCOUNT_COPY, authProblem, type AuthMessage } from "@/lib/account-copy";
+import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 
 export default function RegisterPage() {
+  const { language, direction } = useBodyQuestLocale();
+  const copy = ACCOUNT_COPY[language];
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<AuthMessage | null>(null);
   const [success, setSuccess] = useState(false);
 
   async function handleRegister(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setError("");
+    if (loading) return;
+    setError(null);
+    const form = e.currentTarget;
+    const focus = (field: string) => (form.elements.namedItem(field) as HTMLInputElement).focus();
 
     if (!name.trim()) {
-      setError("Bitte gib deinen Namen ein.");
+      setError("requiredName");
+      focus("displayName");
+      return;
+    }
+
+    const emailInput = form.elements.namedItem("email") as HTMLInputElement;
+    if (!email.trim() || emailInput.validity.typeMismatch) {
+      setError("invalidEmail");
+      focus("email");
       return;
     }
 
     if (password.length < 8) {
-      setError("Das Passwort muss mindestens 8 Zeichen haben.");
+      setError("passwordShort");
+      focus("password");
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Die Passwörter stimmen nicht überein.");
+      setError("passwordMismatch");
+      focus("confirmPassword");
       return;
     }
 
@@ -38,7 +55,7 @@ export default function RegisterPage() {
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
     if (!url || !key) {
-      setError("Die Supabase-Verbindung ist nicht konfiguriert.");
+      setError("unavailable");
       return;
     }
 
@@ -62,46 +79,42 @@ export default function RegisterPage() {
 
       setSuccess(true);
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Registrierung fehlgeschlagen. Bitte versuche es erneut."
-      );
+      setError(authProblem(err, "registerError"));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="mx-auto min-h-dvh max-w-lg px-6 pt-[max(3rem,env(safe-area-inset-top))]">
-      <Link href="/" aria-label="Zur Startseite">
-        <Logo />
-      </Link>
+    <main lang={language} dir={direction} className="mx-auto min-h-dvh max-w-lg px-6 pb-10 pt-[max(1.25rem,env(safe-area-inset-top))]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link href="/" aria-label={copy.home}><Logo /></Link>
+        <BodyQuestLanguageSelector />
+      </div>
 
       <h1 className="mt-8 font-display text-4xl font-bold">
-        Konto erstellen
+        {copy.createAccount}
       </h1>
 
       {success ? (
         <div className="mt-8 grid gap-4">
           <h2 className="text-xl font-bold">
-            Registrierung eingegangen!
+            {copy.confirmSent}
           </h2>
           <p>
-            Falls eine E-Mail-Bestätigung erforderlich ist,
-            erhältst du eine Nachricht mit einem Bestätigungslink.
-            Prüfe auch deinen Spam-Ordner.
+            {copy.checkInbox}
           </p>
           <Link href="/login" className="btn-primary text-center">
-            Zur Anmeldung
+            {copy.backToSignIn}
           </Link>
         </div>
       ) : (
-        <form onSubmit={handleRegister} className="mt-8 grid gap-4">
+        <form onSubmit={handleRegister} noValidate aria-busy={loading} className="mt-8 grid gap-4">
           <label className="grid gap-1 text-sm text-muted">
-            Anzeigename
+            {copy.displayName}
             <input
               className="field"
+              name="displayName"
               type="text"
               autoComplete="nickname"
               value={name}
@@ -111,10 +124,12 @@ export default function RegisterPage() {
           </label>
 
           <label className="grid gap-1 text-sm text-muted">
-            E-Mail
+            {copy.email}
             <input
               className="field"
+              name="email"
               type="email"
+              dir="ltr"
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -123,9 +138,10 @@ export default function RegisterPage() {
           </label>
 
           <label className="grid gap-1 text-sm text-muted">
-            Passwort (mindestens 8 Zeichen)
+            {copy.passwordMinimum}
             <input
               className="field"
+              name="password"
               type="password"
               autoComplete="new-password"
               value={password}
@@ -136,9 +152,10 @@ export default function RegisterPage() {
           </label>
 
           <label className="grid gap-1 text-sm text-muted">
-            Passwort wiederholen
+            {copy.repeatPassword}
             <input
               className="field"
+              name="confirmPassword"
               type="password"
               autoComplete="new-password"
               value={confirmPassword}
@@ -149,7 +166,7 @@ export default function RegisterPage() {
 
           {error && (
             <p role="alert" className="text-sm text-red-500">
-              {error}
+              {copy[error]}
             </p>
           )}
 
@@ -158,14 +175,14 @@ export default function RegisterPage() {
             type="submit"
             disabled={loading}
           >
-            {loading ? "Wird registriert..." : "Registrieren"}
+            {loading ? copy.registerBusy : copy.register}
           </button>
         </form>
       )}
 
       <p className="mt-6 text-center text-sm">
         <Link href="/login" className="text-accent underline">
-          Schon registriert? Anmelden
+          {copy.alreadyRegistered}
         </Link>
       </p>
     </main>

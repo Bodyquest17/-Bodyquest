@@ -44,6 +44,10 @@ returns table(months integer, amount_cents integer)
 language sql stable set search_path = ''
 as $$ values (3,9999),(6,34999),(12,49999) $$;
 
+create or replace function public.bq_premium_min_level_v2()
+returns integer language sql immutable set search_path = ''
+as $$ select 6 $$;
+
 create or replace function public.bq_legacy_premium_status_json_v2()
 returns jsonb language sql stable security definer set search_path = ''
 as $$ select to_jsonb(s) from public.bq_my_premium_status() as s limit 1 $$;
@@ -90,8 +94,8 @@ begin
   if v_price is null or v_price is distinct from p_expected_amount_cents or p_request_id is null or char_length(p_note) > 1000 then
     raise invalid_parameter_value using message = 'Ungültiger Premium-Tarif oder Vorgang';
   end if;
-  if not exists (select 1 from public.profiles p where p.id = p_user_id and p.level >= 5) then
-    raise invalid_parameter_value using message = 'Premium ist erst ab Level 5 verfügbar';
+  if not exists (select 1 from public.profiles p where p.id = p_user_id and p.level >= public.bq_premium_min_level_v2()) then
+    raise invalid_parameter_value using message = format('Premium ist erst ab Level %s verfügbar', public.bq_premium_min_level_v2());
   end if;
   v_code := 'BQ2-' || upper(replace(pg_catalog.gen_random_uuid()::text, '-', ''));
   insert into public.bq_premium_cash_codes_v2
@@ -159,7 +163,10 @@ create or replace function public.arena_has_access()
 returns boolean language sql stable security definer set search_path = ''
 as $$
   select case when auth.uid() is null then false
-    else coalesce(public.bq_arena_has_legacy_access_v1(), false)
+    -- The legacy session RPC already gates Level 5. Let free members finish without
+    -- ever marking their account as paid or granting a persistent entitlement.
+    else exists (select 1 from public.profiles p where p.id = auth.uid() and p.level < public.bq_premium_min_level_v2())
+      or coalesce(public.bq_arena_has_legacy_access_v1(), false)
       or exists(select 1 from public.bq_my_premium_status_v2() p where p.is_premium)
   end
 $$;
@@ -167,12 +174,14 @@ $$;
 revoke all on function public.bq_legacy_premium_status_json_v2() from public, anon, authenticated;
 revoke all on function public.bq_arena_has_legacy_access_v1() from public, anon, authenticated;
 revoke all on function public.bq_premium_cash_plans_v2() from public, anon, authenticated;
+revoke all on function public.bq_premium_min_level_v2() from public, anon, authenticated;
 revoke all on function public.bq_my_premium_status_v2() from public, anon, authenticated;
 revoke all on function public.bq_create_premium_code_v2(uuid,integer,integer,uuid,text) from public, anon, authenticated;
 revoke all on function public.bq_redeem_premium_code_v2(text) from public, anon, authenticated;
 revoke all on function public.arena_has_access() from public, anon, authenticated;
 
 grant execute on function public.bq_premium_cash_plans_v2() to authenticated;
+grant execute on function public.bq_premium_min_level_v2() to authenticated;
 grant execute on function public.bq_my_premium_status_v2() to authenticated;
 grant execute on function public.bq_create_premium_code_v2(uuid,integer,integer,uuid,text) to authenticated;
 grant execute on function public.bq_redeem_premium_code_v2(text) to authenticated;

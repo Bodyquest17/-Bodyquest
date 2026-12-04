@@ -53,7 +53,7 @@ export default function PremiumCodeGenerator() {
           p_search: query.trim(),
         });
         if (rpcError) throw new Error(rpcError.message);
-        if (active) setMembers((data ?? []) as Member[]);
+        if (active) setMembers(((data ?? []) as Member[]).filter(member => member.member_level >= PREMIUM_LEVEL));
       } catch (e) {
         if (active) {
           setMembers([]);
@@ -70,7 +70,7 @@ export default function PremiumCodeGenerator() {
     if (loading || created || ready !== true) return;
     setError("");
     if (!selected) { setError("Bitte zuerst ein Mitglied auswählen."); return; }
-    if (selected.member_level < PREMIUM_LEVEL) { setError("Premium kann erst ab Level 5 erstellt werden."); return; }
+    if (selected.member_level < PREMIUM_LEVEL) { setError(`Premium kann erst ab Level ${PREMIUM_LEVEL} erstellt werden.`); return; }
     if (!cashReceived) { setError("Bitte den tatsächlichen Eingang der Barzahlung bestätigen."); return; }
     setLoading(true);
     try {
@@ -157,14 +157,14 @@ export default function PremiumCodeGenerator() {
             {ready === null ? "Tarife werden geprüft …" : "Neue Premiumtarife sind auf dem Server nicht freigegeben. Keine Zahlung für diese Pakete erfassen."}
           </p>}
           <div className="space-y-2">
-            <label htmlFor="bq-member-search" className="block text-sm font-semibold">Mitglied nach Namen suchen</label>
+            <label htmlFor="bq-member-search" className="block text-sm font-semibold">Mitglied ab Level {PREMIUM_LEVEL} nach Namen suchen</label>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-muted" aria-hidden="true" />
               <input id="bq-member-search" value={query} disabled={loading} onChange={(e) => { setQuery(e.target.value); setSelected(null); setCashReceived(false); requestId.current = null; }} placeholder="z. B. Mimoun" autoComplete="off" className="w-full rounded-lg border border-accent/30 bg-bg py-3 pl-10 pr-3 text-sm" />
             </div>
             {searching && <p className="text-xs text-muted">Mitglieder werden geladen …</p>}
             {searchError && <p role="alert" className="text-sm text-red-600">Mitgliedersuche: {searchError}</p>}
-            {!searching && !searchError && members.length === 0 && <p className="text-xs text-muted">Keine Mitglieder gefunden.</p>}
+            {!searching && !searchError && members.length === 0 && <p className="text-xs text-muted">Keine Mitglieder ab Level {PREMIUM_LEVEL} gefunden.</p>}
             <div className="max-h-60 space-y-2 overflow-y-auto" role="group" aria-label="Suchergebnisse">
               {members.map((member) => (
                 <button key={member.user_id} type="button" disabled={loading} onClick={() => { if (member.user_id !== selected?.user_id) requestId.current = null; setSelected(member); setCashReceived(false); }} aria-pressed={selected?.user_id === member.user_id}
@@ -197,7 +197,7 @@ export default function PremiumCodeGenerator() {
             <input type="checkbox" checked={cashReceived} disabled={loading} onChange={(e) => setCashReceived(e.target.checked)} className="mt-1 accent-accent" />
             <span>Ich bestätige, dass ich <strong>{price} tatsächlich in bar erhalten</strong> habe und die Zahlung jetzt dokumentieren möchte.</span>
           </label>
-          {selected && selected.member_level < PREMIUM_LEVEL && <p className="text-sm text-accent">Dieses Mitglied hat Level 5 noch nicht erreicht.</p>}
+          {selected && selected.member_level < PREMIUM_LEVEL && <p className="text-sm text-accent">Dieses Mitglied hat Level {PREMIUM_LEVEL} noch nicht erreicht.</p>}
           {error && <p role="alert" className="rounded-lg bg-red-950/70 p-3 text-sm text-red-200">{error}</p>}
           <button type="button" disabled={loading || !cashReceived || !selected || selected.member_level < PREMIUM_LEVEL || ready !== true} onClick={generate} className="btn-primary flex w-full items-center justify-center gap-2">
             <KeyRound className="h-4 w-4" /> {loading ? "Wird erstellt …" : "Barzahlung erfassen & Code generieren"}

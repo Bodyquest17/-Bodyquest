@@ -1,5 +1,5 @@
 import { getSupabase } from "@/lib/supabase";
-import { matchesPremiumPlans } from "@/lib/premiumPlans";
+import { matchesPremiumPlans, PREMIUM_LEVEL } from "@/lib/premiumPlans";
 
 type PremiumStatus = { is_premium: boolean; premium_until: string | null };
 const CODE_V2 = /^BQ2-[0-9A-F]{32}$/i;
@@ -28,8 +28,12 @@ export async function getPremiumStatus() {
 }
 
 export async function premiumCashReady() {
-  const { data, error } = await getSupabase().rpc("bq_premium_cash_plans_v2");
-  return !error && matchesPremiumPlans(data);
+  const sb = getSupabase();
+  const [plans, minimumLevel] = await Promise.all([
+    sb.rpc("bq_premium_cash_plans_v2"),
+    sb.rpc("bq_premium_min_level_v2"),
+  ]);
+  return !plans.error && !minimumLevel.error && minimumLevel.data === PREMIUM_LEVEL && matchesPremiumPlans(plans.data);
 }
 
 export async function redeemPremiumCode(rawCode: string) {
