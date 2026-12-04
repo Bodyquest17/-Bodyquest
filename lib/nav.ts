@@ -13,6 +13,7 @@ import {
   Settings,
   CreditCard,
   KeyRound,
+  Mail,
 } from "lucide-react";
 
 export const memberNav = [
@@ -26,6 +27,7 @@ export const memberNav = [
 
 export const adminNav = [
   { href: "/admin", label: "Übersicht", icon: LayoutDashboard },
+  { href: "/admin/nachrichten", label: "Nachrichten", icon: Mail },
   { href: "/admin/quests", label: "Quests", icon: Swords },
   { href: "/admin/challenges", label: "Challenges", icon: Flag },
   { href: "/admin/mitglieder", label: "Mitglieder", icon: Users },
