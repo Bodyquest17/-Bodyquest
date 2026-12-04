@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronRight, Flame, HeartPulse, ImagePlus, Medal, PartyPopper, Swords, Target, Trophy, X } from "lucide-react";
+import { Bell, ChevronRight, Flame, HeartPulse, ImagePlus, Medal, PartyPopper, Swords, Target, Trophy, X } from "lucide-react";
 import design from "@/components/master-design.module.css";
 import { HomeIntroLoader } from "@/components/HomeIntroLoader";
 import { useDashboardIntro } from "@/lib/use-dashboard-intro";
@@ -197,7 +197,12 @@ export default function DashboardPage() {
   return (
     <div lang="de" dir="ltr" className={`${design.dashboardShell} grid gap-5`}>
       <header className={`${design.dashboardHero} grid gap-4 p-5 sm:p-7`}>
-        <p lang="en" className={`${design.eyebrow} text-accent`}>{BODYQUEST_MOTTO}</p>
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <p lang="en" className={`${design.eyebrow} min-w-0 text-accent`}>{BODYQUEST_MOTTO}</p>
+          <Link href="/mitteilungen" aria-label="Mitteilungen öffnen" title="Mitteilungen" className="btn-ghost grid min-h-11 min-w-11 shrink-0 place-items-center px-1">
+            <Bell size={20} aria-hidden="true" />
+          </Link>
+        </div>
         <div className="min-w-0">
           <h1 className="break-words font-display text-4xl font-extrabold leading-none text-paper sm:text-5xl">
             Hallo, <bdi>{profile.username ?? "Athlet"}</bdi>
