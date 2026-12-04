@@ -2,9 +2,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Dumbbell, History, ImagePlus, X } from "lucide-react";
+import { ArrowRight, Dumbbell, ImagePlus, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
-import { EmptyState } from "@/components/EmptyState";
+import { QuestHistorySlider } from "@/components/QuestHistorySlider";
 import { MissionCard, type Mission } from "@/components/MissionCard";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
@@ -242,14 +242,6 @@ if (rejectedMissions.length > 0) {
     );
   }
 
-  const byDate = past.reduce<Record<string, Mission[]>>(
-    (acc, m) => {
-      (acc[m.mission_date] ??= []).push(m);
-      return acc;
-    },
-    {}
-  );
-
   return (
     <>
       <PageHeader
@@ -365,70 +357,16 @@ if (rejectedMissions.length > 0) {
         </div>
       )}
 
-      <h2 className="mb-3 mt-8 font-display text-2xl font-semibold">
-        Verlauf
-      </h2>
-
-      {Object.keys(byDate).length === 0 ? (
-        <EmptyState
-          icon={History}
-          title="Noch kein Verlauf"
-          text="Ab morgen siehst du hier deine vergangenen Missionen."
-        />
-      ) : (
-        (Object.entries(byDate) as [string, Mission[]][]).map(
-          ([date, list]) => (
-            <section key={date} className="card mb-3">
-              <h3 className="mb-2 font-semibold">
-                {new Date(`${date}T12:00:00`).toLocaleDateString(
-                  "de-DE",
-                  {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long"
-                  }
-                )}
-              </h3>
-
-              <ul className="grid gap-1 text-sm">
-                {list.map((m) => (
-                  <li
-                    key={m.id}
-                    className="flex justify-between gap-3"
-                  >
-                    <span>{m.title}</span>
-
-                    <span
-                      className={
-                        m.status === "done"
-                          ? "text-accent"
-                          : "text-muted"
-                      }
-                    >
-                      {m.status === "done"
-                        ? `+${m.xp} XP`
-                        : m.status === "pending"
-                          ? "In Prüfung"
-                          : m.status === "rejected"
-                            ? "Abgelehnt"
-                            : "Offen"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        )
-      )}
+      <QuestHistorySlider missions={past} />
       <section className="card mt-8 mb-6 p-5" aria-labelledby="arena-title">
         <div className="flex items-start gap-3">
-          <div className="rounded-xl bg-lime-400/10 p-3 text-lime-400">
+          <div className="rounded-xl bg-accent/10 p-3 text-accent">
             <Dumbbell size={26} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-lime-400">BodyQuest Trainings-Arena</p>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-accent">BodyQuest Trainings-Arena</p>
             <h2 id="arena-title" className="font-display text-xl font-bold">Eigene Workouts starten</h2>
-            <p className="mt-2 text-sm text-muted">Noch Energie übrig? Entdecke Bodyweight- und Gym-Übungen und starte dein eigenes Workout.</p>
+            <p className="mt-2 text-sm text-muted">Entdecke Übungen für zu Hause und fürs Gym, dazu Cardio und Mobility.</p>
           </div>
         </div>
         <Link href="/arena" className="btn-primary mt-5 flex min-h-12 w-full items-center justify-center gap-2 text-center">
