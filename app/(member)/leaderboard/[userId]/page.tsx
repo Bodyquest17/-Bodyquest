@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Trophy, Users, Zap, X } from "lucide-react";
+import { ArrowLeft, Trophy, Zap } from "lucide-react";
+import { LeaderboardPortrait } from "@/components/LeaderboardPortrait";
+import { RankBadge } from "@/components/RankBadge";
 import { getSupabase } from "@/lib/supabase";
 
 type Player = {
@@ -21,7 +23,6 @@ export default function PublicPlayerProfilePage() {
   const [rank, setRank] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [imageOpen, setImageOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -30,7 +31,6 @@ export default function PublicPlayerProfilePage() {
       setError("");
       setPlayer(null);
       setRank(null);
-      setImageOpen(false);
       const { data, error: requestError } = await getSupabase().rpc("get_bodyquest_leaderboard");
       if (!active) return;
       if (requestError) {
@@ -47,17 +47,9 @@ export default function PublicPlayerProfilePage() {
     return () => { active = false; };
   }, [userId]);
 
-  useEffect(() => {
-    if (!imageOpen) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setImageOpen(false);
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [imageOpen]);
 
   return (
-    <main className="grid gap-5">
+    <div className="grid gap-5">
       <Link href="/leaderboard" className="flex items-center gap-2 text-sm text-muted hover:text-white">
         <ArrowLeft className="h-4 w-4" /> Zurück zur Rangliste
       </Link>
@@ -72,23 +64,14 @@ export default function PublicPlayerProfilePage() {
       {!loading && !error && player && (
         <section className="card grid gap-5">
           <div className="flex items-center gap-4">
-            {player.avatar_url ? (
-              <button
-                type="button"
-                onClick={() => setImageOpen(true)}
-                aria-label={`Profilbild von ${player.username} vergrößern`}
-                className="h-20 w-20 shrink-0 cursor-zoom-in overflow-hidden rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={player.avatar_url} alt={`Profilbild von ${player.username}`} className="h-full w-full object-cover" />
-              </button>
-            ) : (
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-white/10"><Users className="h-9 w-9" /></div>
-            )}
+            <LeaderboardPortrait key={player.user_id} src={player.avatar_url} username={player.username} />
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wide text-accent">Öffentliches Athletenprofil</p>
-              <h1 className="truncate font-display text-3xl font-bold">{player.username}</h1>
-              <p className="text-sm text-muted">Level {player.level}</p>
+              <h1 className="break-all font-display text-3xl font-bold">{player.username}</h1>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="text-sm text-muted">Level {player.level}</span>
+                <RankBadge level={player.level} />
+              </div>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -104,36 +87,6 @@ export default function PublicPlayerProfilePage() {
           <p className="text-xs text-muted">Hier sind nur öffentliche Ranglistendaten sichtbar. Körperdaten und Missionsnachweise bleiben privat.</p>
         </section>
       )}
-      {imageOpen && player?.avatar_url && (
-        <div
-          role="presentation"
-          onClick={() => setImageOpen(false)}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-5"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Vergrößertes Profilbild von ${player.username}`}
-            className="relative flex max-h-full max-w-full items-center justify-center"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setImageOpen(false)}
-              aria-label="Profilbild schließen"
-              className="absolute -right-2 -top-12 rounded-full bg-white/15 p-2 text-white hover:bg-white/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <X className="h-6 w-6" />
-            </button>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={player.avatar_url}
-              alt={`Vergrößertes Profilbild von ${player.username}`}
-              className="max-h-[80vh] max-w-[90vw] rounded-2xl object-contain"
-            />
-          </div>
-        </div>
-      )}
-    </main>
+    </div>
   );
 }

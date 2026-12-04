@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Trophy, Medal, Users } from "lucide-react";
+import Link from "next/link";
+import { Trophy, Medal, Users, ChevronRight } from "lucide-react";
+import { LeaderboardAvatar } from "@/components/LeaderboardAvatar";
+import { RankBadge } from "@/components/RankBadge";
 import { getSupabase } from "@/lib/supabase";
 
 export type Player = {
+  user_id?: string;
   username: string;
   avatar_url: string | null;
   level: number;
@@ -30,7 +34,7 @@ export default function LeaderboardPage() {
   }, []);
 
   return (
-    <main className="grid gap-5">
+    <div className="grid gap-5">
       <header className="grid gap-2">
         <div className="flex items-center gap-3">
           <Trophy className="h-8 w-8 text-yellow-400" />
@@ -49,36 +53,40 @@ export default function LeaderboardPage() {
           <p className="text-muted">Noch keine Mitglieder in der Rangliste. Aktiviere die Teilnahme in deinem Profil.</p>
         )}
         {!loading && !error && players.length > 0 && (
-          <div className="grid gap-3">
-            {players.map((player, index) => (
-              <div
-                key={`${player.username}-${index}`}
-                className="flex items-center gap-3 rounded-xl border border-white/10 p-3"
-              >
-                <div className="flex w-10 shrink-0 items-center justify-center">
-                  {index < 3 ? (
-                    <Medal className={`h-7 w-7 ${index === 0 ? "text-yellow-400" : index === 1 ? "text-gray-300" : "text-amber-600"}`} />
-                  ) : <span className="font-bold text-muted">#{index + 1}</span>}
-                </div>
-                {player.avatar_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={player.avatar_url} alt="" className="h-12 w-12 rounded-full object-cover" />
-                ) : (
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/10"><Users className="h-5 w-5" /></div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{player.username}</p>
-                  <p className="text-sm text-muted">Level {player.level}</p>
-                </div>
-                <div className="text-right">
-                  <p className="font-bold text-[#B7F34B]">{player.total_xp.toLocaleString("de-DE")} XP</p>
-                  <p className="text-xs text-muted">Platz {index + 1}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+          <ol className="grid gap-3" aria-label="Reihenfolge nach Gesamt-XP">
+            {players.map((player, index) => {
+              const href = typeof player.user_id === "string" && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(player.user_id)
+                ? `/leaderboard/${encodeURIComponent(player.user_id)}` : null;
+              const row = (
+                <>
+                  <span className="flex w-7 shrink-0 flex-col items-center text-xs font-bold text-muted">
+                    {index < 3 && <Medal aria-hidden="true" className={`h-5 w-5 ${index === 0 ? "text-accent" : index === 1 ? "text-gray-300" : "text-amber-600"}`} />}
+                    <span className="sr-only">Platz </span>#{index + 1}
+                  </span>
+                  <LeaderboardAvatar src={player.avatar_url} className="h-9 w-9 sm:h-12 sm:w-12" />
+                  <div className="min-w-0 flex-1">
+                    <p className="break-all font-semibold">{player.username}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="text-xs text-muted">Level {player.level}</span>
+                      <RankBadge level={player.level} />
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <p className="whitespace-nowrap text-right text-xs font-bold tabular-nums text-accent">{player.total_xp.toLocaleString("de-DE")} XP</p>
+                    {href && <ChevronRight className="hidden h-4 w-4 text-muted sm:block" aria-hidden="true" />}
+                  </div>
+                </>
+              );
+              const rowClass = "flex items-center gap-2 rounded-xl border border-accent/15 px-2 py-2.5 sm:gap-3 sm:p-3";
+              return (
+                <li key={player.user_id || `${player.username}-${index}`}>
+                  {href ? <Link href={href} prefetch={false} aria-label={`Profil von ${player.username} öffnen`} className={`${rowClass} hover:border-accent/60 hover:bg-accent/10`}>{row}</Link> : <div className={rowClass}>{row}</div>}
+                </li>
+              );
+            })}
+          </ol>
         )}
       </section>
-    </main>
+    </div>
   );
 }
