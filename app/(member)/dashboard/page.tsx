@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, Flame, HeartPulse, ImagePlus, Medal, PartyPopper, Swords, Target, Trophy, X } from "lucide-react";
 import design from "@/components/master-design.module.css";
 import { XpBar } from "@/components/XpBar";
+import { RankBadge } from "@/components/RankBadge";
 import { DayRing } from "@/components/DayRing";
 import { EmptyState } from "@/components/EmptyState";
 import { MissionCard, type Mission } from "@/components/MissionCard";
@@ -12,7 +13,7 @@ import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import { PROOF_ACCEPT } from "@/lib/proofMedia.mjs";
 import { submitMissionProof } from "@/lib/submitMissionProof";
-import { goalLabel, rankForLevel } from "@/lib/goals";
+import { goalLabel } from "@/lib/goals";
 import { BODYQUEST_MOTTO } from "@/lib/bodyquest-brand";
 
 type Progress = {
@@ -170,7 +171,7 @@ export default function DashboardPage() {
             Hallo, <bdi>{profile.username ?? "Athlet"}</bdi>
           </h1>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-semibold text-accent">{rankForLevel(profile.level)}</span>
+            <RankBadge level={profile.level} />
           </div>
           <p className="mt-3 text-sm text-muted">{motivation}</p>
         </div>
@@ -193,7 +194,7 @@ export default function DashboardPage() {
       )}
 
       <div className={design.statsGrid}>
-        <div className={design.xpTile}><XpBar xp={profile.total_xp} /></div>
+        <div className={design.xpTile}><XpBar xp={profile.total_xp} level={profile.level} /></div>
 
         <section className="card grid min-w-0 content-between gap-3" aria-labelledby="dashboard-streak">
           <div className="flex items-center justify-between gap-2">
