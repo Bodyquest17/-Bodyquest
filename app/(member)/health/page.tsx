@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
+import type { Food } from "@/lib/health-foods";
+import HealthResearch from "@/components/HealthResearch";
 
 type MealType = "Frühstück" | "Mittagessen" | "Abendessen" | "Snacks";
 type Meal = {
@@ -129,9 +131,6 @@ function format(n: number) {
   return n.toLocaleString("de-DE", { maximumFractionDigits: 1 });
 }
 
-type Food = { name: string; kcal: number; protein: number; carbs: number; fat: number };
-const foodNum = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0;
-
 // Integrierte Basiswerte pro 100 g (ungefähre Durchschnittswerte, keine Markenangaben).
 // Funktioniert auch, wenn der externe Produktdienst nicht erreichbar ist.
 const BASIC_FOODS: Food[] = [
@@ -156,7 +155,7 @@ const BASIC_FOODS: Food[] = [
   ["Kichererbsen, gekocht",164,8.9,27.4,2.6],["Tofu natur",120,13,2,7],
   ["Mozzarella",280,22,2.2,21],["Gouda",356,25,2.2,27],
   ["Honig",304,0.3,82.4,0],["Zucker",400,0,100,0]
-].map(([name,kcal,protein,carbs,fat]) => ({name: String(name),kcal: Number(kcal),protein: Number(protein),carbs: Number(carbs),fat: Number(fat)}));
+].map(([name,kcal,protein,carbs,fat]) => ({name: String(name),kcal: Number(kcal),protein: Number(protein),carbs: Number(carbs),fat: Number(fat), source: "basic" as const}));
 const matchFood = (name: string, query: string) => name.toLocaleLowerCase("de").includes(query.toLocaleLowerCase("de"));
 
 export default function HealthPage() {
@@ -196,46 +195,32 @@ export default function HealthPage() {
   async function searchFoods() {
     const query = foodQuery.trim();
     if (query.length < 2) { setFoodError("Bitte mindestens zwei Zeichen eingeben."); return; }
+    if (foodLoading) return;
+    if (query.length > 100) { setFoodError("Bitte kürze den Produktnamen."); return; }
     setFoodLoading(true); setFoodError(""); setChosenFood(null);
     const local = BASIC_FOODS.filter(f => matchFood(f.name, query));
-    // Sofortige Treffer aus der integrierten Datenbank, unabhängig vom Netzwerk.
     setFoodResults(local);
     try {
-      // Open Food Facts ergänzt die lokalen Grundnahrungsmittel um Markenprodukte.
-      const url = "https://world.openfoodfacts.org/cgi/search.pl?search_terms=" + encodeURIComponent(query) +
-        "&search_simple=1&action=process&json=1&page_size=25&fields=product_name,brands,nutriments";
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 6500);
-      let response: Response;
-      try { response = await fetch(url, { signal: controller.signal }); }
-      finally { clearTimeout(timeout); }
-      if (!response.ok) throw new Error("Produktdatenbank nicht erreichbar");
-      const json = await response.json();
-      const online: Food[] = (Array.isArray(json.products) ? json.products : []).flatMap((p: {
-        product_name?: string; brands?: string; nutriments?: Record<string, unknown>
-      }) => {
-        const n = p.nutriments || {};
-        const kcal = Number(n["energy-kcal_100g"]);
-        if (!p.product_name || !Number.isFinite(kcal) || kcal <= 0) return [];
-        return [{
-          name: String(p.product_name) + (p.brands ? " · " + String(p.brands) : ""),
-          kcal, protein: foodNum(n["proteins_100g"]), carbs: foodNum(n["carbohydrates_100g"]),
-          fat: foodNum(n["fat_100g"])
-        }];
+      const { data: { session } } = await getSupabase().auth.getSession();
+      if (!session) throw new Error("Keine Anmeldung");
+      const response = await fetch("/api/health/foods?q=" + encodeURIComponent(query), {
+        signal: AbortSignal.timeout(8500),
+        headers: { Authorization: "Bearer " + session.access_token },
       });
+      if (!response.ok) throw new Error("Online-Suche fehlgeschlagen");
+      const json = await response.json() as { products?: Food[] };
       const unique = new Map<string, Food>();
-      [...local, ...online].forEach(f => unique.set(f.name.toLocaleLowerCase("de"), f));
+      [...local, ...(json.products || [])].forEach(f => unique.set(f.name.toLocaleLowerCase("de"), f));
       setFoodResults([...unique.values()]);
-      if (!unique.size) setFoodError("Keine passenden Lebensmittel gefunden. Du kannst die Mahlzeit manuell eintragen.");
+      if (!unique.size) setFoodError("Keine passenden Treffer mit vollständigen Nährwerten. Du kannst die Werte vom Etikett manuell eintragen.");
     } catch {
-      setFoodError(local.length
-        ? "Markenprodukte derzeit nicht erreichbar. Die integrierten Lebensmittel kannst du trotzdem auswählen."
-        : "Keine lokalen Treffer und Online-Suche nicht erreichbar. Bitte manuell eintragen.");
+      setFoodError(local.length ? "Online-Suche gerade nicht verfügbar. Die Grundnahrungsmittel unten kannst du trotzdem auswählen."
+        : "Keine lokalen Treffer und Online-Suche gerade nicht verfügbar. Bitte vom Etikett übernehmen.");
     } finally { setFoodLoading(false); }
   }
   function useFood() {
     const grams = Number(foodGrams.replace(",", "."));
-    if (!chosenFood || !Number.isFinite(grams) || grams <= 0 || grams > 5000) {
+    if (!chosenFood || !Number.isFinite(grams) || grams < 1 || grams > 5000) {
       setMessage("Bitte eine gültige Menge zwischen 1 und 5000 g eingeben."); return;
     }
     const factor = grams / 100;
@@ -244,7 +229,8 @@ export default function HealthPage() {
     setMealProtein(String(Math.round(chosenFood.protein * factor * 10) / 10));
     setMealCarbs(String(Math.round(chosenFood.carbs * factor * 10) / 10));
     setMealFat(String(Math.round(chosenFood.fat * factor * 10) / 10));
-    setMessage("Nährwerte übernommen. Bitte prüfen und unten Mahlzeit speichern.");
+    setMessage("Nährwerte übernommen. Prüfe sie im Formular und speichere die Mahlzeit.");
+    document.getElementById("health-meal-name")?.focus();
   }
 
   const [date, setDate] = useState("");
@@ -388,6 +374,12 @@ export default function HealthPage() {
         </div>
       </header>
       {message && <p role="status" className="text-sm text-accent">{message}</p>}
+      <nav className="flex flex-wrap gap-2" aria-label="Health-Schnellzugriff">
+        <a href="#health-coach-heading" className="btn-ghost">Health-Coach</a>
+        <a href="#health-food" className="btn-ghost">Mahlzeit erfassen</a>
+        <a href="#health-movement" className="btn-ghost">Bewegung &amp; Erholung</a>
+      </nav>
+      <HealthResearch />
 
       <section className="card grid gap-3">
         <h2 className="flex items-center gap-2 text-xl font-semibold"><Calculator className="text-accent" /> Kaloriencoach</h2>
@@ -436,7 +428,7 @@ export default function HealthPage() {
       </section>
 
       <section className="card grid gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-semibold"><Footprints className="text-accent" /> Schritte</h2>
+        <h2 id="health-movement" className="flex items-center gap-2 text-xl font-semibold"><Footprints className="text-accent" /> Schritte</h2>
         <p className="text-2xl font-bold">{data.steps.toLocaleString("de-DE")} <span className="text-sm font-normal text-muted">/ {STEPS_GOAL.toLocaleString("de-DE")}</span></p>
         <ProgressBar value={data.steps} goal={STEPS_GOAL} label="Schrittziel" />
         <div className="flex gap-2">
@@ -474,7 +466,7 @@ export default function HealthPage() {
       </section>
 
       <section className="card grid gap-4">
-        <h2 className="flex items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> Ernährung</h2>
+        <h2 id="health-food" className="flex items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> Ernährung</h2>
         <div className="grid grid-cols-2 gap-2">
           {([
             ["Kalorien", "kcal", sum(data.meals, "kcal")],
@@ -491,25 +483,26 @@ export default function HealthPage() {
         <div className="grid gap-2 rounded-xl border border-white/10 p-3">
           <h3 className="flex items-center gap-2 font-semibold"><Search size={18} /> Lebensmittel suchen</h3>
           <div className="flex gap-2">
-            <input className={fieldClass} value={foodQuery} onChange={e => setFoodQuery(e.target.value)}
-              onKeyDown={e => { if (e.key === "Enter") void searchFoods(); }} placeholder="z. B. Skyr, Haferflocken ..." />
+            <input className={fieldClass} aria-label="Lebensmittelname oder Barcode" maxLength={100} value={foodQuery} onChange={e => setFoodQuery(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") void searchFoods(); }} placeholder="z. B. Skyr oder Barcode" />
             <button type="button" className="btn-primary" disabled={foodLoading} onClick={searchFoods}>{foodLoading ? "Suche..." : "Suchen"}</button>
           </div>
-          {foodError && <p className="text-sm text-yellow-300">{foodError}</p>}
-          <p className="text-xs text-muted">Grundnahrungsmittel sind integriert. Markenprodukte werden zusätzlich online gesucht. Nährwerte bitte prüfen.</p>
-          {foodResults.length > 0 && <select className={fieldClass} value={chosenFood ? String(foodResults.indexOf(chosenFood)) : ""}
-            onChange={e => setChosenFood(foodResults[Number(e.target.value)] || null)}>
+          {foodError && <p role="status" className="text-sm text-yellow-300">{foodError}</p>}
+          <p className="text-xs text-muted">Grundnahrungsmittel sind Richtwerte. Für Markenprodukte kannst du den Namen oder den Barcode eingeben. Nur der Suchbegriff geht an Open Food Facts.</p>
+          {foodResults.length > 0 && <select aria-label="Suchergebnis auswählen" className={fieldClass} value={chosenFood ? String(foodResults.indexOf(chosenFood)) : ""}
+            onChange={e => setChosenFood(e.target.value === "" ? null : foodResults[Number(e.target.value)] || null)}>
             <option value="">Lebensmittel auswählen</option>
             {foodResults.map((f,i) => <option key={i} value={i}>{f.name.slice(0,70)} · {format(f.kcal)} kcal/100 g</option>)}
           </select>}
           {chosenFood && <>
+            <p className="text-xs text-muted">{chosenFood.source === "basic" ? "Integrierter Richtwert (kein Markenwert)" : chosenFood.code ? <a href={"https://world.openfoodfacts.org/product/" + chosenFood.code} target="_blank" rel="noopener noreferrer" className="text-accent underline">Produktdaten ansehen</a> : "Quelle: Open Food Facts"}</p>
             <label className="grid gap-1 text-sm">Menge (g)
-              <input className={fieldClass} type="number" min="1" max="5000" value={foodGrams} onChange={e => setFoodGrams(e.target.value)} />
+              <input className={fieldClass} type="number" min="1" max="5000" step="any" inputMode="decimal" value={foodGrams} onChange={e => setFoodGrams(e.target.value)} />
             </label>
             <p className="text-sm text-muted">Berechnet: {format(chosenFood.kcal * Number(foodGrams || 0) / 100)} kcal · Protein {format(chosenFood.protein * Number(foodGrams || 0) / 100)} g</p>
             <button type="button" className="btn-primary" onClick={useFood}>Nährwerte in Mahlzeit übernehmen</button>
           </>}
-          <p className="text-xs text-muted">Produktdaten: Open Food Facts (Community-Daten, Angaben prüfen). Suche benötigt Internet; alternativ manuell eintragen.</p>
+          <p className="text-xs text-muted">Produktdaten: Open Food Facts (Community-Daten). Prüfe Nährwerte und Allergene auf der Packung. Fehlende Werte werden nicht als null Gramm ergänzt.</p>
         </div>
         {MEAL_TYPES.map(type => (
           <div key={type} className="grid gap-2 border-t border-white/10 pt-3">
@@ -532,7 +525,7 @@ export default function HealthPage() {
           <select aria-label="Mahlzeit" className={fieldClass} value={mealType} onChange={e => setMealType(e.target.value as MealType)}>
             {MEAL_TYPES.map(type => <option key={type} value={type} className="bg-zinc-900">{type}</option>)}
           </select>
-          <input className={fieldClass} aria-label="Lebensmittel" placeholder="Lebensmittel / Gericht" maxLength={120}
+          <input className={fieldClass} id="health-meal-name" aria-label="Lebensmittel" placeholder="Lebensmittel / Gericht" maxLength={120}
             value={mealName} onChange={e => setMealName(e.target.value)} />
           <input className={fieldClass} aria-label="Menge" placeholder="Menge, z. B. 200 g (optional)" maxLength={60}
             value={mealAmount} onChange={e => setMealAmount(e.target.value)} />
@@ -559,7 +552,7 @@ export default function HealthPage() {
         {data.supplements.length === 0 && <p className="text-sm text-muted">Noch keine Supplements für diesen Tag.</p>}
         {data.supplements.map(s => (
           <div key={s.id} className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
-            <input type="checkbox" className="h-5 w-5 accent-lime-400" checked={s.taken}
+            <input type="checkbox" className="h-5 w-5 accent-accent" checked={s.taken}
               aria-label={`${s.name} eingenommen`} onChange={e => save({
                 ...data, supplements: data.supplements.map(x => x.id === s.id ? { ...x, taken: e.target.checked } : x),
               })} />
