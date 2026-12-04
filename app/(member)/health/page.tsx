@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Droplets, Footprints, Moon, NotebookPen, Save,
   Utensils, Pill, Trash2, ChevronLeft, ChevronRight, Search, Calculator,
@@ -435,6 +436,9 @@ export default function HealthPage() {
 
       <section className="card grid gap-4">
         <h2 id="health-food" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> Ernährung</h2>
+        <Link href="/pro-tipps" className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          Pro-Tipp: Mimouns Geheimtipps
+        </Link>
         <div className="grid grid-cols-2 gap-2">
           {([
             ["Kalorien", "kcal", sum(data.meals, "kcal")],

@@ -81,7 +81,10 @@ export default function Home() {
             <Link href="/registrieren" className="btn-primary">{copy.start}</Link>
             <Link href="/login" className="btn-ghost">{copy.signIn}</Link>
           </div>
-          <p lang="en" dir="ltr" className={`${design.eyebrow} mt-8 text-accent`}>{BODYQUEST_MOTTO}</p>
+          <Link href="/pro-tipps" lang="de" dir="ltr" className="mt-4 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            Mimouns Geheimtipps
+          </Link>
+          <p lang="en" dir="ltr" className={`${design.eyebrow} mt-4 text-accent`}>{BODYQUEST_MOTTO}</p>
         </section>
       </div>
     </main>
