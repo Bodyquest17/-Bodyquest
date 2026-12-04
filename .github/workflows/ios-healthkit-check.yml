@@ -1,0 +1,38 @@
+name: BodyQuest iPhone compile check
+
+on:
+  push:
+    branches:
+      - feature/bodyquest-ios-healthkit
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-healthkit-check.yml'
+
+permissions: {}
+
+jobs:
+  compile:
+    if: github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 10
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - name: Fetch the public draft at the tested commit
+        run: |
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --depth 1 origin "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+      - name: Generate project
+        working-directory: ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Compile without signing or publishing
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          xcodebuild -project BodyQuestHealth.xcodeproj -scheme BodyQuestHealth \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
