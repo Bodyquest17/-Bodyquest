@@ -66,6 +66,7 @@ try {
     assert.deepEqual(after,before);
     assert.equal(requests.some(([method])=>!["GET","OPTIONS"].includes(method)),false);
     await page.getByRole("link",{name:"Essen",exact:true}).click();
+    await page.getByText("Einzelne Lebensmittel auswählen",{exact:true}).click();
     await page.getByLabel("Lebensmittel suchen").waitFor();
     await page.goBack();
     await recipe.waitFor();
@@ -101,6 +102,24 @@ try {
     await star.click();
     await recipe.getByText(/^Noch keine Rezepte gemerkt/).waitFor();
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith("bodyquest-health:")))),before);
+    assert.equal(requests.some(([method])=>!["GET","OPTIONS"].includes(method)),false);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+    await page.getByRole("link",{name:"Essen",exact:true}).click();
+    await page.getByLabel("Was hast du gegessen?").fill("Lachs Toast Sandwich mit Käse und frisch käse zwei Stück");
+    const ingredients=page.getByLabel("Vorgeschlagene Zutaten");
+    assert.equal(await ingredients.getByLabel("Gramm: Lachs, geräuchert").inputValue(),"80");
+    assert.equal(await ingredients.getByLabel("Gramm: Frischkäse natur").inputValue(),"30");
+    await ingredients.getByLabel("Gramm: Lachs, geräuchert").fill("90");
+    await page.getByRole("combobox",{name:"Mahlzeittyp für Schnellerfassung"}).selectOption("Abendessen");
+    await page.getByRole("button",{name:"Ins Tagebuch"}).click();
+    const saved=await page.evaluate(()=>{
+      const key=Object.keys(localStorage).find(k=>k.startsWith("bodyquest-health:"));
+      return JSON.parse(localStorage.getItem(key));
+    });
+    assert.equal(saved.meals.length,2);
+    assert.deepEqual(saved.meals[0],fixtureDiary.meals[0]);
+    assert.equal(saved.meals[1].amount,"ca. 260 g");
+    assert.equal(saved.meals[1].type,"Abendessen");
     assert.equal(requests.some(([method])=>!["GET","OPTIONS"].includes(method)),false);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
     await context.close();

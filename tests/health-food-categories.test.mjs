@@ -2,9 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { findBasicFoods, basicFoods, foodCategories, parseFoodProducts } from "../lib/healthFoodCatalog.mjs";
 
-test("preserves all 42 existing entries with explicit categories", () => {
-  assert.equal(basicFoods.length,42);
-  assert.equal(new Set(basicFoods.map(food=>food.name)).size,42);
+test("preserves the original 42 named entries and adds categorized foods without duplicates", () => {
+  assert.equal(basicFoods.length,106);
+  const names = new Set(basicFoods.map(food=>food.name));
+  assert.equal(names.size,basicFoods.length);
+  for (const name of ["Lachs, roh", "Thunfisch im eigenen Saft", "Toastbrot", "Gouda", "Skyr natur"]) {
+    assert.ok(names.has(name), name);
+  }
   for (const group of Object.keys(foodCategories)) assert.ok(findBasicFoods(group,"").length>0,group);
 });
 test("local search filters across a category and handles German alternate spellings", () => {
@@ -13,6 +17,22 @@ test("local search filters across a category and handles German alternate spelli
   assert.ok(findBasicFoods("legumes","bohnen").every(x=>x.category==="legumes"));
   assert.deepEqual(findBasicFoods("veg","Hähnchen"),[]);
   assert.equal(findBasicFoods("grain","reis gekocht")[0].name,"Reis, gekocht");
+});
+test("common sandwich and fish terms find relevant foods with editable portion estimates", () => {
+  for (const [category,query,name,portionGrams] of [
+    ["fish","Raeucherlachs","Lachs, geräuchert",40],
+    ["fish","Lachs gebraten","Lachs, gegart",125],
+    ["grain","Vollkorn Toast","Vollkorntoast",25],
+    ["grain","Sandwichtoast","Buttertoast",25],
+    ["dairy","Frisch Käse","Frischkäse natur",15],
+    ["dairy","Scheibenkäse","Gouda in Scheiben",20],
+  ]) assert.equal(findBasicFoods(category,query).find(item=>item.name===name)?.portionGrams,portionGrams);
+  assert.deepEqual(findBasicFoods("veg","Räucherlachs"),[]);
+  assert.ok(findBasicFoods("fish","").length>=10);
+  for (const food of basicFoods) {
+    for (const key of ["protein","carbs","fat"]) assert.ok(food[key]>=0 && food[key]<=100,food.name);
+    assert.ok(food.portionGrams>0 && food.portionGrams <= 250,food.name);
+  }
 });
 test("packaged foods require four real values and may contain a genuine zero", () => {
   const full={product_name:"Fixture 1",brands:"Fixture",nutriments:{"energy-kcal_100g":0,proteins_100g:0,carbohydrates_100g:"0",fat_100g:0}};

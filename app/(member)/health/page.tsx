@@ -11,6 +11,7 @@ import { useProfile } from "@/lib/useProfile";
 import { HydrationReminder } from "@/components/HydrationReminder";
 import { HealthCoach, HealthLexicon } from "@/components/HealthLexicon";
 import { HealthMealIdeas } from "@/components/HealthMealIdeas";
+import { HealthQuickMeal } from "@/components/HealthQuickMeal";
 import { foodCategories, findBasicFoods, parseFoodProducts, readFoodFavorites, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
 import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
@@ -274,7 +275,7 @@ export default function HealthPage() {
   }
   function chooseFood(food: Food | null) {
     setChosenFood(food);
-    setFoodGrams("100");
+    setFoodGrams(String(food && "portionGrams" in food && Number.isFinite(food.portionGrams) ? food.portionGrams : 100));
   }
   async function searchFoods() {
     if (searchRequest.current || foodLoading) return;
@@ -533,7 +534,13 @@ export default function HealthPage() {
             </div>
           ))}
         </div>
-        <div className="grid gap-3 rounded-xl border border-accent/25 p-3" aria-labelledby="health-food-picker">
+        <HealthQuickMeal key={date} type={mealType} onType={setMealType} save={(name, totals) => {
+          const {grams,...nutrients} = totals;
+          save({...data, meals:[...data.meals,{...nutrients,id:crypto.randomUUID(),type:mealType,name,amount:`ca. ${format(grams)} g`}]});
+        }} />
+        <details className="rounded-xl border border-accent/20 p-3">
+          <summary className="cursor-pointer font-semibold">Einzelne Lebensmittel auswählen</summary>
+        <div className="mt-3 grid gap-3" aria-labelledby="health-food-picker">
           <h3 id="health-food-picker" className="flex items-center gap-2 font-semibold"><Search size={18} aria-hidden="true" /> Lebensmittel auswählen</h3>
           {favoritesReady && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <button type="button" className={`${favoritesOnly ? "btn-primary" : "btn-ghost"} min-h-11 px-3 text-sm`}
@@ -602,6 +609,7 @@ export default function HealthPage() {
             <button type="button" className="btn-primary px-2.5 text-sm" disabled={!portion} onClick={useFood}>Nährwerte übernehmen</button>
           </>}
         </div>
+        </details>
         <details className="rounded-xl border border-accent/20 p-3" open={mealFormOpen} onToggle={event => setMealFormOpen(event.currentTarget.open)}>
           <summary className="cursor-pointer font-semibold">Mahlzeit hinzufügen oder bearbeiten</summary>
           <div className="mt-3 grid gap-2">
