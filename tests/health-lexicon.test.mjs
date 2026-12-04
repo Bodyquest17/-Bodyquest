@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { healthEntries, findHealthEntries, consultHealthLexicon } from "../lib/healthLexicon.mjs";
 
 test("every curated article has an original answer, tip and approved HTTPS reference", () => {
-  const domains = ["www.dge.de", "ods.od.nih.gov", "www.who.int", "www.cdc.gov", "www.nhs.uk", "www.newcastle-hospitals.nhs.uk", "acsm.org", "pubmed.ncbi.nlm.nih.gov"];
-  assert.equal(healthEntries.length, 29);
+  const domains = ["www.dge.de", "ods.od.nih.gov", "www.who.int", "www.cdc.gov", "www.nhs.uk", "www.newcastle-hospitals.nhs.uk", "acsm.org", "pubmed.ncbi.nlm.nih.gov", "www.ncbi.nlm.nih.gov"];
+  assert.equal(healthEntries.length, 32);
   assert.equal(new Set(healthEntries.map(entry => entry.id)).size, healthEntries.length);
   for (const article of healthEntries) {
     assert.ok(article.answer && article.tip && article.sources.length);
@@ -85,4 +85,13 @@ test("Coach question search matches aliases, prefixes and German spellings withi
   assert.deepEqual(ids("recovery", "fischöl"), []);
   assert.deepEqual(ids("all", "Planet Jupiter"), []);
   assert.equal(ids("all", "  ").length, healthEntries.length);
+});
+
+test("new supplement topics resolve specifically and retain the advice boundary", async () => {
+  const { getCoachQuestions } = await import("../lib/healthCoachQuestions.mjs");
+  for (const [phrase,id] of [["Was bringt Zink?","zinc"],["Vitamin B12 bei veganer Ernährung","b12"],["Schwarzkuemmeloel","blackseed"]]) {
+    assert.equal(consultHealthLexicon(phrase).entries[0]?.id,id,phrase);
+  }
+  assert.equal(consultHealthLexicon("Schwarzkümmelöl mit Medikamenten").mode,"care");
+  assert.equal(getCoachQuestions("supplements","schwarzkuemmel")[0]?.entry.id,"blackseed");
 });
