@@ -9,7 +9,7 @@ import {
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import { HydrationReminder } from "@/components/HydrationReminder";
-import { HealthLexicon } from "@/components/HealthLexicon";
+import { HealthCoach, HealthLexicon } from "@/components/HealthLexicon";
 import { foodCategories, findBasicFoods, parseFoodProducts, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
 import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
@@ -423,6 +423,7 @@ export default function HealthPage() {
       {message && <p role="status" className="text-sm text-accent">{message}</p>}
       <nav className="flex flex-wrap gap-2" aria-label="Health-Schnellzugriff">
         {[
+          ["health-coach","Health-Coach"],
           ["health-food","Ernährung"],
           ["health-water","Wasser"],
           ...(user ? [["health-water-reminder","Trink-Erinnerung"]] : []),
@@ -431,8 +432,10 @@ export default function HealthPage() {
           ["health-lexicon","Health-Lexikon"],
           ["health-supplements","Supplements"],
           ["health-notes","Notizen"],
-        ].map(([id,label]) => <a key={id} href={`#${id}`} className={`${id==="health-lexicon"?"btn-primary":"btn-ghost"} min-h-11 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent`}>{label}</a>)}
+        ].map(([id,label]) => <a key={id} href={`#${id}`} className={`${id==="health-coach"?"btn-primary":"btn-ghost"} min-h-11 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent`}>{label}</a>)}
       </nav>
+
+      <HealthCoach />
 
       <section className="card grid gap-4">
         <h2 id="health-food" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> Ernährung</h2>
