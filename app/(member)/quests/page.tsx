@@ -6,6 +6,7 @@ import { ArrowRight, Dumbbell, ImagePlus, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { QuestHistoryArchive } from "@/components/QuestHistoryArchive";
 import { questDay } from "@/lib/adaptiveQuests.mjs";
+import { QUEST_PROOF_IMAGE_TYPES, questProofImageError } from "@/lib/questProofImage.mjs";
 import { type Mission } from "@/components/MissionCard";
 import { PersonalQuestWeek } from "@/components/PersonalQuestWeek";
 import { TodayQuestList } from "@/components/TodayQuestList";
@@ -23,10 +24,34 @@ export default function QuestsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [selectedMission, setSelectedMission] = useState<Mission | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<{ file:File; url:string } | null>(null);
+  const [decodedImage, setDecodedImage] = useState<File|null>(null);
   const [msg, setMsg] = useState("");
   const [success, setSuccess] = useState("");
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const previewUrl = imagePreview?.file === file ? imagePreview?.url : null;
+
+  useEffect(() => {
+    if (!file) { setImagePreview(null); return; }
+    const url = URL.createObjectURL(file);
+    setImagePreview({ file,url });
+    return () => URL.revokeObjectURL(url);
+  },[file]);
+
+  function clearProofImage() {
+    setFile(null);
+    setDecodedImage(null);
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  function selectProofImage(next?: File) {
+    if (!next) return;
+    clearProofImage();
+    const imageError = questProofImageError(next);
+    setMsg(imageError);
+    if (!imageError) setFile(next);
+  }
 
   async function load() {
     const sb = getSupabase();
@@ -70,7 +95,7 @@ export default function QuestsPage() {
     if (!mission) return;
 
     setSelectedMission(mission);
-    setFile(null);
+    clearProofImage();
     setMsg("");
     setSuccess("");
   }
@@ -78,21 +103,14 @@ export default function QuestsPage() {
   function closeUpload() {
     if (busy) return;
     setSelectedMission(null);
-    setFile(null);
+    clearProofImage();
+    setMsg("");
   }
 
   async function submitProof() {
-    if (!selectedMission || !file || busy) return;
-
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setMsg("Nur JPG, PNG oder WEBP erlaubt.");
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      setMsg("Das Bild darf maximal 10 MB groß sein.");
-      return;
-    }
+    if (!selectedMission || !file || decodedImage !== file || busy) return;
+    const imageError = questProofImageError(file);
+    if (imageError) { setMsg(imageError); return; }
 
     const missionId = selectedMission.id;
     setBusy(missionId);
@@ -150,7 +168,7 @@ export default function QuestsPage() {
       }
 
       setSelectedMission(null);
-      setFile(null);
+      clearProofImage();
       setSuccess(
         "Nachweis eingereicht! Dein Foto wartet auf die Adminprüfung."
       );
@@ -209,7 +227,7 @@ export default function QuestsPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="proof-dialog-title"
-            className="card w-full max-w-md space-y-4"
+            className="card max-h-[calc(100dvh-2rem)] w-full max-w-md space-y-4 overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -243,12 +261,9 @@ export default function QuestsPage() {
             <input
               ref={inputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept={QUEST_PROOF_IMAGE_TYPES.join(",")}
               className="hidden"
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
-                setMsg("");
-              }}
+              onChange={(e) => selectProofImage(e.target.files?.[0])}
             />
 
             <button
@@ -260,13 +275,25 @@ export default function QuestsPage() {
               <ImagePlus className="h-9 w-9 text-accent" />
 
               <span className="text-sm font-semibold">
-                {file ? file.name : "Foto oder Screenshot auswählen"}
+                {file ? "Anderes Foto auswählen" : "Foto oder Screenshot auswählen"}
               </span>
 
               <span className="text-xs text-muted">
                 JPG, PNG oder WEBP · Maximal 10 MB
               </span>
             </button>
+
+            {file && previewUrl && <figure className="space-y-2 rounded-xl border border-accent/20 p-3" data-bodyquest-proof-preview>
+              <figcaption className="text-sm font-semibold">Foto-Vorschau · noch nicht hochgeladen</figcaption>
+              {/* The blob URL is local to this tab and must not go through an image proxy. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={previewUrl} alt="Ausgewählter Missionsnachweis" className="max-h-40 w-full rounded-lg bg-black/40 object-contain"
+                onLoad={() => setDecodedImage(file)}
+                onError={() => { setDecodedImage(null); setMsg("Dieses Bild kann nicht geöffnet werden. Bitte wähle ein anderes."); }} />
+              <p className="break-all text-xs text-muted">{file.name}</p>
+              <button type="button" className="btn-ghost min-h-11 px-2.5 text-sm" disabled={Boolean(busy)}
+                onClick={() => { clearProofImage(); setMsg(""); }}>Foto entfernen</button>
+            </figure>}
 
             {msg && (
               <p role="alert" className="text-sm text-red-400">
@@ -277,7 +304,7 @@ export default function QuestsPage() {
             <button
               type="button"
               className="btn-primary w-full"
-              disabled={!file || Boolean(busy)}
+              disabled={!file || decodedImage !== file || Boolean(busy)}
               onClick={() => void submitProof()}
             >
               {busy
