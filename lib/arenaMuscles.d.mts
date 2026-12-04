@@ -1,4 +1,4 @@
-export type MuscleZone = "chest"|"delts"|"biceps"|"triceps"|"forearms"|"core"|"sides"|"upperback"|"lats"|"lowback"|"glutes"|"abductors"|"quads"|"adductors"|"hamstrings"|"calves"|"shins"|"hipflexors"|"neck";
+export type MuscleZone = "serratus"|"rotators"|"chest"|"delts"|"biceps"|"triceps"|"forearms"|"core"|"sides"|"upperback"|"lats"|"lowback"|"glutes"|"abductors"|"quads"|"adductors"|"hamstrings"|"calves"|"shins"|"hipflexors"|"neck";
 export type MuscleFilter = "all"|"chest"|"back"|"shoulders"|"arms"|"torso"|"legs"|"hips"|"neck";
 export type ArenaMuscles = {primary:MuscleZone[];secondary:MuscleZone[];kind:"training"|"movement"|"mobility"};
 export const muscleLabels: Readonly<Record<MuscleZone,string>>;

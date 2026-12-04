@@ -4,14 +4,11 @@ import {fileURLToPath} from "node:url";
 import {test} from "node:test";
 
 const script=fileURLToPath(new URL("../scripts/audit-arena-coverage.mjs",import.meta.url));
-test("coverage audit counts the union and flags missing clips as incomplete",()=>{
-  const run=spawnSync(process.execPath,[script],{encoding:"utf8"});
+test("the release has 123 distinct exercises and individually rendered clips, with explanations and anatomy",()=>{
+  const run=spawnSync(process.execPath,[script,"--release"],{encoding:"utf8"});
   assert.equal(run.status,0,run.stderr);
-  const {totals,incomplete}=JSON.parse(run.stdout);
-  assert.equal(totals.goal,123);
-  assert.ok(totals.technique>=104&&totals.anatomy>=104);
-  assert.equal(totals.catalog-totals.complete,incomplete.length);
-  assert.ok(incomplete.every(row=>!row.clip||!row.anatomy||!row.technique));
-  const release=spawnSync(process.execPath,[script,"--release"],{encoding:"utf8"});
-  assert.equal(release.status,totals.catalog===totals.goal&&!incomplete.length?0:1);
+  const {totals,duplicateClips,incomplete}=JSON.parse(run.stdout);
+  assert.deepEqual(totals,{catalog:123,goal:123,technique:123,anatomy:123,clip:123,distinctClips:123,complete:123});
+  assert.deepEqual(incomplete,[]);
+  assert.deepEqual(duplicateClips,[]);
 });

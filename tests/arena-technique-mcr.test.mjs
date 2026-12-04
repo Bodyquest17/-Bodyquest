@@ -3,13 +3,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { mobilityCardioRecoveryClips as clips } from "../lib/arenaTechniqueMobilityCardioRecovery.mjs";
 import { arenaGuide } from "../lib/arenaGuide.mjs";
+import { arenaGuideExpansion } from "../lib/arenaGuideExpansion.mjs";
+const initialGuide=arenaGuide.filter(e=>!arenaGuideExpansion.some(extra=>extra.slug===e.slug));
 
 const source=readFileSync(new URL("../app/(member)/arena/page.tsx",import.meta.url),"utf8");
 const guideAlready=["face-scart","hip-hinge-wall","recovery-ankle"];
 const workoutAlready=["bodyweight-12","bodyweight-30"];
 
 test("covers all remaining current Cardio, Mobility and Regeneration moves without replacing originals",()=>{
-  const expectedGuide=arenaGuide.filter(e=>["Mobilität","Cardio","Regeneration"].includes(e.category)&&!guideAlready.includes(e.slug)).map(e=>e.slug);
+  const expectedGuide=initialGuide.filter(e=>["Mobilität","Cardio","Regeneration"].includes(e.category)&&!guideAlready.includes(e.slug)).map(e=>e.slug);
   const cardioIds=source.match(/const cardioWorkoutSlugs = new Set\(\[(.*?)\]\)/)?.[1].match(/bodyweight-\d\d/g)??[];
   assert.ok(cardioIds.length, "Arena cardio slugs are missing from the census");
   const expected=[...new Set([...expectedGuide,...cardioIds,"bodyweight-18","bodyweight-19"])].filter(slug=>!workoutAlready.includes(slug));

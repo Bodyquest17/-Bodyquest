@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { arenaGuide } from "../lib/arenaGuide.mjs";
+import { arenaGuideExpansion } from "../lib/arenaGuideExpansion.mjs";
+const initialGuide=arenaGuide.filter(e=>!arenaGuideExpansion.some(extra=>extra.slug===e.slug));
 import { getArenaMuscles, muscleLabels } from "../lib/arenaMuscles.mjs";
 import { arenaGymTechnique, arenaGymAnatomyNotes, getArenaGymTechnique } from "../lib/arenaGymTechnique.mjs";
 
@@ -12,7 +14,7 @@ const { outputText } = ts.transpileModule(source,{
 });
 const { starterExercises } = await import("data:text/javascript;base64,"+Buffer.from(outputText).toString("base64"));
 const starterGym = starterExercises.filter(item=>item.category==="gym");
-const guideGym = arenaGuide.filter(item=>item.category==="Gym");
+const guideGym = initialGuide.filter(item=>item.category==="Gym");
 
 test("explains all 30 starter Gym exercises and all 10 Gym guides by their exact slugs",()=>{
   assert.equal(starterGym.length,30);

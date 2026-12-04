@@ -14,6 +14,7 @@ const front: Region[] = [
   ["forearms","M20 88l-6-6-9 25 4 5 8-11Z",true],
   ["core","M43 69h14l4 26-11 12-11-12Z"],
   ["sides","M31 66l8 4-3 27-9-9 3-10Z",true],
+  ["serratus","M32 63l8 4-3 7-5-3-3-3Z",true],
   ["hipflexors","M32 95l13 10-1 6-14-4Z",true],
   ["abductors","M28 93l4 13-9 19-2-9Z",true],
   ["quads","M30 109l13 4-6 34-7 8-8-16 2-17Z",true],
@@ -24,6 +25,7 @@ const back: Region[] = [
   ["neck","M43 32h14l3 11-10 4-10-4Z"],
   ["delts","M38 43Q24 39 22 55l7 8 9-7 3-10Z",true],
   ["upperback","M49 44l-9-4-6 9 2 14 13 9Z",true],
+  ["rotators","M35 51l10 2-1 7-8-3Z",true],
   ["lats","M32 59l15 13-8 16-9-11Z",true],
   ["lowback","M49 72l-10 16-2 9 12-4Z",true],
   ["triceps","M29 64q-6-1-8-7l-6 23 5 6 9-12Z",true],
@@ -70,7 +72,7 @@ export function ArenaExerciseDetails({slug,label,children,className,summaryClass
   const [open,setOpen]=useState(false);
   const target=getArenaMuscles(slug);
   const clip=getTechniqueClip(slug);
-  return <details className={className} onToggle={event=>setOpen(event.currentTarget.open)}>
+  return <details data-arena-exercise={slug} className={className} onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary className={summaryClassName}>{label}{clip&&<span className="ml-1.5 inline-block rounded border border-accent/30 px-1.5 text-[0.65rem] font-medium text-accent">Mini-Clip</span>}</summary>
     <div className="mt-2 flex flex-wrap items-start gap-2">
       <div className="min-w-0 flex-[1_1_10rem]">{children}{open&&clip&&<ArenaTechniqueClip key={slug} clip={clip}/>}</div>

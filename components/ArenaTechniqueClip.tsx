@@ -25,6 +25,9 @@ function Figure({clip,pose,farPose}: {clip:TechniqueClipData;pose:ClipPose;farPo
   const [head,shoulder,hip,elbow,hand,knee,heel,toe]=pose;
   const rear = (p:ClipPoint) => shift(p,-6,2);
   const fixedRear = clip.supportPose ?? pose;
+  const farHand=farPose?.[4]??rear(hand);
+  const [leftGrip,rightGrip]=hand[0]<=farHand[0]?[hand,farHand]:[farHand,hand];
+  const gripCenter=midpoint(leftGrip,rightGrip);
   const torsoShoulder=clip.facing==="front"&&farPose?midpoint(shoulder,farPose[1]):shoulder;
   const torsoHip=clip.facing==="front"&&farPose?midpoint(hip,farPose[2]):hip;
   const neck:ClipPoint = [head[0]*.36+torsoShoulder[0]*.64,head[1]*.36+torsoShoulder[1]*.64];
@@ -34,6 +37,13 @@ function Figure({clip,pose,farPose}: {clip:TechniqueClipData;pose:ClipPose;farPo
     <path d="M25 168H235M25 133H235M25 98H235M25 63H235" stroke="#d7bb78" strokeOpacity=".09" strokeDasharray="3 5"/>
     <Scene scene={clip.scene}/>
     {clip.equipmentPaths?.map(path=><path key={path} d={path} fill="none" stroke="#857862" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>)}
+    {clip.dynamicLine==="shoes-to-hands"&&<polyline points={pts(hand,midpoint(heel,toe),farHand)} fill="none" stroke="#88a69a" strokeWidth="2" data-clip-band/>}
+    {clip.dynamicLine==="hands-between"&&<polyline points={pts(hand,farHand)} fill="none" stroke="#88a69a" strokeWidth="2" data-clip-band/>}
+    {clip.cableAnchors?.map((anchor,index)=>anchor&&<polyline key={index} points={pts(anchor,index===0?hand:farHand)} fill="none" stroke="#84969d" strokeWidth="2" data-clip-cable/>)}
+    {clip.pad==="knees"&&farPose&&<rect x={Math.min(knee[0],farPose[5][0])-1} y={Math.min(knee[1],farPose[5][1])-6} width={Math.max(6,Math.abs(knee[0]-farPose[5][0])+2)} height="12" rx="3" fill="#648d83"/>}
+    {clip.pad==="heels"&&<path d={`M${heel[0]-7} ${heel[1]+6}h18`} stroke="#648d83" strokeWidth="4" strokeLinecap="round"/>}
+    {clip.footPlate&&<path d={`M${toe[0]-11} ${toe[1]+10}l22 -24`} stroke="#84969d" strokeWidth="5" strokeLinecap="round" data-clip-foot-plate/>}
+    {clip.ankleRoller&&<circle cx={heel[0]+4} cy={heel[1]-7} r="5" stroke="#84969d" strokeWidth="2" fill="#435359" data-clip-ankle-roller/>}
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       <g stroke="#685340" strokeWidth="8">
         <polyline points={farPose?pts(farPose[2],farPose[5],farPose[6],farPose[7]):pts(rear(hip),rear(fixedRear[5]),rear(fixedRear[6]),rear(fixedRear[7]))} />
@@ -54,8 +64,27 @@ function Figure({clip,pose,farPose}: {clip:TechniqueClipData;pose:ClipPose;farPo
     <circle cx={head[0]} cy={head[1]} r="11.5" fill="#e1ae81" stroke="#1b1213" strokeWidth="2"/>
     <path d={`M${head[0]-8} ${head[1]-5}q2 -8 12 -5`} fill="none" stroke="#604131" strokeWidth="3" strokeLinecap="round"/>
     <circle cx={face[0]} cy={face[1]} r="1.6" fill="#462c25"/>
-    {clip.prop&&<g transform={`translate(${hand[0]} ${hand[1]}) rotate(${clip.prop==="goblet"?0:clip.prop==="hammer"?gripAngle+90:gripAngle})`} stroke="#fff0bc" strokeWidth="1.1">
-      {clip.prop!=="bottle" ? <>
+    {clip.barbell==="side"&&<g transform={`translate(${hand[0]} ${hand[1]})`} data-clip-barbell>
+      <circle r="9" fill="#605846" stroke="#ead7a4" strokeWidth="1.5"/><circle r="2" fill="#e9d8a8"/>
+    </g>}
+    {clip.barbell==="front"&&<g data-clip-barbell>
+      <polyline points={pts(shift(leftGrip,-13,0),leftGrip,rightGrip,shift(rightGrip,13,0))} fill="none" stroke="#ead7a4" strokeWidth="3" />
+      {[shift(leftGrip,-10,0),shift(rightGrip,10,0)].map(([x,y],i)=><rect key={i} x={x-2.5} y={y-10} width="5" height="20" rx="1" fill="#756342" stroke="#ead7a4" />)}
+    </g>}
+    {clip.cableBar&&<g fill="none" strokeLinecap="round" data-clip-cable-bar>
+      <polyline points={pts([gripCenter[0],21],gripCenter)} stroke="#84969d" strokeWidth="2"/>
+      <polyline points={pts(shift(leftGrip,-9,0),leftGrip,rightGrip,shift(rightGrip,9,0))} stroke="#ead7a4" strokeWidth="3"/>
+    </g>}
+    {clip.facing==="front"&&clip.prop==="dumbbell"&&farPose&&<g transform={`translate(${farHand[0]} ${farHand[1]}) rotate(${Math.atan2(farHand[1]-farPose[3][1],farHand[0]-farPose[3][0])*180/Math.PI})`} stroke="#fff0bc" strokeWidth="1.1">
+      <path d="M0-10v20" stroke="#fff0bc" strokeWidth="3"/>
+      <rect x="-4" y="-13" width="8" height="5" rx="1" fill="#66563c"/>
+      <rect x="-4" y="8" width="8" height="5" rx="1" fill="#66563c"/>
+    </g>}
+    {clip.prop&&<g transform={`translate(${hand[0]} ${hand[1]}) rotate(${clip.prop==="goblet"||clip.prop==="kettlebell"?0:clip.prop==="hammer"?gripAngle+90:gripAngle})`} stroke="#fff0bc" strokeWidth="1.1">
+      {clip.prop==="kettlebell" ? <>
+        <path d="M-4 5V2a4 4 0 0 1 8 0v3" fill="none" strokeWidth="2"/>
+        <ellipse cy="9" rx="6" ry="5" fill="#66563c"/>
+      </> : clip.prop!=="bottle" ? <>
         <path d="M0-10v20" stroke="#fff0bc" strokeWidth="3"/>
         <rect x="-4" y="-13" width="8" height="5" rx="1" fill="#66563c"/>
         <rect x="-4" y="8" width="8" height="5" rx="1" fill="#66563c"/>

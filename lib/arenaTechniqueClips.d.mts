@@ -11,7 +11,14 @@ export type TechniqueClipData = {
   betweenPoses?:readonly [ClipPose|null,ClipPose|null];
   farBetweenPoses?:readonly [ClipPose|null,ClipPose|null];
   equipmentPaths?:readonly string[];
-  prop:"dumbbell"|"bottle"|"goblet"|"hammer"|null;
+  dynamicLine?:"shoes-to-hands"|"hands-between";
+  cableAnchors?:readonly [ClipPoint,ClipPoint?];
+  barbell?:"side"|"front";
+  cableBar?:true;
+  pad?:"knees"|"heels";
+  footPlate?:true;
+  ankleRoller?:true;
+  prop:"dumbbell"|"bottle"|"goblet"|"hammer"|"kettlebell"|null;
   supportPose:ClipPose|null;
 };
 export const techniqueClips: Readonly<Record<string,TechniqueClipData>>;
