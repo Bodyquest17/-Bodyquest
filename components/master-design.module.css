@@ -1,0 +1,101 @@
+.homeHero,
+.dashboardHero {
+  border: 1px solid rgb(var(--bq-accent) / .22);
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgb(var(--bq-accent) / .14), transparent 62%),
+    linear-gradient(160deg, rgb(var(--bq-surface)), rgb(var(--bq-bg)) 75%);
+}
+
+.homeTitle {
+  font-size: clamp(2.4rem, 8.5vw, 6rem);
+  line-height: .96;
+  text-wrap: balance;
+}
+
+.eyebrow {
+  font-size: .75rem;
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+
+.dashboardHero {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(var(--bq-accent) / .14), transparent 70%),
+    linear-gradient(155deg, rgb(var(--bq-surface)), rgb(var(--bq-bg)) 80%);
+}
+
+.dashboardGrid,
+.statsGrid,
+.shortcutGrid {
+  display: grid;
+  gap: .75rem;
+  min-inline-size: 0;
+}
+
+.statsGrid,
+.shortcutGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.xpTile {
+  grid-column: 1 / -1;
+}
+
+.xpTile > section {
+  height: 100%;
+}
+
+.shortcut {
+  display: flex;
+  min-inline-size: 0;
+  min-block-size: 7rem;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+  border: 1px solid rgb(var(--bq-accent) / .17);
+  border-radius: 1rem;
+  padding: .8rem 1rem;
+  background-color: rgb(var(--bq-surface));
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.shortcut:focus-visible {
+  border-color: rgb(var(--bq-accent) / .7);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shortcut:hover {
+    background-color: rgb(var(--bq-raised));
+    border-color: rgb(var(--bq-accent) / .55);
+    box-shadow: 0 6px 18px rgb(var(--bq-accent) / .08);
+  }
+}
+
+@media (min-width: 48rem) {
+  .dashboardShell {
+    --dashboard-width: min(64rem, calc(100vw - 3rem));
+    width: var(--dashboard-width);
+    margin-inline: calc((100% - var(--dashboard-width)) / 2);
+  }
+
+  .statsGrid {
+    grid-template-columns: 1.35fr 1fr 1fr;
+    align-items: stretch;
+  }
+
+  .xpTile {
+    grid-column: auto;
+  }
+
+  .shortcutGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dashboardGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-items: start;
+  }
+}

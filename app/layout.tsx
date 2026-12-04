@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
+import { BODYQUEST_MISSION, BODYQUEST_MOTTO } from "@/lib/bodyquest-brand";
 import "./globals.css";
 
 const body = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-body" });
 const display = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-display" });
 
 export const metadata: Metadata = {
-  title: { default: "BODY QUEST – Level up your body", template: "%s · BODY QUEST" },
-  description: "Tägliche Fitness-Quests, XP und Challenges. Level up your body.",
+  title: { default: `BODY QUEST | ${BODYQUEST_MISSION}`, template: "%s · BODY QUEST" },
+  description: `Tägliche Fitness-Quests, XP und Challenges. ${BODYQUEST_MOTTO}`,
   applicationName: "BODY QUEST",
   appleWebApp: { capable: true, title: "BODY QUEST", statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/icon.svg", apple: "/icons/apple-touch-icon.png" },
