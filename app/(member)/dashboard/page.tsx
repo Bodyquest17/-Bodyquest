@@ -1,14 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Flame, ImagePlus, PartyPopper, Target, X } from "lucide-react";
+import { ChevronRight, Flame, HeartPulse, ImagePlus, Medal, PartyPopper, Swords, Target, Trophy, X } from "lucide-react";
+import design from "@/components/master-design.module.css";
 import { XpBar } from "@/components/XpBar";
+import { RankBadge } from "@/components/RankBadge";
 import { DayRing } from "@/components/DayRing";
 import { EmptyState } from "@/components/EmptyState";
 import { MissionCard, type Mission } from "@/components/MissionCard";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
-import { SLOGAN, goalLabel, rankForLevel } from "@/lib/goals";
+import { goalLabel } from "@/lib/goals";
+import { BODYQUEST_MOTTO } from "@/lib/bodyquest-brand";
 
 type Progress = {
   percent: number;
@@ -17,6 +21,13 @@ type Progress = {
   goal_reached: boolean;
 };
 type MissionWithNote = Mission & { rejection_note?: string | null };
+
+const SHORTCUTS = [
+  { href: "/quests", title: "Tagesquests", description: "Öffne deine täglichen Aufgaben", icon: Swords },
+  { href: "/challenges", title: "Challenges", description: "Starte eine neue Herausforderung", icon: Trophy },
+  { href: "/health", title: "Health", description: "Ernährung und Erholung im Blick", icon: HeartPulse },
+  { href: "/leaderboard", title: "Rangliste", description: "Schau dir den aktuellen Stand an", icon: Medal },
+] as const;
 
 const NEXT_GOALS = [
   { key: "gewicht_halten", label: "Gewicht halten" },
@@ -158,8 +169,8 @@ export default function DashboardPage() {
     }
   }
 
-  if (loading) return <p className="text-muted">Wird geladen...</p>;
-  if (error) return <p role="alert" className="text-red-400">{error}</p>;
+  if (loading) return <p role="status" className="card text-muted">Dein Dashboard wird geladen …</p>;
+  if (error) return <p role="alert" className="card text-red-400">{error}</p>;
   if (!profile) return null;
 
   const done = missions.filter(isDone).length;
@@ -178,10 +189,18 @@ export default function DashboardPage() {
           : "Deine Reise beginnt mit der nächsten Mission.";
 
   return (
-    <div className="grid gap-4">
-      <header>
-        <p className="text-muted">Hallo {profile.username ?? "Athlet"} · {rankForLevel(profile.level)}</p>
-        <h1 className="font-display text-4xl font-bold leading-none">{SLOGAN}</h1>
+    <div lang="de" dir="ltr" className={`${design.dashboardShell} grid gap-5`}>
+      <header className={`${design.dashboardHero} grid gap-4 p-5 sm:p-7`}>
+        <p lang="en" className={`${design.eyebrow} text-accent`}>{BODYQUEST_MOTTO}</p>
+        <div className="min-w-0">
+          <h1 className="break-words font-display text-4xl font-extrabold leading-none text-paper sm:text-5xl">
+            Hallo, <bdi>{profile.username ?? "Athlet"}</bdi>
+          </h1>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+            <RankBadge level={profile.level} />
+          </div>
+          <p className="mt-3 text-sm text-muted">{motivation}</p>
+        </div>
       </header>
 
       {progress?.goal_reached && (
@@ -190,7 +209,7 @@ export default function DashboardPage() {
             <PartyPopper className="h-6 w-6 text-accent" aria-hidden /> Ziel erreicht!
           </h2>
           <p className="text-muted">Glückwunsch! Wähle deine nächste Herausforderung.</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-2 min-[375px]:grid-cols-2">
             {NEXT_GOALS.map((goal) => (
               <button key={goal.key} type="button" className="btn-ghost" disabled={goalBusy} onClick={() => void nextGoal(goal.key)}>
                 {goal.label}
@@ -200,86 +219,114 @@ export default function DashboardPage() {
         </section>
       )}
 
-      <XpBar xp={profile.total_xp} />
+      <div className={design.statsGrid}>
+        <div className={design.xpTile}><XpBar xp={profile.total_xp} level={profile.level} /></div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <section className="card flex items-center gap-3" aria-label="Streak">
-          <Flame className="h-9 w-9 text-accent" aria-hidden />
+        <section className="card grid min-w-0 content-between gap-3" aria-labelledby="dashboard-streak">
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="dashboard-streak" className="text-sm font-semibold text-paper">Streak</h2>
+            <Flame className="h-5 w-5 shrink-0 text-accent" aria-hidden />
+          </div>
           <div>
-            <p className="font-display text-3xl font-bold leading-none">{profile.streak}</p>
-            <p className="text-sm text-muted">Tage in Folge</p>
+            <p className="font-display text-4xl font-extrabold leading-none text-accent">{profile.streak}</p>
+            <p className="mt-1 text-xs text-muted">Tage in Folge</p>
           </div>
         </section>
-        <section className="card flex items-center justify-center" aria-label="Tagesfortschritt">
-          <DayRing done={done} total={total} />
+
+        <section className="card grid min-w-0 content-between gap-2" aria-labelledby="dashboard-today">
+          <h2 id="dashboard-today" className="text-sm font-semibold text-paper">Heute geschafft</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="progressbar"
+              aria-label="Heutige XP-Missionen"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={todayPercent}
+              className="-m-3 shrink-0 scale-75"
+            >
+              <DayRing done={done} total={total} />
+            </div>
+            <div className="text-xs text-muted"><span className="font-semibold text-paper">{done} von {total} · {todayPercent} %</span><br />XP-Missionen bestätigt{pending > 0 && <><br />{pending} in Prüfung</>}</div>
+          </div>
         </section>
       </div>
 
-      <section className="card grid gap-4" aria-label="Zielfortschritt">
-        <div className="flex items-center gap-2">
-          <Target className="h-6 w-6 text-accent" aria-hidden />
-          <h2 className="font-display text-2xl font-bold">Dein Ziel</h2>
-        </div>
-        <div>
-          <p className="text-lg font-bold text-accent">{goalLabel(profile.goal_primary)}</p>
-          <p className="text-sm text-muted">Jede Mission bringt dich deinem Ziel näher!</p>
-        </div>
-        <div className="rounded-xl bg-bg p-4">
-          <p className="font-semibold">{motivation}</p>
-          <div className="mt-4 flex items-center justify-between gap-2">
-            <span className="text-sm text-muted">Heute geschafft</span>
-            <span className="font-display text-2xl font-bold text-accent">{todayPercent} %</span>
-          </div>
-          <div className="mt-2 h-3 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Heutige Missionen" aria-valuemin={0} aria-valuemax={100} aria-valuenow={todayPercent}>
-            <div className="h-full rounded-full bg-accent transition-all duration-700" style={{ width: `${todayPercent}%` }} />
-          </div>
-          <p className="mt-2 text-xs text-muted">
-            {done} von {total} Missionen bestätigt{pending > 0 ? ` · ${pending} in Prüfung` : ""}
-          </p>
-        </div>
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-semibold">Dein langfristiges Ziel</h3>
-            <span className="font-display text-xl font-bold">{goalPercent === null ? "–" : `${goalPercent} %`}</span>
-          </div>
-          <p className="mt-1 text-xs text-muted">{progress?.label ?? "Zielfortschritt derzeit nicht verfügbar"}</p>
-          <div className="mt-3 h-3 overflow-hidden rounded-full bg-bg" role="progressbar" aria-label="Langfristiger Zielfortschritt" aria-valuemin={0} aria-valuemax={100} aria-valuenow={goalPercent ?? 0}>
-            <div className="h-full rounded-full bg-accent transition-all duration-700" style={{ width: `${goalPercent ?? 0}%` }} />
-          </div>
-          <p className="mt-2 text-xs text-muted">Dieser Wert kommt aus deiner Zielberechnung. Trainingskonstanz und körperliche Veränderung sind nicht dasselbe.</p>
-        </div>
+      <section aria-labelledby="dashboard-shortcuts">
+        <h2 id="dashboard-shortcuts" className="mb-3 font-display text-2xl font-bold text-paper">Schnellzugriff</h2>
+        <ul className={design.shortcutGrid}>
+          {SHORTCUTS.map(({ href, title, description, icon: Icon }) => (
+            <li key={href} className="min-w-0">
+              <Link href={href} className={`${design.shortcut} h-full`}>
+                <span className="flex w-full items-center justify-between gap-2 text-accent">
+                  <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                  <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+                </span>
+                <span className="grid min-w-0 gap-1">
+                  <span className="break-words font-semibold text-paper">{title}</span>
+                  <span className="break-words text-xs leading-snug text-muted">{description}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section aria-labelledby="heute">
-        <h2 id="heute" className="mb-3 font-display text-2xl font-semibold">Heutige Missionen</h2>
-        {msg && <p role="alert" className="mb-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">{msg}</p>}
-        {success && <p role="status" className="mb-3 rounded-xl bg-green-500/10 p-3 text-sm text-green-400">{success}</p>}
-        {missions.length === 0 ? (
-          <EmptyState icon={Target} title="Noch keine Missionen" text="Falls nichts erscheint, lade die Seite neu." />
-        ) : (
-          <ul className="grid gap-3">
-            {missions.map((mission) => (
-              <MissionCard key={mission.id} m={mission} busy={busy === mission.id} onComplete={openUpload} />
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className={design.dashboardGrid}>
+        <section className="card grid gap-4" aria-label="Zielfortschritt">
+          <div className="flex items-center gap-2">
+            <Target className="h-6 w-6 text-accent" aria-hidden />
+            <h2 className="font-display text-2xl font-bold">Dein Ziel</h2>
+          </div>
+          <div>
+            <p className="text-lg font-bold text-accent">{goalLabel(profile.goal_primary)}</p>
+            <p className="text-sm text-muted">Jede Mission bringt dich deinem Ziel näher!</p>
+          </div>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-semibold">Dein langfristiges Ziel</h3>
+              <span className="font-display text-xl font-bold">{goalPercent === null ? "–" : `${goalPercent} %`}</span>
+            </div>
+            <p className="mt-1 text-xs text-muted">{progress?.label ?? "Zielfortschritt derzeit nicht verfügbar"}</p>
+            {goalPercent !== null && (
+              <div className="mt-3 h-3 overflow-hidden rounded-full bg-bg" role="progressbar" aria-label="Langfristiger Zielfortschritt" aria-valuemin={0} aria-valuemax={100} aria-valuenow={goalPercent}>
+                <div className="h-full rounded-full bg-accent motion-safe:transition-[width] motion-safe:duration-700" style={{ width: `${goalPercent}%` }} />
+              </div>
+            )}
+            <p className="mt-2 text-xs text-muted">Dieser Wert kommt aus deiner Zielberechnung. Trainingskonstanz und körperliche Veränderung sind nicht dasselbe.</p>
+          </div>
+        </section>
+
+        <section className="min-w-0" aria-labelledby="heute">
+          <h2 id="heute" className="mb-3 font-display text-2xl font-bold text-paper">XP-Missionen mit Nachweis</h2>
+          {msg && <p role="alert" className="mb-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">{msg}</p>}
+          {success && <p role="status" className="mb-3 rounded-xl bg-green-500/10 p-3 text-sm text-green-400">{success}</p>}
+          {missions.length === 0 ? (
+            <EmptyState icon={Target} title="Noch keine Missionen" text="Falls nichts erscheint, lade die Seite neu." />
+          ) : (
+            <ul className="grid gap-3">
+              {missions.map((mission) => (
+                <MissionCard key={mission.id} m={mission} busy={busy === mission.id} onComplete={openUpload} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
 
       {selectedMission && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="dashboard-proof-title" className="card w-full max-w-md space-y-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="dashboard-proof-title" className="card max-h-[85dvh] w-full max-w-md space-y-4 overflow-y-auto">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="dashboard-proof-title" className="font-display text-2xl font-semibold">Mission nachweisen</h2>
                 <p className="mt-1 text-sm text-muted">{selectedMission.title}</p>
               </div>
-              <button type="button" onClick={closeUpload} disabled={Boolean(busy)} aria-label="Schließen"><X className="h-6 w-6" /></button>
+              <button type="button" className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg border border-accent/20" onClick={closeUpload} disabled={Boolean(busy)} aria-label="Schließen"><X className="h-5 w-5" aria-hidden /></button>
             </div>
             <p className="text-sm text-white/80">Lade ein Foto oder einen Screenshot hoch. Nach der Adminfreigabe erhältst du deine XP.</p>
             <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setMsg(""); }} />
-            <button type="button" className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-white/30 p-6 text-center" onClick={() => inputRef.current?.click()} disabled={Boolean(busy)}>
+            <button type="button" className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-accent/30 p-6 text-center" onClick={() => inputRef.current?.click()} disabled={Boolean(busy)}>
               <ImagePlus className="h-9 w-9 text-accent" />
-              <span className="text-sm font-semibold">{file ? file.name : "Foto oder Screenshot auswählen"}</span>
+              <span className="text-sm font-semibold">{file ? <span className="break-all">{file.name}</span> : "Foto oder Screenshot auswählen"}</span>
               <span className="text-xs text-muted">JPG, PNG oder WEBP · maximal 10 MB</span>
             </button>
             {msg && <p role="alert" className="text-sm text-red-400">{msg}</p>}
