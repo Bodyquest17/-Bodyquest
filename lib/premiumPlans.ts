@@ -1,4 +1,4 @@
-export const PREMIUM_LEVEL = 5;
+export const PREMIUM_LEVEL = 6;
 
 export const PREMIUM_PLANS = [
   { months: 3, amountCents: 9999, label: "3 Monate" },

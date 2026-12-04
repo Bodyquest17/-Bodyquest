@@ -26,7 +26,7 @@ test("premium cash SQL: exact plans, permission and binding, renewal and legacy 
     $$;
     CREATE TABLE public.profiles(id uuid PRIMARY KEY REFERENCES auth.users, level integer);
     INSERT INTO auth.users VALUES ('${admin}'),('${member}'),('${other}'),('${early}');
-    INSERT INTO public.profiles VALUES ('${admin}',10),('${member}',5),('${other}',8),('${early}',4);
+    INSERT INTO public.profiles VALUES ('${admin}',10),('${member}',6),('${other}',8),('${early}',5);
     CREATE FUNCTION public.is_bodyquest_admin() RETURNS boolean LANGUAGE sql STABLE AS $$SELECT auth.uid()='${admin}'$$;
     CREATE TABLE public.fixture_legacy_premium(user_id uuid, until timestamptz);
     CREATE FUNCTION public.bq_my_premium_status()
@@ -38,7 +38,8 @@ test("premium cash SQL: exact plans, permission and binding, renewal and legacy 
     CREATE FUNCTION public.arena_has_access() RETURNS boolean LANGUAGE sql STABLE AS $$SELECT auth.uid()='${other}'$$;
     CREATE FUNCTION public.arena_complete_session(p_e jsonb, p_id uuid) RETURNS jsonb
     LANGUAGE plpgsql SECURITY DEFINER AS $$BEGIN
-      IF NOT public.arena_has_access() THEN RAISE EXCEPTION 'Freischaltung erforderlich'; END IF;
+      IF exists(select 1 from public.profiles p where p.id=auth.uid() and p.level >= 5)
+         AND NOT public.arena_has_access() THEN RAISE EXCEPTION 'Freischaltung erforderlich'; END IF;
       RETURN '{}'::jsonb;
     END$$;
     SELECT set_config('request.jwt.claim.sub','${other}',false);
@@ -61,6 +62,12 @@ test("premium cash SQL: exact plans, permission and binding, renewal and legacy 
 
   await user("", "anon");
   await assert.rejects(sql("SELECT * FROM public.bq_premium_cash_plans_v2()"), { code: "42501" });
+  await assert.rejects(sql("SELECT public.bq_premium_min_level_v2()"), { code: "42501" });
+  await user(early);
+  assert.equal((await sql("SELECT public.bq_premium_min_level_v2() AS min_level"))[0].min_level, 6);
+  assert.equal(await permitted(), true);
+  assert.deepEqual(await sql("SELECT is_premium, premium_until FROM public.bq_my_premium_status_v2()"), [{ is_premium: false, premium_until: null }]);
+  await sql("SELECT public.arena_complete_session('[]'::jsonb,$1)", [early]);
   await user(member);
   assert.deepEqual(await sql("SELECT * FROM public.bq_premium_cash_plans_v2()"), [
     { months: 3, amount_cents: 9999 }, { months: 6, amount_cents: 34999 }, { months: 12, amount_cents: 49999 },
