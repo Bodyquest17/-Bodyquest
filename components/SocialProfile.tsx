@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, Link2 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
-import { SOCIAL, socialHandle, socialKeys, socialUrl, type SocialHandles, type SocialPreference, type SocialPlatform } from "@/lib/socialProfiles.mjs";
+import { SOCIAL, socialEditorField, socialHandle, socialKeys, socialUrl, type SocialHandles, type SocialPreference, type SocialPlatform } from "@/lib/socialProfiles.mjs";
 
 type Fields = Record<SocialPlatform, { input: string; share: boolean }>;
 const empty = (): Fields => ({
-  instagram: { input: "", share: false },
-  tiktok: { input: "", share: false },
-  linkedin: { input: "", share: false },
+  instagram: socialEditorField(),
+  tiktok: socialEditorField(),
+  linkedin: socialEditorField(),
 });
 
 export function SocialProfileEditor({ userId, profileShared }: { userId: string; profileShared: boolean }) {
@@ -31,7 +31,7 @@ export function SocialProfileEditor({ userId, profileShared }: { userId: string;
         if (failure) throw failure;
         const row = data as SocialPreference | null;
         const next = empty();
-        for (const key of socialKeys) next[key] = { input: row?.[key] ?? "", share: row?.[`share_${key}`] === true };
+        for (const key of socialKeys) next[key] = socialEditorField(row?.[key],row?.[`share_${key}`]);
         setFields(next);
         setLoaded(true);
       } catch {
@@ -72,7 +72,7 @@ export function SocialProfileEditor({ userId, profileShared }: { userId: string;
         : await sb.from("bq_profile_social_links").upsert({ user_id: userId, ...row }, { onConflict:"user_id" });
       if (write.error) throw write.error;
       const next = empty();
-      for (const key of socialKeys) next[key] = { input: row[key] || "", share: row[`share_${key}`] };
+      for (const key of socialKeys) next[key] = socialEditorField(row[key],row[`share_${key}`]);
       setFields(next);
       setNotice("Social-Media-Einstellungen gespeichert.");
     } catch {
@@ -80,9 +80,9 @@ export function SocialProfileEditor({ userId, profileShared }: { userId: string;
     } finally { setSaving(false); }
   }
 
-  return <section className="card space-y-3" aria-labelledby="profile-social-heading">
+  return <section id="profile-social" tabIndex={-1} className="card scroll-m-4 space-y-3" aria-labelledby="profile-social-heading">
     <h2 id="profile-social-heading" className="flex items-center gap-2 text-xl font-semibold"><Link2 size={20} aria-hidden="true" className="text-accent" /> Social Media</h2>
-    <p className="text-sm text-muted">Freiwillig. Ein Link wird erst für angemeldete Mitglieder sichtbar, wenn du ihn freigibst und dein Athletenprofil in der Rangliste sichtbar ist.</p>
+    <p className="text-sm text-muted">Neue Links stehen standardmäßig auf „anzeigen“. Wenn dein Athletenprofil in der Rangliste sichtbar ist, sehen angemeldete Mitglieder den Link nach dem Speichern. Entferne den Haken, um den Link privat zu halten. Du kannst das jederzeit selbst ändern.</p>
     {!profileShared && <p className="text-xs text-accent">Dein Profil ist aktuell nicht für die Rangliste freigegeben. Deine Links bleiben privat.</p>}
     {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
     {notice && <p role="status" className="text-sm text-accent">{notice}</p>}
@@ -92,14 +92,14 @@ export function SocialProfileEditor({ userId, profileShared }: { userId: string;
           <label htmlFor={`social-${key}`} className="block text-sm font-semibold">{SOCIAL[key].label}</label>
           <input id={`social-${key}`} className="field" placeholder={SOCIAL[key].example} value={fields[key].input}
             autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={240}
-            onChange={event => update(key,{input:event.target.value,share: Boolean(fields[key].share && socialHandle(key,event.target.value) && socialHandle(key,event.target.value) === socialHandle(key,fields[key].input))})} />
+            onChange={event => update(key,{ ...fields[key], input:event.target.value })} />
           <label className="flex items-center gap-2 py-2 text-sm text-muted">
-            <input type="checkbox" checked={fields[key].share} disabled={!fields[key].input.trim()}
+            <input type="checkbox" checked={fields[key].share}
               onChange={event => update(key,{ ...fields[key], share:event.target.checked })} />
             {SOCIAL[key].label} im Athletenprofil anzeigen
           </label>
         </div>)}
-        <button type="submit" className="btn-primary w-full">{saving ? "Wird gespeichert …" : "Social-Media-Links speichern"}</button>
+        <button type="submit" className="btn-primary w-full">{saving ? "Wird gespeichert …" : "Links und Sichtbarkeit speichern"}</button>
       </fieldset>
     </form> : !error && <p role="status" className="text-sm text-muted">Links werden geladen …</p>}
   </section>;

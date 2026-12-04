@@ -19,3 +19,12 @@ test("rejects foreign domains, credentials, wrong platform paths and unsafe sche
   assert.equal(socialHandle("linkedin","https://www.linkedin.com/company/bodyquest"),null);
   assert.equal(socialHandle("tiktok","https://www.tiktok.com/@demo/video/0000"),null);
 });
+
+import {socialEditorField} from "../lib/socialProfiles.mjs";
+test("defaults only empty fields to visible and preserves privacy of existing links",()=>{
+  assert.deepEqual(socialEditorField(),{input:"",share:true});
+  assert.deepEqual(socialEditorField(null,false),{input:"",share:true});
+  assert.deepEqual(socialEditorField("existing-private",false),{input:"existing-private",share:false});
+  assert.deepEqual(socialEditorField("existing-private",null),{input:"existing-private",share:false});
+  assert.deepEqual(socialEditorField("existing-shared",true),{input:"existing-shared",share:true});
+});

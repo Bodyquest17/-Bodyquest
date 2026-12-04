@@ -5,3 +5,4 @@ export const SOCIAL: Record<SocialPlatform,{label:string;example:string;host:str
 export const socialKeys: readonly SocialPlatform[];
 export function socialHandle(platform: SocialPlatform, input: unknown): string | null;
 export function socialUrl(platform: SocialPlatform, handle: unknown): string | null;
+export function socialEditorField(handle?:string|null, storedShare?:boolean|null): {input:string;share:boolean};
