@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
+import { computeHealthPortion } from "@/lib/healthPortion.mjs";
 
 type MealType = "Frühstück" | "Mittagessen" | "Abendessen" | "Snacks";
 type Meal = {
@@ -159,8 +160,11 @@ const BASIC_FOODS: Food[] = [
 ].map(([name,kcal,protein,carbs,fat]) => ({name: String(name),kcal: Number(kcal),protein: Number(protein),carbs: Number(carbs),fat: Number(fat)}));
 const matchFood = (name: string, query: string) => name.toLocaleLowerCase("de").includes(query.toLocaleLowerCase("de"));
 
+const QUICK_FOODS = ["Skyr natur", "Haferflocken", "Banane", "Reis, gekocht", "Hähnchenbrust, gegart", "Tofu natur"]
+  .flatMap(name => BASIC_FOODS.filter(food => food.name === name));
+
 export default function HealthPage() {
-  const { user, profile } = useProfile({ requireOnboarding: true });
+  const { loading, error, user, profile } = useProfile({ requireOnboarding: true });
   const [sex, setSex] = useState<"male" | "female">("male");
   const [activity, setActivity] = useState("1.375");
   const [goalMode, setGoalMode] = useState<"lose" | "maintain" | "gain">("maintain");
@@ -171,6 +175,7 @@ export default function HealthPage() {
   const [foodError, setFoodError] = useState("");
   const [chosenFood, setChosenFood] = useState<Food | null>(null);
   const [foodGrams, setFoodGrams] = useState("100");
+  const portion = computeHealthPortion(chosenFood, foodGrams);
   const [customTarget, setCustomTarget] = useState<number | null>(null);
   useEffect(() => {
     try {
@@ -194,6 +199,7 @@ export default function HealthPage() {
     else { setCustomTarget(suggested); setMessage("Kalorienziel im Profil gespeichert."); }
   }
   async function searchFoods() {
+    if (foodLoading) return;
     const query = foodQuery.trim();
     if (query.length < 2) { setFoodError("Bitte mindestens zwei Zeichen eingeben."); return; }
     setFoodLoading(true); setFoodError(""); setChosenFood(null);
@@ -233,18 +239,21 @@ export default function HealthPage() {
         : "Keine lokalen Treffer und Online-Suche nicht erreichbar. Bitte manuell eintragen.");
     } finally { setFoodLoading(false); }
   }
+  function fillMeal(meal: Omit<Meal, "id">) {
+    setMealType(meal.type);
+    setMealName(meal.name.slice(0, 120));
+    setMealAmount(meal.amount);
+    setMealKcal(String(meal.kcal));
+    setMealProtein(String(meal.protein));
+    setMealCarbs(String(meal.carbs));
+    setMealFat(String(meal.fat));
+    setMessage("Werte ins Formular übernommen. Prüfe sie, bevor du die Mahlzeit speicherst.");
+    document.getElementById("health-meal-name")?.focus();
+  }
+
   function useFood() {
-    const grams = Number(foodGrams.replace(",", "."));
-    if (!chosenFood || !Number.isFinite(grams) || grams <= 0 || grams > 5000) {
-      setMessage("Bitte eine gültige Menge zwischen 1 und 5000 g eingeben."); return;
-    }
-    const factor = grams / 100;
-    setMealName(chosenFood.name.slice(0,120)); setMealAmount(`${grams} g`);
-    setMealKcal(String(Math.round(chosenFood.kcal * factor * 10) / 10));
-    setMealProtein(String(Math.round(chosenFood.protein * factor * 10) / 10));
-    setMealCarbs(String(Math.round(chosenFood.carbs * factor * 10) / 10));
-    setMealFat(String(Math.round(chosenFood.fat * factor * 10) / 10));
-    setMessage("Nährwerte übernommen. Bitte prüfen und unten Mahlzeit speichern.");
+    if (!chosenFood || !portion) return;
+    fillMeal({ ...portion, name: chosenFood.name, type: mealType, amount: format(portion.grams) + " g" });
   }
 
   const [date, setDate] = useState("");
@@ -284,7 +293,7 @@ export default function HealthPage() {
 
   useEffect(() => { setDate(localDate()); }, []);
   useEffect(() => {
-    if (!date) return;
+    if (!date || !profile?.onboarding_done) return;
     setReady(false);
     try {
       const stored = localStorage.getItem(`bodyquest-health:${date}`);
@@ -298,7 +307,7 @@ export default function HealthPage() {
     setSleepHours("");
     setSleepMins("");
     setReady(true);
-  }, [date]);
+  }, [date, profile?.onboarding_done]);
 
   function save(next: DayData) {
     setData(next);
@@ -370,12 +379,13 @@ export default function HealthPage() {
     setSuppName(""); setSuppDose(""); setSuppTime(""); setSuppSelected(null);
   }
 
-  if (!ready) return <p className="text-muted">Health wird geladen...</p>;
+  if (error) return <p role="alert" className="text-red-400">Dein Tagebuch konnte nicht geöffnet werden. Lade die Seite neu.</p>;
+  if (loading || !profile?.onboarding_done || !ready) return <p role="status" className="text-muted">Health wird geladen …</p>;
   return (
-    <main className="grid gap-5">
+    <div className="grid gap-5">
       <header className="grid gap-2">
         <h1 className="font-display text-3xl font-bold">BodyQuest Health</h1>
-        <p className="text-muted">Dein persönliches Fitness-Tagebuch – ohne XP und Nachweispflicht.</p>
+        <p className="text-muted">Dein Fitness-Tagebuch, ohne XP und Nachweise. Einträge bleiben in diesem Browser.</p>
         <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 p-2">
           <button type="button" className="btn-ghost" aria-label="Vorheriger Tag" onClick={() => setDate(shiftDate(date, -1))}><ChevronLeft /></button>
           <label className="text-sm font-semibold">
@@ -388,6 +398,12 @@ export default function HealthPage() {
         </div>
       </header>
       {message && <p role="status" className="text-sm text-accent">{message}</p>}
+      <nav className="flex flex-wrap gap-2" aria-label="Health-Schnellzugriff">
+        <a href="#health-food" className="btn-ghost px-3 text-sm">Ernährung</a>
+        <a href="#health-water" className="btn-ghost px-3 text-sm">Wasser</a>
+        <a href="#health-sleep" className="btn-ghost px-3 text-sm">Schlaf</a>
+        <a href="#health-supplements" className="btn-ghost px-3 text-sm">Supplements</a>
+      </nav>
 
       <section className="card grid gap-3">
         <h2 className="flex items-center gap-2 text-xl font-semibold"><Calculator className="text-accent" /> Kaloriencoach</h2>
@@ -447,7 +463,7 @@ export default function HealthPage() {
       </section>
 
       <section className="card grid gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-semibold"><Droplets className="text-accent" /> Wasser</h2>
+        <h2 id="health-water" className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Droplets className="text-accent" /> Wasser</h2>
         <p className="text-2xl font-bold">{format(data.waterMl / 1000)} L <span className="text-sm font-normal text-muted">/ {format(WATER_GOAL / 1000)} L</span></p>
         <ProgressBar value={data.waterMl} goal={WATER_GOAL} label="Trinkziel" />
         <div className="flex flex-wrap gap-2">
@@ -461,7 +477,7 @@ export default function HealthPage() {
       </section>
 
       <section className="card grid gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-semibold"><Moon className="text-accent" /> Schlaf</h2>
+        <h2 id="health-sleep" className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Moon className="text-accent" /> Schlaf</h2>
         <p className="text-2xl font-bold">{Math.floor(data.sleepMinutes / 60)} h {data.sleepMinutes % 60} min <span className="text-sm font-normal text-muted">/ 8 h</span></p>
         <ProgressBar value={data.sleepMinutes} goal={SLEEP_GOAL} label="Schlafziel" />
         <div className="flex flex-wrap items-center gap-2">
@@ -474,7 +490,7 @@ export default function HealthPage() {
       </section>
 
       <section className="card grid gap-4">
-        <h2 className="flex items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> Ernährung</h2>
+        <h2 id="health-food" className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> Ernährung</h2>
         <div className="grid grid-cols-2 gap-2">
           {([
             ["Kalorien", "kcal", sum(data.meals, "kcal")],
@@ -490,24 +506,40 @@ export default function HealthPage() {
         </div>
         <div className="grid gap-2 rounded-xl border border-white/10 p-3">
           <h3 className="flex items-center gap-2 font-semibold"><Search size={18} /> Lebensmittel suchen</h3>
-          <div className="flex gap-2">
-            <input className={fieldClass} value={foodQuery} onChange={e => setFoodQuery(e.target.value)}
+          <div className="grid gap-2">
+            <label htmlFor="health-food-shortlist" className="text-sm text-muted">Grundnahrungsmittel ohne Online-Suche</label>
+            <select id="health-food-shortlist" className={fieldClass} value={QUICK_FOODS.includes(chosenFood as Food) ? chosenFood?.name ?? "" : ""}
+              onChange={event => {
+                setChosenFood(QUICK_FOODS.find(food => food.name === event.target.value) ?? null);
+                setFoodGrams("100");
+                setFoodError("");
+              }}>
+              <option value="">Schnell auswählen</option>
+              {QUICK_FOODS.map(food => <option key={food.name} value={food.name}>{food.name}</option>)}
+            </select>
+          </div>
+          <div className="flex flex-wrap gap-2 min-[380px]:flex-nowrap">
+            <input className={fieldClass + " min-w-0"} aria-label="Lebensmittel online suchen" maxLength={100} value={foodQuery} onChange={e => setFoodQuery(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") void searchFoods(); }} placeholder="z. B. Skyr, Haferflocken ..." />
             <button type="button" className="btn-primary" disabled={foodLoading} onClick={searchFoods}>{foodLoading ? "Suche..." : "Suchen"}</button>
           </div>
           {foodError && <p className="text-sm text-yellow-300">{foodError}</p>}
           <p className="text-xs text-muted">Grundnahrungsmittel sind integriert. Markenprodukte werden zusätzlich online gesucht. Nährwerte bitte prüfen.</p>
           {foodResults.length > 0 && <select className={fieldClass} value={chosenFood ? String(foodResults.indexOf(chosenFood)) : ""}
-            onChange={e => setChosenFood(foodResults[Number(e.target.value)] || null)}>
+            onChange={e => { setChosenFood(e.target.value === "" ? null : foodResults[Number(e.target.value)] ?? null); setFoodGrams("100"); }}
+            aria-label="Suchergebnis auswählen">
             <option value="">Lebensmittel auswählen</option>
             {foodResults.map((f,i) => <option key={i} value={i}>{f.name.slice(0,70)} · {format(f.kcal)} kcal/100 g</option>)}
           </select>}
           {chosenFood && <>
+            {BASIC_FOODS.includes(chosenFood) && <p className="text-xs text-muted">Integrierter Richtwert, kein Markenwert.</p>}
             <label className="grid gap-1 text-sm">Menge (g)
-              <input className={fieldClass} type="number" min="1" max="5000" value={foodGrams} onChange={e => setFoodGrams(e.target.value)} />
+              <input className={fieldClass} type="text" inputMode="decimal" maxLength={9} value={foodGrams} onChange={e => setFoodGrams(e.target.value)} />
             </label>
-            <p className="text-sm text-muted">Berechnet: {format(chosenFood.kcal * Number(foodGrams || 0) / 100)} kcal · Protein {format(chosenFood.protein * Number(foodGrams || 0) / 100)} g</p>
-            <button type="button" className="btn-primary" onClick={useFood}>Nährwerte in Mahlzeit übernehmen</button>
+            <p className="text-sm text-muted" role="status">{portion
+              ? `${format(portion.kcal)} kcal · Protein ${format(portion.protein)} g · Kohlenhydrate ${format(portion.carbs)} g · Fett ${format(portion.fat)} g`
+              : "Gib eine Menge von 1 bis 5.000 g ein."}</p>
+            <button type="button" className="btn-primary" disabled={!portion} onClick={useFood}>Nährwerte in Mahlzeit übernehmen</button>
           </>}
           <p className="text-xs text-muted">Produktdaten: Open Food Facts (Community-Daten, Angaben prüfen). Suche benötigt Internet; alternativ manuell eintragen.</p>
         </div>
@@ -521,8 +553,12 @@ export default function HealthPage() {
                   <p className="font-semibold break-words">{meal.name}{meal.amount ? ` · ${meal.amount}` : ""}</p>
                   <p className="text-xs text-muted">{format(meal.kcal)} kcal · P {format(meal.protein)} g · KH {format(meal.carbs)} g · F {format(meal.fat)} g</p>
                 </div>
-                <button type="button" aria-label={`${meal.name} löschen`} className="text-muted"
-                  onClick={() => save({ ...data, meals: data.meals.filter(m => m.id !== meal.id) })}><Trash2 size={18} /></button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button type="button" className="min-h-11 rounded-lg px-2 text-xs font-medium text-accent"
+                    aria-label={`${meal.name} ins Formular übernehmen`} onClick={() => fillMeal(meal)}>Übernehmen</button>
+                  <button type="button" aria-label={`${meal.name} löschen`} className="grid h-11 w-11 place-items-center rounded-lg text-muted"
+                    onClick={() => save({ ...data, meals: data.meals.filter(m => m.id !== meal.id) })}><Trash2 size={18} aria-hidden /></button>
+                </div>
               </div>
             ))}
           </div>
@@ -532,7 +568,7 @@ export default function HealthPage() {
           <select aria-label="Mahlzeit" className={fieldClass} value={mealType} onChange={e => setMealType(e.target.value as MealType)}>
             {MEAL_TYPES.map(type => <option key={type} value={type} className="bg-zinc-900">{type}</option>)}
           </select>
-          <input className={fieldClass} aria-label="Lebensmittel" placeholder="Lebensmittel / Gericht" maxLength={120}
+          <input id="health-meal-name" className={fieldClass} aria-label="Lebensmittel" placeholder="Lebensmittel / Gericht" maxLength={120}
             value={mealName} onChange={e => setMealName(e.target.value)} />
           <input className={fieldClass} aria-label="Menge" placeholder="Menge, z. B. 200 g (optional)" maxLength={60}
             value={mealAmount} onChange={e => setMealAmount(e.target.value)} />
@@ -555,7 +591,7 @@ export default function HealthPage() {
       </section>
 
       <section className="card grid gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-semibold"><Pill className="text-accent" /> Supplements</h2>
+        <h2 id="health-supplements" className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Pill className="text-accent" /> Supplements</h2>
         {data.supplements.length === 0 && <p className="text-sm text-muted">Noch keine Supplements für diesen Tag.</p>}
         {data.supplements.map(s => (
           <div key={s.id} className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
@@ -621,6 +657,6 @@ export default function HealthPage() {
         Browserdaten löschen oder Gerät wechseln kann Einträge verlieren. Keine automatische Synchronisierung,
         Tracker-Verbindung, Push-Erinnerung oder XP-Vergabe.
       </p>
-    </main>
+    </div>
   );
 }
