@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Clock3, RefreshCw, ShieldAlert, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { getSupabase } from "@/lib/supabase";
+import { isVideoProofPath } from "@/lib/proofMedia.mjs";
 
 type Proof = {
   id: string;
@@ -15,7 +16,7 @@ type Proof = {
   status: string;
   title: string;
   xp: number;
-  image_url: string | null;
+  media_url: string | null;
 };
 
 export default function AdminHome() {
@@ -43,36 +44,13 @@ export default function AdminHome() {
 
       setAuthorized(true);
 
-      
-const { data, error } = await sb.rpc(
-  "get_pending_mission_proofs"
-);
-
-
+      const { data, error } = await sb.rpc("get_pending_mission_proofs");
       if (error) throw error;
 
-      const items: Proof[] = [];
-
-      for (const proof of data ?? []) {
-      
-
-        const { data: signed, error: imageError } =
-          await sb.storage
-            .from("mission-proofs")
-            .createSignedUrl(proof.image_path, 600);
-
-        if (imageError) throw imageError;
-
-        items.push({
-          ...proof,
-          
-title: proof.title,
-xp: proof.xp,
-
-          image_url: signed?.signedUrl ?? null
-        });
-      }
-
+      const items = await Promise.all(((data ?? []) as Omit<Proof, "media_url">[]).map(async (proof) => {
+        const { data: signed } = await sb.storage.from("mission-proofs").createSignedUrl(proof.image_path, 600);
+        return { ...proof, media_url: signed?.signedUrl ?? null };
+      }));
       setProofs(items);
     } catch (err) {
       setMessage(
@@ -193,7 +171,7 @@ xp: proof.xp,
         <div className="card">
           <p className="font-semibold">Keine offenen Nachweise</p>
           <p className="mt-1 text-sm text-muted">
-            Neue Fotos erscheinen hier, sobald Mitglieder
+            Neue Fotos und Videos erscheinen hier, sobald Mitglieder
             ihre Missionen einreichen.
           </p>
         </div>
@@ -214,30 +192,35 @@ xp: proof.xp,
                 </p>
               </div>
 
-              {proof.image_url ? (
+              {proof.media_url && isVideoProofPath(proof.image_path) ? (
+                <div className="space-y-2">
+                  <video src={proof.media_url} controls playsInline preload="none" className="max-h-80 w-full rounded-xl bg-black" aria-label={"Video-Nachweis für " + proof.title} />
+                  <a href={proof.media_url} target="_blank" rel="noopener noreferrer" className="text-sm text-accent underline">Video öffnen</a>
+                </div>
+              ) : proof.media_url ? (
                 <a
-                  href={proof.image_url}
+                  href={proof.media_url}
                   target="_blank"
                   rel="noopener noreferrer"
                   title="Nachweis vergrößern"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={proof.image_url}
+                    src={proof.media_url}
                     alt={`Nachweis für ${proof.title}`}
                     className="max-h-80 w-full rounded-xl object-contain"
                   />
                 </a>
               ) : (
                 <p className="text-red-400">
-                  Foto konnte nicht geladen werden.
+                  Nachweis konnte nicht geladen werden.
                 </p>
               )}
 
               <div className="grid grid-cols-2 gap-2">
                 <button
                   className="btn-primary flex items-center justify-center gap-2"
-                  disabled={Boolean(busy)}
+                  disabled={Boolean(busy) || !proof.media_url}
                   onClick={() => void review(proof, true)}
                 >
                   <Check className="h-4 w-4" />
