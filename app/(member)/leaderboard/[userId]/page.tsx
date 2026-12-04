@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Trophy, Zap } from "lucide-react";
 import { LeaderboardPortrait } from "@/components/LeaderboardPortrait";
+import { AthleteSocialLinks } from "@/components/SocialProfile";
 import { RankBadge } from "@/components/RankBadge";
 import { getSupabase } from "@/lib/supabase";
 
@@ -84,6 +85,7 @@ export default function PublicPlayerProfilePage() {
               <p className="mt-2 text-2xl font-bold">#{rank}</p>
             </div>
           </div>
+          <AthleteSocialLinks key={player.user_id} athleteId={player.user_id} />
           <p className="text-xs text-muted">Hier sind nur öffentliche Ranglistendaten sichtbar. Körperdaten und Missionsnachweise bleiben privat.</p>
         </section>
       )}
