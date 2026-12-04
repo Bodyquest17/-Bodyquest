@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Droplets, Footprints, Moon, NotebookPen, Save,
   Utensils, Pill, Trash2, ChevronLeft, ChevronRight, Search, Calculator,
@@ -270,12 +270,12 @@ export default function HealthPage() {
   const remaining = dailyTarget + stepBonus - eaten;
 
 
-  useEffect(() => { setDate(localDate()); }, []);
-  useEffect(() => {
-    if (!date || !profile?.onboarding_done) return;
-    setReady(false);
+  const openDiaryDay = useCallback((nextDay: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDay) || nextDay > localDate()) return;
+    if (shiftDate(nextDay, 0) !== nextDay || nextDay === date) return;
+    setDate(nextDay);
     try {
-      const stored = localStorage.getItem(`bodyquest-health:${date}`);
+      const stored = localStorage.getItem(`bodyquest-health:${nextDay}`);
       setData(stored ? normalize(JSON.parse(stored)) : EMPTY());
       setMessage("");
     } catch {
@@ -286,7 +286,10 @@ export default function HealthPage() {
     setSleepHours("");
     setSleepMins("");
     setReady(true);
-  }, [date, profile?.onboarding_done]);
+  }, [date]);
+  useEffect(() => {
+    if (profile?.onboarding_done && !ready) openDiaryDay(localDate());
+  }, [profile?.onboarding_done, ready, openDiaryDay]);
 
   function save(next: DayData) {
     setData(next);
@@ -365,15 +368,24 @@ export default function HealthPage() {
       <header className="grid gap-2">
         <h1 className="font-display text-3xl font-bold">BodyQuest Health</h1>
         <p className="text-muted">Dein Fitness-Tagebuch, ohne XP und Nachweise. Einträge bleiben in diesem Browser.</p>
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 p-2">
-          <button type="button" className="btn-ghost" aria-label="Vorheriger Tag" onClick={() => setDate(shiftDate(date, -1))}><ChevronLeft /></button>
-          <label className="text-sm font-semibold">
-            <span className="sr-only">Tagebuchdatum</span>
-            <input type="date" value={date} max={localDate()} onChange={e => { if (e.target.value) setDate(e.target.value); }}
-              className="max-w-[160px] bg-transparent text-center" />
-          </label>
-          <button type="button" className="btn-ghost" aria-label="Nächster Tag"
-            disabled={date >= localDate()} onClick={() => setDate(shiftDate(date, 1))}><ChevronRight /></button>
+        <div className="grid gap-2 rounded-xl border border-white/10 p-2" role="group" aria-label="Tagebuchdatum wählen">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <div role="status" className="min-w-0 text-sm font-semibold"><time dateTime={date}>
+              {date === localDate() ? "Heute · " : ""}{new Date(`${date}T12:00:00`).toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"short"})}
+            </time></div>
+            <button type="button" className="btn-ghost min-h-11 shrink-0 px-3 text-sm" disabled={date === localDate()}
+              onClick={() => openDiaryDay(localDate())}>Zu heute</button>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" className="btn-ghost min-h-11 px-2" aria-label="Vorheriger Tag" onClick={() => openDiaryDay(shiftDate(date, -1))}><ChevronLeft /></button>
+            <label className="min-w-0 text-sm font-semibold">
+              <span className="sr-only">Tagebuchdatum</span>
+              <input type="date" value={date} max={localDate()} onChange={e => openDiaryDay(e.target.value)}
+                className="min-h-11 w-full max-w-[160px] bg-transparent text-center" />
+            </label>
+            <button type="button" className="btn-ghost min-h-11 px-2" aria-label="Nächster Tag"
+              disabled={date >= localDate()} onClick={() => openDiaryDay(shiftDate(date, 1))}><ChevronRight /></button>
+          </div>
         </div>
       </header>
       {message && <p role="status" className="text-sm text-accent">{message}</p>}
