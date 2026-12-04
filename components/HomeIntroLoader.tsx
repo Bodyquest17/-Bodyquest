@@ -1,32 +1,39 @@
 import { Logo } from "@/components/Logo";
+import { BODYQUEST_MOTTO } from "@/lib/bodyquest-brand";
 import { formatHomeProgress, HOME_COPY, homeDirection, type HomeLanguage } from "@/lib/home-locale";
+import styles from "./home-intro.module.css";
 
-export function HomeIntroLoader({ language, progress }: { language: HomeLanguage; progress: number }) {
+export function HomeIntroLoader({ language, progress, fixed = false }: { language: HomeLanguage; progress: number; fixed?: boolean }) {
   const copy = HOME_COPY[language];
   const formattedProgress = formatHomeProgress(language, progress);
+  const Title = fixed ? "h2" : "h1";
 
   return (
-    <main
-      lang={language}
-      dir={homeDirection(language)}
-      className="flex min-h-dvh flex-col bg-bg px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-accent sm:px-12 lg:px-16"
-    >
-      <div><bdi dir="ltr"><Logo /></bdi></div>
-      <h1 className="mt-8 max-w-4xl break-words font-display text-[clamp(2.75rem,10vw,9.5rem)] font-extrabold uppercase leading-[.9] sm:mt-12">
-        {copy.welcome}
-      </h1>
-      <p role="status" className="sr-only">{copy.loading}</p>
-      <div
-        role="progressbar"
-        aria-label={copy.progress}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={progress}
-        aria-valuetext={formattedProgress}
-        className="mt-auto self-end pt-6 font-display text-[clamp(4.5rem,20vw,16rem)] font-extrabold leading-[.8] tabular-nums"
-      >
-        <bdi aria-hidden="true">{formattedProgress}</bdi>
+    <div data-bodyquest-intro lang={language} dir={homeDirection(language)}
+      className={`${styles.screen} ${fixed ? "fixed inset-0 z-[100] overflow-y-auto" : "min-h-dvh"}`}>
+      <div className={styles.frame}>
+        <header className={styles.brand}>
+          <bdi dir="ltr"><Logo size="lg" /></bdi>
+        </header>
+        <div className={styles.hero}>
+          <div className={styles.emblem} aria-hidden="true">
+            {/* The existing original brand mark is a local, lightweight SVG. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/icon.svg" width="192" height="192" alt="" />
+          </div>
+          <Title className={styles.title}>{copy.welcome}</Title>
+          <p className={styles.motto} lang="en" dir="ltr">{BODYQUEST_MOTTO}</p>
+        </div>
+        <footer className={styles.footer}
+          role="progressbar" aria-label={copy.progress} aria-valuemin={0} aria-valuemax={100}
+          aria-valuenow={progress} aria-valuetext={formattedProgress}>
+          <div className={styles.readout} aria-hidden="true">
+            <span className={styles.label}>{copy.loading}</span>
+            <bdi className={styles.percent}>{formattedProgress}</bdi>
+          </div>
+          <div className={styles.rail} aria-hidden="true"><div className={styles.fill} style={{ width: `${progress}%` }} /></div>
+        </footer>
       </div>
-    </main>
+    </div>
   );
 }

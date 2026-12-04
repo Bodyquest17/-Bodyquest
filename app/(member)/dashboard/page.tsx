@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, Flame, HeartPulse, ImagePlus, Medal, PartyPopper, Swords, Target, Trophy, X } from "lucide-react";
 import design from "@/components/master-design.module.css";
+import { HomeIntroLoader } from "@/components/HomeIntroLoader";
+import { useDashboardIntro } from "@/lib/use-dashboard-intro";
+import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 import { XpBar } from "@/components/XpBar";
 import { RankBadge } from "@/components/RankBadge";
 import { DayRing } from "@/components/DayRing";
@@ -41,6 +44,8 @@ const isDone = (mission: MissionWithNote) =>
 
 export default function DashboardPage() {
   const { loading, profile, error, reload } = useProfile({ requireOnboarding: true });
+  const { language } = useBodyQuestLocale();
+  const intro = useDashboardIntro(loading ? "loading" : profile?.onboarding_done && !error ? "ready" : "exit");
   const [missions, setMissions] = useState<MissionWithNote[]>([]);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -169,6 +174,7 @@ export default function DashboardPage() {
     }
   }
 
+  if (intro.shown) return <HomeIntroLoader fixed language={language} progress={intro.progress} />;
   if (loading) return <p role="status" className="card text-muted">Dein Dashboard wird geladen …</p>;
   if (error) return <p role="alert" className="card text-red-400">{error}</p>;
   if (!profile) return null;

@@ -110,3 +110,6 @@ body { -webkit-tap-highlight-color: transparent; padding-bottom: env(safe-area-i
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   :is(.btn-primary, .btn-ghost):is(:hover, :active) { transform: none; }
 }
+
+/* Do not leave member navigation focusable behind the full-screen intro. */
+body:has([data-bodyquest-intro]) [data-bodyquest-member-nav] { visibility: hidden; }

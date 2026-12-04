@@ -8,3 +8,140 @@
   from { opacity: .6; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
+
+.screen {
+  --gold: #efcb7d;
+  color: var(--gold);
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 34%, #20160b 0%, #0a0704 36%, transparent 68%),
+    #000;
+}
+
+.frame {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  min-height: 100dvh;
+  width: min(100%, 70rem);
+  margin-inline: auto;
+  padding: max(1.25rem, env(safe-area-inset-top)) clamp(1.25rem, 5vw, 4rem) max(1.7rem, env(safe-area-inset-bottom));
+}
+
+.brand {
+  text-align: center;
+}
+
+.brand > bdi {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.brand span[role="img"] img {
+  width: clamp(2.15rem, 8vw, 3.25rem);
+  height: auto;
+}
+
+.brand span[role="img"] span {
+  font-size: clamp(1.35rem, 6vw, 2.45rem);
+}
+
+.hero {
+  position: relative;
+  text-align: center;
+  min-width: 0;
+  margin-block: 1.15rem;
+}
+
+.emblem {
+  width: clamp(5.5rem, 29vw, 12rem);
+  height: auto;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  margin: 0 auto clamp(.7rem, 2vh, 1.6rem);
+  border-radius: 30%;
+  border: 1px solid #d5a64957;
+  background: linear-gradient(140deg, #332410, #100c06 48%, #251709);
+  box-shadow: 0 0 4rem #dba74f20, inset 0 0 1.4rem #f5cb6a17;
+}
+
+.emblem img {
+  width: 82%;
+  height: auto;
+  border-radius: 23%;
+}
+
+.title {
+  font-size: clamp(1.85rem, 7.5vw, 5.3rem);
+  line-height: 1.04;
+  font-weight: 850;
+  overflow-wrap: anywhere;
+  color: #f9dc9a;
+}
+
+.motto {
+  margin-top: .65rem;
+  color: #c59f61;
+  font-size: clamp(.62rem, 2.6vw, .95rem);
+  letter-spacing: .22em;
+  font-weight: 700;
+}
+
+.footer {
+  width: min(100%, 36rem);
+  margin-inline: auto;
+}
+
+.readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: .85rem;
+  margin-bottom: .65rem;
+}
+
+.label {
+  font-size: clamp(.8rem, 3vw, 1rem);
+  color: #e4c384;
+  overflow-wrap: anywhere;
+}
+
+.percent {
+  font-weight: 850;
+  line-height: .9;
+  font-size: clamp(2.15rem, 10vw, 5rem);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #ffe4a7;
+}
+
+.rail {
+  height: .33rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #d3a45430;
+}
+
+.fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ad732a, #ffe1a0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .emblem { animation: emblem-in .36s ease-out both; }
+  .fill { transition: width 72ms linear; }
+}
+
+@keyframes emblem-in {
+  from { opacity: .48; transform: scale(.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (max-height: 480px) {
+  .emblem { width: min(4.5rem, 18vh); }
+  .frame { padding-block-start: max(.65rem, env(safe-area-inset-top)); }
+  .hero { margin-block: .7rem; }
+}

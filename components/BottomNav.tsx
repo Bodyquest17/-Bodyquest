@@ -16,7 +16,7 @@ export function BottomNav() {
   const copy = ACCOUNT_COPY[language];
   return (
     <nav
-      lang={language} dir={direction} aria-label={copy.navigation}
+      data-bodyquest-member-nav lang={language} dir={direction} aria-label={copy.navigation}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-accent/20 bg-bg/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${memberNav.length}, minmax(0, 1fr))` }}>

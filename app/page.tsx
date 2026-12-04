@@ -8,6 +8,7 @@ import { Logo } from "@/components/Logo";
 import introStyles from "@/components/home-intro.module.css";
 import design from "@/components/master-design.module.css";
 import { BODYQUEST_MISSION, BODYQUEST_MOTTO } from "@/lib/bodyquest-brand";
+import { beginDashboardHandoff } from "@/lib/dashboard-boot";
 import { startHomeBoot } from "@/lib/home-boot";
 import { HOME_COPY, HOME_LANGUAGE_KEY, HOME_LANGUAGE_OPTIONS, homeDirection, isHomeLanguage, selectHomeLanguage, type HomeLanguage } from "@/lib/home-locale";
 import { getSupabase } from "@/lib/supabase";
@@ -35,7 +36,7 @@ export default function Home() {
   }, {
     onProgress: setProgress,
     onReveal: () => setChecking(false),
-    onDashboard: () => router.replace("/dashboard"),
+    onDashboard: () => { beginDashboardHandoff(); router.replace("/dashboard"); },
   }, window.matchMedia("(prefers-reduced-motion: reduce)").matches), [router]);
 
   function changeLanguage(value: string) {
