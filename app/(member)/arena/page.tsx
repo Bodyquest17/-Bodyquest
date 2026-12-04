@@ -4,12 +4,13 @@ import { useSearchParams } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 import { starterExercises, type Exercise } from "@/lib/arenaExercises";
 import { matchesArenaExercise } from "@/lib/arenaSearch.mjs";
-import { arenaGuide, findArenaGuide } from "@/lib/arenaGuide.mjs";
+import { findArenaGuide } from "@/lib/arenaGuide.mjs";
 import { ArenaRoutinePicker } from "@/components/ArenaRoutinePicker";
 import { mergeArenaExercises } from "@/lib/arenaRoutines.mjs";
 import { ArenaHistory } from "@/components/ArenaHistory";
 import { ArenaRestTimer } from "@/components/ArenaRestTimer";
 import { ArenaCardioTimer } from "@/components/ArenaCardioTimer";
+import { ArenaGuideLibrary } from "@/components/ArenaGuideLibrary";
 import { useProfile } from "@/lib/useProfile";
 const categories = [{id:"all",name:"Alle"},{id:"bodyweight",name:"Bodyweight"},{id:"gym",name:"Gym"},{id:"quick",name:"Quick"},{id:"recovery",name:"Mobility"},{id:"cardio",name:"Cardio"},{id:"regeneration",name:"Regeneration"}];
 // Existing Arena slugs: keep the server-side workout and XP contract unchanged.
@@ -54,19 +55,8 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
   <p className="text-sm text-muted">Keine Übung gefunden. Versuch einen anderen Suchbegriff oder Filter.</p>
   {(query.trim()||category!=="all")&&<button type="button" className="btn-ghost w-full" onClick={()=>{setCategory("all");setQuery("");setVisibleCount(12);setGuideCount(8);}}>Suche und Filter zurücksetzen</button>}
 </div>}
-{guide.length>0&&<section aria-labelledby="arena-exercise-guide" className="card space-y-3">
-  <h2 id="arena-exercise-guide" className="scroll-m-4 font-display text-xl font-bold">Übungsbibliothek</h2>
-  <p className="text-sm text-muted">{guide.length} von {arenaGuide.length} Anleitungen. Diese Übungen sind zum Nachschlagen und Ausprobieren da. Sie werden noch nicht im Workout oder für XP gespeichert.</p>
-  <div className="grid gap-2 sm:grid-cols-2">
-    {guide.slice(0,guideCount).map(item=><details key={item.slug} className="min-w-0 rounded-xl border border-accent/20 p-3 text-sm">
-      <summary className="cursor-pointer font-semibold text-accent">{item.name}</summary>
-      <p className="mt-2 text-xs text-muted">{item.category} · {item.muscle} · {item.equipment}</p>
-      <p className="mt-2">{item.instructions}</p>
-      <p className="mt-2 text-muted"><strong>Achte darauf:</strong> {item.cue}</p>
-    </details>)}
-  </div>
-  {guideCount<guide.length&&<button type="button" className="btn-ghost w-full" onClick={()=>setGuideCount(n=>n+8)}>Mehr Anleitungen anzeigen</button>}
-  <p className="text-xs text-muted">Allgemeine Übungen für gesunde Erwachsene. Bei Schmerzen oder Schwindel abbrechen. <a href="https://www.nhs.uk/live-well/exercise/strength-and-flex-exercise-plan-how-to-videos/" target="_blank" rel="noopener noreferrer" className="text-accent underline">NHS: Kraft und Beweglichkeit</a>{recoveryView&&<> · <a href="https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/" target="_blank" rel="noopener noreferrer" className="text-accent underline">NHS: Cool-down und Dehnen</a></>}</p>
-</section>}</>}
+<ArenaGuideLibrary key={profile?.id ?? "anonymous"} userId={profile?.id ?? null} entries={guide}
+  visibleCount={guideCount} recovery={recoveryView} onMore={()=>setGuideCount(n=>n+8)} onResetCount={()=>setGuideCount(8)} />
+</>}
 {profile&&<ArenaHistory key={profile.id} refresh={historyRefresh}/>}</div>}
 export default function ArenaPage(){return <Suspense fallback={<p className="card">Lade Arena…</p>}><ArenaContent/></Suspense>}
