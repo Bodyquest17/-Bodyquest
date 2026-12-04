@@ -24,7 +24,7 @@ app/
   (auth)/login, (auth)/registrieren
   (member)/dashboard | quests | challenges | fortschritt | profil
   admin/ (Übersicht, quests, challenges, mitglieder, statistiken, einstellungen, mitgliedschaften)
-components/  BottomNav, AdminNav, XpBar, DayRing, EmptyState, PageHeader, PhaseNotice, Logo
+components/  BottomNav, AdminNav, XpBar, DayRing, EmptyState, PageHeader, Logo
 lib/         xp.ts (Level), nav.ts
 public/icons PWA-Icons
 supabase/migrations   (ab Phase 2)
