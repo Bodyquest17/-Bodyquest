@@ -3,16 +3,26 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Logo";
-import { MissionCard, type Mission } from "@/components/MissionCard";
+import type { Mission } from "@/components/MissionCard";
+import { BodyQuestLanguageSelector } from "@/components/BodyQuestLanguageSelector";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
-import { GOALS, SLOGAN } from "@/lib/goals";
+import { GOALS } from "@/lib/goals";
+import { HOME_COPY } from "@/lib/home-locale";
+import { ONBOARDING_COPY, ONBOARDING_GOAL_COPY, parseOnboardingNumber as num } from "@/lib/onboarding-copy";
+import { localizeBodyQuestText } from "@/lib/bodyquest-locale-format";
+import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 
 type Targets = { calorie_target: number; protein_target_g: number; tdee: number; adjustment: number } | null;
-const num = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
+type ValidationField = "age" | "height" | "weight" | "targetWeight" | "minutes";
+type OnboardingError = { field: ValidationField; min: number; max: number } | "saveError" | "missionError" | null;
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const { language, direction } = useBodyQuestLocale();
+  const copy = ONBOARDING_COPY[language];
+  const goalCopy = ONBOARDING_GOAL_COPY[language];
+  const fmt = (text: string, values: Record<string, number | string>) => localizeBodyQuestText(language, text, values);
   const { loading, user, profile, error } = useProfile();
   const [step, setStep] = useState(1);
   const [goal, setGoal] = useState("");
@@ -27,7 +37,7 @@ export default function OnboardingPage() {
   const [targets, setTargets] = useState<Targets>(null);
   const [missions, setMissions] = useState<Mission[]>([]);
   const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState<OnboardingError>(null);
 
   useEffect(() => { if (profile?.onboarding_done && step < 4) router.replace("/dashboard"); }, [profile, step, router]);
 
@@ -45,18 +55,19 @@ export default function OnboardingPage() {
     setSecondary((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
   }
 
-  function validateStep2(): string {
-    const chk = (v: string, min: number, max: number, name: string) => {
+  function validateStep2(): OnboardingError {
+    const chk = (v: string, min: number, max: number, field: ValidationField) => {
       const n = num(v);
-      return n !== null && (isNaN(n) || n < min || n > max) ? `${name}: bitte einen Wert zwischen ${min} und ${max} eingeben.` : "";
+      return n !== null && (!Number.isFinite(n) || n < min || n > max) ? { field, min, max } : null;
     };
-    return chk(age, 14, 100, "Alter") || chk(height, 100, 250, "Größe") || chk(weight, 30, 300, "Gewicht")
-      || chk(target, 30, 300, "Wunschgewicht") || chk(minutes, 10, 240, "Trainingszeit");
+    return chk(age, 14, 100, "age") || chk(height, 100, 250, "height") || chk(weight, 30, 300, "weight")
+      || chk(target, 30, 300, "targetWeight") || chk(minutes, 10, 240, "minutes");
   }
+  const errorText = typeof err === "string" ? copy[err] : err ? fmt(copy.range, { field: copy[err.field], min: err.min, max: err.max }) : "";
 
   async function finish() {
-    setSaving(true); setErr("");
-    const sb = getSupabase();
+    if (saving) return;
+    setSaving(true); setErr(null);
     const payload: Record<string, unknown> = {
       goal_primary: goal, goals_secondary: secondary.filter((k) => k !== goal),
       fitness_level: level, days_per_week: days,
@@ -69,126 +80,130 @@ export default function OnboardingPage() {
     put("training_location", location); put("limitations", limits.trim()); put("diet_type", diet);
     put("allergies", allergies.trim()); put("calorie_target", num(calories)); put("protein_target_g", num(protein));
 
-    const r = await sb.rpc("complete_onboarding", { p: payload });
-    if (r.error) { setSaving(false); setErr(r.error.message); return; }
-    const m = await sb.rpc("get_today_missions");
-    setSaving(false);
-    if (m.error) { setErr(m.error.message); return; }
-    setMissions((m.data ?? []) as Mission[]);
-    setStep(4);
+    try {
+      const sb = getSupabase();
+      const r = await sb.rpc("complete_onboarding", { p: payload });
+      if (r.error) { setErr("saveError"); return; }
+      const m = await sb.rpc("get_today_missions");
+      if (m.error) { setErr("missionError"); return; }
+      setMissions((m.data ?? []) as Mission[]);
+      setStep(4);
+    } catch { setErr("saveError"); }
+    finally { setSaving(false); }
   }
 
-  if (loading) return <p className="p-6 text-muted">Wird geladen...</p>;
-  if (error) return <p role="alert" className="p-6 text-red-400">{error}</p>;
+  if (loading) return <p lang={language} dir={direction} role="status" className="p-6 text-muted">{copy.loading}</p>;
+  if (error) return <p lang={language} dir={direction} role="alert" className="p-6 text-red-400">{copy.profileError}</p>;
 
-  const chip = (on: boolean) => `rounded-xl border px-4 py-3 text-left ${on ? "border-accent bg-accent/10" : "border-white/10 bg-surface"}`;
+  const chip = (on: boolean) => `rounded-xl border px-4 py-3 text-start ${on ? "border-accent bg-accent/10" : "border-white/10 bg-surface"}`;
 
   return (
-    <main className="mx-auto min-h-dvh max-w-lg px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">
-      <Logo />
-      <p className="mt-1 text-xs font-semibold tracking-wide text-accent">{SLOGAN}</p>
-      <p className="mt-4 text-sm text-muted" aria-live="polite">Schritt {step} von 4</p>
+    <main lang={language} dir={direction} className="mx-auto min-h-dvh max-w-lg px-4 pb-16 pt-[max(1.5rem,env(safe-area-inset-top))]">
+      <div className="flex flex-wrap items-center justify-between gap-3"><Logo /><BodyQuestLanguageSelector /></div>
+      <p className="mt-1 text-xs font-semibold tracking-wide text-accent">{HOME_COPY[language].headline}</p>
+      <p className="mt-4 text-sm text-muted" aria-live="polite">{fmt(copy.step, { step, total: 4 })}</p>
       <div className="mb-5 mt-1 h-1.5 rounded-full bg-surface"><div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${step * 25}%` }} /></div>
 
       {step === 1 && (
         <section className="grid gap-4">
-          <h1 className="font-display text-4xl font-bold leading-none">Was strebst du an?</h1>
-          <p className="text-muted">Lass uns gemeinsam dein Ziel erreichen. Wähle dein Hauptziel:</p>
-          <div className="grid gap-2" role="radiogroup" aria-label="Hauptziel">
+          <h1 className="font-display text-4xl font-bold leading-none">{copy.goalTitle}</h1>
+          <p className="text-muted">{copy.goalIntro}</p>
+          <div className="grid gap-2" role="radiogroup" aria-label={copy.mainGoal}>
             {GOALS.map((g) => (
               <button key={g.key} role="radio" aria-checked={goal === g.key} className={chip(goal === g.key)} onClick={() => setGoal(g.key)}>
-                <span className="block font-semibold">{g.label}</span><span className="text-sm text-muted">{g.desc}</span>
+                <span className="block font-semibold">{goalCopy[g.key].label}</span><span className="text-sm text-muted">{goalCopy[g.key].description}</span>
               </button>
             ))}
           </div>
           {goal && (
             <>
-              <p className="text-muted">Zusätzliche Nebenziele (optional):</p>
+              <p className="text-muted">{copy.secondary}</p>
               <div className="flex flex-wrap gap-2">
                 {GOALS.filter((g) => g.key !== goal).map((g) => (
                   <button key={g.key} aria-pressed={secondary.includes(g.key)} onClick={() => toggleSecondary(g.key)}
-                    className={`rounded-full border px-3 py-2 text-sm ${secondary.includes(g.key) ? "border-accent bg-accent/10" : "border-white/10"}`}>{g.label}</button>
+                    className={`rounded-full border px-3 py-2 text-sm ${secondary.includes(g.key) ? "border-accent bg-accent/10" : "border-white/10"}`}>{goalCopy[g.key].label}</button>
                 ))}
               </div>
             </>
           )}
-          <button className="btn-primary" disabled={!goal} onClick={() => setStep(2)}>Weiter</button>
+          <button className="btn-primary" disabled={!goal} onClick={() => setStep(2)}>{copy.next}</button>
         </section>
       )}
 
       {step === 2 && (
         <section className="grid gap-4">
-          <h1 className="font-display text-4xl font-bold leading-none">Dein aktueller Stand</h1>
-          <p className="text-sm text-muted">Alle Angaben sind freiwillig und standardmäßig privat. Je mehr du angibst, desto besser passen deine Missionen.</p>
+          <h1 className="font-display text-4xl font-bold leading-none">{copy.currentTitle}</h1>
+          <p className="text-sm text-muted">{copy.privacy}</p>
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-sm text-muted">Alter<input className="field" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value)} /></label>
-            <label className="grid gap-1 text-sm text-muted">Größe (cm)<input className="field" inputMode="numeric" value={height} onChange={(e) => setHeight(e.target.value)} /></label>
-            <label className="grid gap-1 text-sm text-muted">Gewicht (kg)<input className="field" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} /></label>
-            <label className="grid gap-1 text-sm text-muted">Wunschgewicht (kg)<input className="field" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} /></label>
+            <label className="grid gap-1 text-sm text-muted">{copy.age}<input className="field" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value)} /></label>
+            <label className="grid gap-1 text-sm text-muted">{copy.height}<input className="field" inputMode="numeric" value={height} onChange={(e) => setHeight(e.target.value)} /></label>
+            <label className="grid gap-1 text-sm text-muted">{copy.weight}<input className="field" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} /></label>
+            <label className="grid gap-1 text-sm text-muted">{copy.targetWeight}<input className="field" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} /></label>
           </div>
-          <label className="grid gap-1 text-sm text-muted">Geschlecht (für die Kalorienschätzung)
+          <label className="grid gap-1 text-sm text-muted">{copy.sex}
             <select className="field" value={sex} onChange={(e) => setSex(e.target.value)}>
-              <option value="">Keine Angabe</option><option value="m">Männlich</option><option value="w">Weiblich</option><option value="d">Divers</option>
+              <option value="">{copy.unspecified}</option><option value="m">{copy.male}</option><option value="w">{copy.female}</option><option value="d">{copy.diverse}</option>
             </select></label>
-          <label className="grid gap-1 text-sm text-muted">Trainingserfahrung
+          <label className="grid gap-1 text-sm text-muted">{copy.experience}
             <select className="field" value={level} onChange={(e) => setLevel(e.target.value)}>
-              <option value="anfaenger">Anfänger</option><option value="fortgeschritten">Fortgeschritten</option><option value="profi">Profi</option>
+              <option value="anfaenger">{copy.beginner}</option><option value="fortgeschritten">{copy.advanced}</option><option value="profi">{copy.pro}</option>
             </select></label>
-          <label className="grid gap-1 text-sm text-muted">Trainingstage pro Woche: {days}
+          <label className="grid gap-1 text-sm text-muted">{fmt(copy.weeklyDays, { days })}
             <input type="range" min={1} max={7} value={days} onChange={(e) => setDays(Number(e.target.value))} /></label>
-          <label className="grid gap-1 text-sm text-muted">Zeit pro Training (Minuten)<input className="field" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} /></label>
-          <label className="grid gap-1 text-sm text-muted">Trainingsort
+          <label className="grid gap-1 text-sm text-muted">{copy.minutes}<input className="field" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} /></label>
+          <label className="grid gap-1 text-sm text-muted">{copy.location}
             <select className="field" value={location} onChange={(e) => setLocation(e.target.value)}>
-              <option value="">Keine Angabe</option><option value="gym">Gym</option><option value="zuhause">Zuhause</option><option value="outdoor">Outdoor</option>
+              <option value="">{copy.unspecified}</option><option value="gym">{copy.gym}</option><option value="zuhause">{copy.home}</option><option value="outdoor">{copy.outdoor}</option>
             </select></label>
-          <label className="grid gap-1 text-sm text-muted">Körperliche Einschränkungen (optional)
+          <label className="grid gap-1 text-sm text-muted">{copy.constraints}
             <input className="field" value={limits} onChange={(e) => setLimits(e.target.value)} /></label>
-          {err && <p role="alert" className="text-sm text-red-400">{err}</p>}
+          {errorText && <p role="alert" className="text-sm text-red-400">{errorText}</p>}
           <div className="grid grid-cols-2 gap-3">
-            <button className="btn-ghost" onClick={() => setStep(1)}>Zurück</button>
-            <button className="btn-primary" onClick={() => { const v = validateStep2(); setErr(v); if (!v) setStep(3); }}>Weiter</button>
+            <button className="btn-ghost" onClick={() => setStep(1)}>{copy.back}</button>
+            <button className="btn-primary" onClick={() => { const v = validateStep2(); setErr(v); if (!v) setStep(3); }}>{copy.next}</button>
           </div>
         </section>
       )}
 
       {step === 3 && (
         <section className="grid gap-4">
-          <h1 className="font-display text-4xl font-bold leading-none">Deine Ernährung</h1>
-          <label className="grid gap-1 text-sm text-muted">Ernährungsweise
+          <h1 className="font-display text-4xl font-bold leading-none">{copy.nutritionTitle}</h1>
+          <label className="grid gap-1 text-sm text-muted">{copy.diet}
             <select className="field" value={diet} onChange={(e) => setDiet(e.target.value)}>
-              <option value="">Keine Angabe</option><option value="alles">Alles</option><option value="vegetarisch">Vegetarisch</option>
-              <option value="vegan">Vegan</option><option value="pescetarisch">Pescetarisch</option><option value="low_carb">Low Carb</option>
+              <option value="">{copy.unspecified}</option><option value="alles">{copy.allFoods}</option><option value="vegetarisch">{copy.vegetarian}</option>
+              <option value="vegan">{copy.vegan}</option><option value="pescetarisch">{copy.pescatarian}</option><option value="low_carb">{copy.lowCarb}</option>
             </select></label>
-          <label className="grid gap-1 text-sm text-muted">Allergien / Unverträglichkeiten (optional)
+          <label className="grid gap-1 text-sm text-muted">{copy.allergies}
             <input className="field" value={allergies} onChange={(e) => setAllergies(e.target.value)} /></label>
           <div className="card">
-            <h2 className="font-display text-xl font-semibold">Vorsichtige Schätzung</h2>
+            <h2 className="font-display text-xl font-semibold">{copy.estimate}</h2>
             {targets ? (
-              <p className="mt-1 text-sm text-muted">Bei etwa {targets.tdee} kcal Tagesbedarf empfehlen wir{" "}
-                <strong className="text-white">{targets.calorie_target} kcal</strong> und{" "}
-                <strong className="text-white">{targets.protein_target_g} g Protein</strong>.
-                Das ist eine Richtgröße, keine ärztliche Empfehlung.</p>
-            ) : <p className="mt-1 text-sm text-muted">Trage in Schritt 2 Alter, Größe und Gewicht ein, dann schätzen wir deinen Bedarf.</p>}
+              <p className="mt-1 text-sm text-muted">{fmt(copy.estimateValues, { tdee: targets.tdee, calories: targets.calorie_target, protein: targets.protein_target_g })}</p>
+            ) : <p className="mt-1 text-sm text-muted">{copy.estimateMissing}</p>}
           </div>
-          <p className="text-sm text-muted">Du kennst deine Werte schon? Dann trage sie hier ein (sonst gilt die Schätzung):</p>
+          <p className="text-sm text-muted">{copy.override}</p>
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-sm text-muted">Kalorienziel<input className="field" inputMode="numeric" value={calories} onChange={(e) => setCalories(e.target.value)} /></label>
-            <label className="grid gap-1 text-sm text-muted">Protein (g)<input className="field" inputMode="numeric" value={protein} onChange={(e) => setProtein(e.target.value)} /></label>
+            <label className="grid gap-1 text-sm text-muted">{copy.calories}<input className="field" inputMode="numeric" value={calories} onChange={(e) => setCalories(e.target.value)} /></label>
+            <label className="grid gap-1 text-sm text-muted">{copy.protein}<input className="field" inputMode="numeric" value={protein} onChange={(e) => setProtein(e.target.value)} /></label>
           </div>
-          {err && <p role="alert" className="text-sm text-red-400">{err}</p>}
+          {errorText && <p role="alert" className="text-sm text-red-400">{errorText}</p>}
           <div className="grid grid-cols-2 gap-3">
-            <button className="btn-ghost" onClick={() => setStep(2)}>Zurück</button>
-            <button className="btn-primary" disabled={saving} onClick={finish}>{saving ? "Plan wird erstellt..." : "Plan erstellen"}</button>
+            <button className="btn-ghost" onClick={() => setStep(2)}>{copy.back}</button>
+            <button className="btn-primary" disabled={saving} onClick={finish}>{saving ? copy.saving : copy.createPlan}</button>
           </div>
         </section>
       )}
 
       {step === 4 && (
         <section className="grid gap-4">
-          <h1 className="font-display text-4xl font-bold leading-none">Dein Missionsplan</h1>
-          <p className="text-muted">Das sind deine ersten Missionen für heute. Jeden Tag kommen neue dazu, passend zu deinem Ziel.</p>
-          <ul className="grid gap-3">{missions.map((m) => <MissionCard key={m.id} m={m} busy={false} />)}</ul>
-          <button className="btn-primary" onClick={() => router.push("/dashboard")}>Los geht&apos;s</button>
+          <h1 className="font-display text-4xl font-bold leading-none">{copy.planTitle}</h1>
+          <p className="text-muted">{copy.planIntro}</p>
+          <ul className="grid gap-3">{missions.map((m) => <li key={m.id} className="card grid gap-2">
+            <h2 className="font-display text-xl font-semibold" dir="auto">{m.title}</h2>
+            <p className="text-sm text-muted" dir="auto">{m.description}</p>
+            <p className="text-sm font-bold text-accent">{fmt("{value} {xp}", { value: m.xp, xp: copy.xp })}</p>
+          </li>)}</ul>
+          <button className="btn-primary" onClick={() => router.push("/dashboard")}>{copy.start}</button>
         </section>
       )}
     </main>
