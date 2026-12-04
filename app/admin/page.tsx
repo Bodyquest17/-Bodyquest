@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Clock3, RefreshCw, ShieldAlert, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { getSupabase } from "@/lib/supabase";
+import { isVideoProofPath } from "@/lib/proofMedia.mjs";
 
 type Proof = {
   id: string;
@@ -61,15 +62,14 @@ const { data, error } = await sb.rpc(
             .from("mission-proofs")
             .createSignedUrl(proof.image_path, 600);
 
-        if (imageError) throw imageError;
-
+        // One missing/expired signed URL must not hide the rest of the review queue.
         items.push({
           ...proof,
           
 title: proof.title,
 xp: proof.xp,
 
-          image_url: signed?.signedUrl ?? null
+          image_url: imageError ? null : signed?.signedUrl ?? null
         });
       }
 
@@ -214,7 +214,14 @@ xp: proof.xp,
                 </p>
               </div>
 
-              {proof.image_url ? (
+              {proof.image_url ? isVideoProofPath(proof.image_path) ? (
+                <div className="space-y-2" data-bodyquest-admin-proof-video>
+                  <video controls playsInline preload="none" src={proof.image_url} aria-label={`Videonachweis für ${proof.title}`}
+                    className="max-h-80 w-full rounded-xl bg-black object-contain" />
+                  <p className="text-xs text-muted">Wenn das Video nicht abspielt, nutze einen kompatiblen Browser oder lade die Ansicht neu.</p>
+                  <a href={proof.image_url} target="_blank" rel="noopener noreferrer" className="text-sm text-accent underline">Video separat öffnen</a>
+                </div>
+              ) : (
                 <a
                   href={proof.image_url}
                   target="_blank"
@@ -230,7 +237,7 @@ xp: proof.xp,
                 </a>
               ) : (
                 <p className="text-red-400">
-                  Foto konnte nicht geladen werden.
+                  Nachweis konnte nicht geladen werden. Lade die Ansicht neu.
                 </p>
               )}
 

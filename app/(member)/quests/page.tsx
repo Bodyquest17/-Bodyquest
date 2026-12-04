@@ -7,12 +7,24 @@ import { PageHeader } from "@/components/PageHeader";
 import { QuestHistoryArchive } from "@/components/QuestHistoryArchive";
 import { questDay } from "@/lib/adaptiveQuests.mjs";
 import { QUEST_PROOF_IMAGE_TYPES, questProofImageError } from "@/lib/questProofImage.mjs";
+import { PROOF_ACCEPT, proofMedia } from "@/lib/proofMedia.mjs";
 import { type Mission } from "@/components/MissionCard";
 import { PersonalQuestWeek } from "@/components/PersonalQuestWeek";
 import { TodayQuestList } from "@/components/TodayQuestList";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import Link from "next/link";
+
+// Fail closed until the existing photo RPC, private bucket and staging playback are verified.
+const videoProofEnabled = process.env.NEXT_PUBLIC_BODYQUEST_MISSION_VIDEOS === "1";
+
+function proofSelectionError(file: File) {
+  if (videoProofEnabled && file.type.startsWith("video/")) {
+    const format = proofMedia(file.type,file.size);
+    return format.error ?? "";
+  }
+  return questProofImageError(file);
+}
 
 export default function QuestsPage() {
   const { loading, profile, error } = useProfile({
@@ -30,6 +42,7 @@ export default function QuestsPage() {
   const [success, setSuccess] = useState("");
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const video = videoProofEnabled && Boolean(file?.type.startsWith("video/"));
   const previewUrl = imagePreview?.file === file ? imagePreview?.url : null;
 
   useEffect(() => {
@@ -48,7 +61,7 @@ export default function QuestsPage() {
   function selectProofImage(next?: File) {
     if (!next) return;
     clearProofImage();
-    const imageError = questProofImageError(next);
+    const imageError = proofSelectionError(next);
     setMsg(imageError);
     if (!imageError) setFile(next);
   }
@@ -109,7 +122,7 @@ export default function QuestsPage() {
 
   async function submitProof() {
     if (!selectedMission || !file || decodedImage !== file || busy) return;
-    const imageError = questProofImageError(file);
+    const imageError = proofSelectionError(file);
     if (imageError) { setMsg(imageError); return; }
 
     const missionId = selectedMission.id;
@@ -128,12 +141,9 @@ export default function QuestsPage() {
       }
 
       const userId = authData.user.id;
-      const extension =
-        file.type === "image/png"
-          ? "png"
-          : file.type === "image/webp"
-            ? "webp"
-            : "jpg";
+      const format = proofMedia(file.type,file.size);
+      if (!("extension" in format)) throw new Error(format.error);
+      const extension = format.extension;
 
       const imagePath =
         `${userId}/${missionId}/${crypto.randomUUID()}.${extension}`;
@@ -146,31 +156,23 @@ export default function QuestsPage() {
         });
 
       if (uploadError) {
-        throw new Error(`Foto-Upload: ${uploadError.message}`);
+        throw new Error(`Nachweis-Upload: ${uploadError.message}`);
       }
 
-      const { error: proofError } = await sb.rpc(
-        "submit_mission_proof",
-        {
-          p_mission_id: missionId,
-          p_image_path: imagePath
-        }
-      );
+      const submitted = video
+        ? await sb.rpc("bq_submit_mission_video",{p_mission_id:missionId,p_video_path:imagePath})
+        : await sb.rpc("submit_mission_proof",{p_mission_id:missionId,p_image_path:imagePath});
 
-      if (proofError) {
-        // Hochgeladenes Foto bei fehlgeschlagener
-        // Einreichung möglichst wieder entfernen.
-        await sb.storage
-          .from("mission-proofs")
-          .remove([imagePath]);
-
-        throw new Error(proofError.message);
+      if (submitted.error) {
+        // Do not delete the file if the result may have committed before a network error.
+        if (submitted.status >= 400 && submitted.status < 500) await sb.storage.from("mission-proofs").remove([imagePath]);
+        throw new Error(submitted.error.message);
       }
 
       setSelectedMission(null);
       clearProofImage();
       setSuccess(
-        "Nachweis eingereicht! Dein Foto wartet auf die Adminprüfung."
+        `Nachweis eingereicht! Dein ${video ? "Video" : "Foto"} wartet auf die Adminprüfung.`
       );
 
       await load();
@@ -253,15 +255,14 @@ export default function QuestsPage() {
             </div>
 
             <p className="text-sm text-white/80">
-              Lade ein Foto oder einen Screenshot hoch,
-              der zeigt, dass du die Mission erledigt hast.
+              {videoProofEnabled ? "Wähle ein Foto, einen Screenshot oder ein kurzes Video als Nachweis." : "Lade ein Foto oder einen Screenshot hoch, der zeigt, dass du die Mission erledigt hast."}
               Nach der Prüfung erhältst du deine XP.
             </p>
 
             <input
               ref={inputRef}
               type="file"
-              accept={QUEST_PROOF_IMAGE_TYPES.join(",")}
+              accept={videoProofEnabled ? PROOF_ACCEPT : QUEST_PROOF_IMAGE_TYPES.join(",")}
               className="hidden"
               onChange={(e) => selectProofImage(e.target.files?.[0])}
             />
@@ -275,24 +276,27 @@ export default function QuestsPage() {
               <ImagePlus className="h-9 w-9 text-accent" />
 
               <span className="text-sm font-semibold">
-                {file ? "Anderes Foto auswählen" : "Foto oder Screenshot auswählen"}
+                {file ? (videoProofEnabled ? "Andere Datei auswählen" : "Anderes Foto auswählen") : (videoProofEnabled ? "Foto oder Video auswählen" : "Foto oder Screenshot auswählen")}
               </span>
 
               <span className="text-xs text-muted">
-                JPG, PNG oder WEBP · Maximal 10 MB
+                JPG, PNG oder WEBP · Maximal 10 MB{videoProofEnabled && " · MP4, MOV oder WEBM bis 25 MB"}
               </span>
             </button>
 
             {file && previewUrl && <figure className="space-y-2 rounded-xl border border-accent/20 p-3" data-bodyquest-proof-preview>
-              <figcaption className="text-sm font-semibold">Foto-Vorschau · noch nicht hochgeladen</figcaption>
+              <figcaption className="text-sm font-semibold">{video?"Video":"Foto"}-Vorschau · noch nicht hochgeladen</figcaption>
               {/* The blob URL is local to this tab and must not go through an image proxy. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={previewUrl} alt="Ausgewählter Missionsnachweis" className="max-h-40 w-full rounded-lg bg-black/40 object-contain"
+              {video ? <video key={previewUrl} controls playsInline preload="metadata" src={previewUrl} aria-label="Vorschau des ausgewählten Videos"
+                className="max-h-44 w-full rounded-lg bg-black"
+                onLoadedMetadata={()=>setDecodedImage(file)}
+                onError={()=>{setDecodedImage(null);setMsg("Dieses Video lässt sich hier nicht öffnen. Versuch MP4 oder ein Foto.");}} /> : <img src={previewUrl} alt="Ausgewählter Missionsnachweis" className="max-h-40 w-full rounded-lg bg-black/40 object-contain"
                 onLoad={() => setDecodedImage(file)}
-                onError={() => { setDecodedImage(null); setMsg("Dieses Bild kann nicht geöffnet werden. Bitte wähle ein anderes."); }} />
+                onError={() => { setDecodedImage(null); setMsg("Dieses Bild kann nicht geöffnet werden. Bitte wähle ein anderes."); }} />}
               <p className="break-all text-xs text-muted">{file.name}</p>
               <button type="button" className="btn-ghost min-h-11 px-2.5 text-sm" disabled={Boolean(busy)}
-                onClick={() => { clearProofImage(); setMsg(""); }}>Foto entfernen</button>
+                onClick={() => { clearProofImage(); setMsg(""); }}>{video?"Video entfernen":"Foto entfernen"}</button>
             </figure>}
 
             {msg && (

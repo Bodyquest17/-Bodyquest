@@ -1,0 +1,12 @@
+# Videonachweise – Vorschau, nicht live
+
+Ausschließlich BodyQuest. Der Entwurf ergänzt den vorhandenen Fotoablauf um lokale Videovorschau für MP4, MOV und WebM (25 MB) sowie Abspielen im nur für Admins erreichbaren Prüfbereich über zeitlich begrenzte Links. Hochladen geschieht erst bei ausdrücklichem Einreichen. MOV/HEVC kann je nach Gerät und Browser unterschiedlich abspielbar sein; eine erfolglose Vorschau aktiviert den Upload nicht. Die tatsächlich abgespielten Medien werden nicht außerhalb der App weitergegeben. Der bestehende Foto-RPC und die Adminentscheidung inklusive XP werden nicht ersetzt.
+
+## Vor Freigabe
+
+- In genau dem BodyQuest-Projekt lesend die bestehende Funktion `submit_mission_proof(uuid,text)`, den privaten Bucket, die Besitzer-/Admin-Policies und Basis-Signatur prüfen. Insbesondere verifizieren, dass der vorhandene öffentliche Foto-RPC keine ungeprüften Videopfade akzeptiert oder eine Umgehung der Eigentums-/Dateiregeln erlaubt. Wenn der Vertrag nicht passt: isolierten Videowriter und getrennten Bucket entwerfen, nicht live schalten.
+- Den direkten Upload auf mobilen, langsamen Verbindungen prüfen. Für Dateien über 6 MB empfiehlt [Supabase resumierbare Uploads](https://supabase.com/docs/guides/storage/uploads/standard-uploads); vor Produktionsfreigabe TUS integrieren oder die Grenze verbindlich niedriger setzen.
+- Auf einer isolierten Datenbank und in Vercel Preview testen, ohne echte Mitglieder zu verwenden. Private Storage-Einstellungen über den vorgesehenen Storage-Kanal konfigurieren, keine direkten Updates von Storage-Metadaten. Die Migration prüft vorhandene Bucket-Regeln beim Start; es werden keine Fotos oder alten Nachweise migriert.
+- Über echte Preview-Testkonten: Besitzer lädt ein Video hoch; getrenntes Konto kann weder Objekt abrufen noch Nachweis einreichen; nur Admin kann den befristeten Link erzeugen; Admin prüft annehmen/ablehnen; anderer Missionsstatus und XP bleiben unverändert. Photo-Flow separat testen. Prüfe Offline-Fehler, erneut Einreichen, verweigerte Pfade, Objektgröße und Löschen ohne personenbezogene Testdaten in Produktion.
+- `NEXT_PUBLIC_BODYQUEST_MISSION_VIDEOS=1` erst nach erfolgreicher Prüfung für Preview setzen; Produktion bleibt ohne Flag unverändert, bis Freigabevertrag und Rücknahme geklärt sind. Keine globalen Rechteschalter, keine Kosten.
+- Sofortige Rücknahme: Flag deaktivieren und neu bauen; gespeicherte Dateien/Nachweise nicht löschen. Bereits eingereichte Videos bleiben prüfbar, wenn der Admin-Viewer aktiviert ist.
