@@ -5,6 +5,7 @@ import { BookOpen, ChevronRight, MessageCircle, Search, X } from "lucide-react";
 import { consultHealthLexicon, findHealthEntries, healthCategories, type HealthCategory, type HealthEntry } from "@/lib/healthLexicon.mjs";
 
 import { coachTopics, getCoachQuestions, type CoachTopic } from "@/lib/healthCoachQuestions.mjs";
+import { HealthResearch, healthResearchClientEnabled } from "@/components/HealthResearch";
 
 function EntryBody({ entry }: { entry: HealthEntry }) {
   return (
@@ -20,7 +21,7 @@ function EntryBody({ entry }: { entry: HealthEntry }) {
   );
 }
 
-export function HealthCoach({ compact = false }: { compact?: boolean }) {
+export function HealthCoach({ compact = false, researchVisible = false }: { compact?: boolean; researchVisible?: boolean }) {
   const instance = useId();
   const searchId = `${instance}-search`;
   const inputId = compact ? `${instance}-question` : "health-lex-question";
@@ -123,7 +124,8 @@ export function HealthCoach({ compact = false }: { compact?: boolean }) {
           ))}
         </div>
       )}
-      <p className="text-xs leading-relaxed text-muted">Antworten aus dem Health-Lexikon, keine Live-KI. Deine Frage bleibt in diesem Tab. Keine Diagnosen oder persönliche Behandlungsempfehlungen.</p>
+      {!compact && researchVisible && healthResearchClientEnabled && <HealthResearch />}
+      <p className="text-xs leading-relaxed text-muted">Freitextfragen beantwortet das Health-Lexikon lokal, nicht eine Live-KI. Deine Frage bleibt in diesem Tab. Keine Diagnosen oder persönliche Behandlungsempfehlungen.</p>
     </section>
   );
 }

@@ -1,0 +1,10 @@
+import type { WeekSlot } from "./weeklyQuestPlan.mjs";
+export type SyncedWeekSlot=Pick<WeekSlot,"kind"|"time">;
+export type SyncedQuestWeek=SyncedWeekSlot[];
+export type QuestWeekSyncRow={week:SyncedQuestWeek;revision:string};
+export function questWeekSyncPreviewAllowed(stage:unknown,flag:unknown):boolean;
+export function toQuestWeekSyncPayload(week:unknown):SyncedQuestWeek;
+export function parseSyncedQuestWeek(week:unknown):SyncedQuestWeek|null;
+export function readQuestWeekSyncRow(value:unknown):QuestWeekSyncRow|null;
+export function applySyncedQuestWeek(remote:unknown,local:unknown):WeekSlot[]|null;
+export function equalQuestWeekSyncPayload(left:unknown,right:unknown):boolean;

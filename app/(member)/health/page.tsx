@@ -512,7 +512,7 @@ export default function HealthPage() {
           </a>)}
         </div>
       </section></div>
-      <div hidden={view!=="health-coach"}><HealthCoach /></div>
+      <div hidden={view!=="health-coach"}><HealthCoach researchVisible={view==="health-coach"} /></div>
 
       <div hidden={view!=="health-food"}>
       <section className="card grid gap-4">

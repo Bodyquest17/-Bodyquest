@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { CalendarDays } from "lucide-react";
+import { QuestWeekSyncPreview } from "@/components/QuestWeekSyncPreview";
+import { questWeekSyncPreviewAllowed } from "@/lib/questWeekSync.mjs";
 import { goalLabel } from "@/lib/goals";
 import { questDay, type Readiness } from "@/lib/adaptiveQuests.mjs";
 import { buildWeeklyQuests, plannedActivity, sanitizeQuestWeek, weekActivities, weekDayIndex, weekDays, type WeekActivity, type WeekSlot } from "@/lib/weeklyQuestPlan.mjs";
 
 type Saved = { week: WeekSlot[]; check?: { day: string; value: Readiness } };
+const syncPreviewEnabled = questWeekSyncPreviewAllowed(process.env.NEXT_PUBLIC_VERCEL_ENV,process.env.NEXT_PUBLIC_BODYQUEST_QUEST_SYNC_PREVIEW);
 const readinessChoices = { ready: "Fit", easy: "Wenig Energie", rest: "Pause" } as const;
 
 export function PersonalQuestWeek({ profile }: { profile: { id: string; goal_primary: string | null; limitations: string | null } }) {
@@ -132,7 +135,13 @@ export function PersonalQuestWeek({ profile }: { profile: { id: string; goal_pri
           </ul>
         </details>
       </>}
-      <p className="text-xs text-muted">Persönliche Vorschläge ohne XP. Dein Wochenplan bleibt in diesem Browser; die offiziellen Quests und Nachweise bleiben unverändert.</p>
+      {loaded&&syncPreviewEnabled&&<QuestWeekSyncPreview key={key} ownerId={profile.id} week={saved?.week} stopAdopt={editing}
+        onAdopt={week=>{
+          setDraft(week);
+          persist({week,check:saved?.check},"Online-Plan auf diesem Gerät gespeichert.");
+        }}
+      />}
+      <p className="text-xs text-muted">Persönliche Vorschläge ohne XP. {syncPreviewEnabled?"Der Wochenplan bleibt standardmäßig in diesem Browser.":"Dein Wochenplan bleibt in diesem Browser."} Die offiziellen Quests und Nachweise bleiben unverändert.</p>
     </section>
   );
 }
