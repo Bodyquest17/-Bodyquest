@@ -133,12 +133,12 @@ export default function ProfilePage() {
       <section className="card grid gap-2">
         <div className="flex items-center justify-between gap-3">
           <div><h2 className="font-display text-xl font-bold">BodyQuest Premium</h2><p className="text-sm text-muted">Level 1–5 kostenlos · ab Level 6 Premium</p></div>
-          <button type="button" className="btn-primary" onClick={() => setPremiumOpen(true)}>{profile.level >= 5 ? "Level 6 freischalten" : "Premium ansehen"}</button>
+          <button type="button" className="btn-primary" onClick={() => setPremiumOpen(true)}>{profile.level >= 5 ? "Premium öffnen" : "Premium ansehen"}</button>
         </div>
-        {profile.level >= 5 && <p className="text-sm text-amber-300">Du hast Level 5 erreicht. Für weitere Level benötigst du eine aktive Premium-Mitgliedschaft.</p>}
+        {profile.level >= 5 && <p className="text-sm text-amber-300">Hier kannst du deinen Premium-Status prüfen oder einen vorhandenen Code einlösen.</p>}
       </section>
-      {premiumOpen && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Premium freischalten" onClick={() => setPremiumOpen(false)}>
-        <div className="w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
+      {premiumOpen && <div className="fixed inset-0 z-[70] grid justify-items-center overflow-y-auto bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Premium freischalten" onClick={() => setPremiumOpen(false)}>
+        <div className="my-auto w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
           <div className="mb-2 flex justify-end"><button type="button" className="btn-ghost" onClick={() => { setPremiumOpen(false); void reload(); }}>Schließen ×</button></div>
           <PremiumUnlock />
         </div>
