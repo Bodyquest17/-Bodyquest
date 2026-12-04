@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { ArenaTechniqueClip } from "@/components/ArenaTechniqueClip";
+import { getTechniqueClip } from "@/lib/arenaTechniqueClips.mjs";
 import { getArenaMuscles, muscleLabels, type ArenaMuscles, type MuscleZone } from "@/lib/arenaMuscles.mjs";
 
 type Region = [MuscleZone,string,boolean?];
@@ -67,10 +69,11 @@ function MuscleAnatomy({targets}: {targets:ArenaMuscles}) {
 export function ArenaExerciseDetails({slug,label,children,className,summaryClassName}: {slug:string; label:string; children:ReactNode;className:string;summaryClassName:string}) {
   const [open,setOpen]=useState(false);
   const target=getArenaMuscles(slug);
+  const clip=getTechniqueClip(slug);
   return <details className={className} onToggle={event=>setOpen(event.currentTarget.open)}>
-    <summary className={summaryClassName}>{label}</summary>
+    <summary className={summaryClassName}>{label}{clip&&<span className="ml-1.5 inline-block rounded border border-accent/30 px-1.5 text-[0.65rem] font-medium text-accent">Mini-Clip</span>}</summary>
     <div className="mt-2 flex flex-wrap items-start gap-2">
-      <div className="min-w-0 flex-[1_1_10rem]">{children}</div>
+      <div className="min-w-0 flex-[1_1_10rem]">{children}{open&&clip&&<ArenaTechniqueClip key={slug} clip={clip}/>}</div>
       {open&&target&&<MuscleAnatomy targets={target}/>}
     </div>
   </details>;

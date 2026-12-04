@@ -1,0 +1,9 @@
+# BodyQuest: Arena-Mini-Clips
+
+Zwölf Einträge in der Trainings-Arena haben einen markierten Mini-Clip direkt bei Techniktext und Muskelkarten: Wandliegestütz, Kniebeugen, Glute Bridge, Kurzhantelcurls, Aufstehen vom Stuhl, Wadenheben mit Stütze, Wasserflaschencurls, Hüftknick an der Wand, Kniestrecken im Sitzen, lockeres Gehen auf der Stelle, Schulterblattheben an der Wand und Sprunggelenke im Sitzen bewegen. Die zwei Curl-Varianten teilen sich eine Bewegungsfolge mit passenden Requisiten. Andere Einträge behalten ihre Anleitungen; dort erscheint kein leerer Clip.
+
+Die eigenen schematischen Vektorfiguren zeigen eine vereinfachte Seitenansicht. Sie sind keine gefilmten Personen oder individuellen Empfehlungen; die Abspielzeit ist kein vorgeschriebenes Wiederholungstempo. Abspielen geschieht nur auf Wunsch, stoppt nach ungefähr fünf Sekunden und funktioniert ohne Ton. Alle drei Phasen sind auch ohne Animation bedienbar. Die Systemeinstellung für reduzierte Bewegung lässt die Auswahl von Einzelbildern zu, schaltet aber die Animation ab.
+
+Orientierung für die Bewegungen: [NHS – einfache Kraftübungen](https://www.nhs.uk/live-well/exercise/strength-exercises/) und [Mayo Clinic – Brücke](https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/core-strength/art-20546851?s=8). [NHS – Aufwärmen](https://www.nhs.uk/live-well/exercise/how-to-warm-up-before-exercising/), [MVM College of Physiotherapy – Wall Slide](https://mvm-casm.edu.in/explore/exercises/) und [Frimley Health NHS Foundation Trust – Sprunggelenkbewegungen](https://www.fhft.nhs.uk/patients-and-visitors/patient-information-library/ankle-exercises) dienen als Orientierung für die drei weiteren Beispiele. Ausführungsvarianten bleiben schematisch und beziehen sich auf die bestehenden Arena-Erklärungen.
+
+Keine Änderungen an Datenbank, Trainingseinträgen, XP, Benutzerrechten oder Freischaltung.

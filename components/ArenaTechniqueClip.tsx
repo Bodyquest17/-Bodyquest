@@ -1,0 +1,134 @@
+"use client";
+
+import { Pause, Play, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  sampleTechniquePose, TECHNIQUE_CLIP_MS, type ClipPoint, type ClipPose, type TechniqueClipData,
+} from "@/lib/arenaTechniqueClips.mjs";
+
+function Scene({scene}: {scene: TechniqueClipData["scene"]}) {
+  const seat = scene === "seatStand" || scene === "seatKnee";
+  return <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M24 199H236" stroke="#6b5b3e" strokeWidth="1.25" />
+    {seat && <path d="M72 196v-58h61v58M73 135v-42m-2 51h63" stroke="#857862" strokeWidth="5" />}
+    {scene==="frontWall" && <path d="M188 29v168m3-155 11-8m-11 34 11-8m-11 34 11-8m-11 34 11-8m-11 34 11-8m-11 34 11-8" stroke="#77634a" strokeWidth="3" />}
+    {scene==="rearWall" && <path d="M83 29v168M69 42l10-8M69 68l10-8M69 94l10-8m-10 34 10-8m-10 34 10-8m-10 34 10-8" stroke="#77634a" strokeWidth="3" />}
+    {scene==="rail" && <path d="M168 104h33m-6 2v88" stroke="#857862" strokeWidth="5" />}
+    {scene==="mat" && <path d="M40 195h190" stroke="#a68b57" strokeWidth="4" />}
+  </g>;
+}
+
+const pts = (...points: ClipPoint[]) => points.map(([x,y])=>`${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
+const shift = ([x,y]:ClipPoint, dx:number, dy:number):ClipPoint => [x+dx,y+dy];
+function Figure({clip,pose}: {clip:TechniqueClipData;pose:ClipPose}) {
+  const [head,shoulder,hip,elbow,hand,knee,heel,toe]=pose;
+  const rear = (p:ClipPoint) => shift(p,-6,2);
+  const fixedRear = clip.supportPose ?? pose;
+  const neck:ClipPoint = [head[0]*.36+shoulder[0]*.64,head[1]*.36+shoulder[1]*.64];
+  const gripAngle = Math.atan2(hand[1]-elbow[1],hand[0]-elbow[0])*180/Math.PI;
+  const face = clip.facing==="up" ? [head[0]-2,head[1]-6] : [head[0]+5,head[1]-2];
+  return <svg viewBox="0 0 260 219" role="img" aria-label={`Schematische Figur: ${clip.title}`} className="mx-auto block h-[8.75rem] w-full max-w-[16rem] sm:h-[10.25rem]">
+    <path d="M25 168H235M25 133H235M25 98H235M25 63H235" stroke="#d7bb78" strokeOpacity=".09" strokeDasharray="3 5"/>
+    <Scene scene={clip.scene}/>
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <g stroke="#685340" strokeWidth="8">
+        <polyline points={pts(rear(hip),rear(fixedRear[5]),rear(fixedRear[6]),rear(fixedRear[7]))} />
+        <polyline points={pts(rear(shoulder),rear(elbow),rear(hand))} />
+      </g>
+      <polyline points={pts(hip,knee,heel)} stroke="#1b1213" strokeWidth="17"/>
+      <polyline points={pts(hip,knee,heel)} stroke="#dcaa79" strokeWidth="11"/>
+      <polyline points={pts(heel,toe)} stroke="#f1d488" strokeWidth="7"/>
+      <polyline points={pts(hip,shoulder)} stroke="#1b1213" strokeWidth="26"/>
+      <polyline points={pts(hip,shoulder)} stroke="#c99f48" strokeWidth="20"/>
+      <polyline points={pts(hip,shoulder)} stroke="#f7d888" strokeWidth="3" opacity=".8"/>
+      <polyline points={pts(shoulder,neck,head)} stroke="#b28562" strokeWidth="8"/>
+      <polyline points={pts(shoulder,elbow,hand)} stroke="#1b1213" strokeWidth="13"/>
+      <polyline points={pts(shoulder,elbow,hand)} stroke="#e1ae81" strokeWidth="7.5"/>
+      <circle cx={knee[0]} cy={knee[1]} r="2.35" fill="#ffe1a3"/>
+      <circle cx={elbow[0]} cy={elbow[1]} r="2.15" fill="#ffe1a3"/>
+    </g>
+    <circle cx={head[0]} cy={head[1]} r="11.5" fill="#e1ae81" stroke="#1b1213" strokeWidth="2"/>
+    <path d={`M${head[0]-8} ${head[1]-5}q2 -8 12 -5`} fill="none" stroke="#604131" strokeWidth="3" strokeLinecap="round"/>
+    <circle cx={face[0]} cy={face[1]} r="1.6" fill="#462c25"/>
+    {clip.prop&&<g transform={`translate(${hand[0]} ${hand[1]}) rotate(${gripAngle})`} stroke="#fff0bc" strokeWidth="1.1">
+      {clip.prop==="dumbbell" ? <>
+        <path d="M0-10v20" stroke="#fff0bc" strokeWidth="3"/>
+        <rect x="-4" y="-13" width="8" height="5" rx="1" fill="#66563c"/>
+        <rect x="-4" y="8" width="8" height="5" rx="1" fill="#66563c"/>
+      </> : <>
+        <rect x="-4" y="-10" width="8" height="18" rx="2.6" fill="#476b65"/>
+        <path d="M-2-10v-3h4v3" fill="#476b65"/>
+      </>}
+    </g>}
+  </svg>;
+}
+
+const stageMoments = [0,.5,1];
+
+export function ArenaTechniqueClip({ clip }: { clip:TechniqueClipData }) {
+  const [open,setOpen]=useState(false);
+  const [playing,setPlaying]=useState(false);
+  const [reduce,setReduce]=useState(true);
+  const [position,setPosition]=useState(0);
+  const positionRef=useRef(0);
+
+  const updatePosition=(value:number)=>{
+    positionRef.current=value;
+    setPosition(value);
+  };
+
+  useEffect(()=>{
+    const preference=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync=()=>{
+      setReduce(preference.matches);
+      if (preference.matches) setPlaying(false);
+    };
+    sync();
+    preference.addEventListener("change",sync);
+    return ()=>preference.removeEventListener("change",sync);
+  },[]);
+
+  useEffect(()=>{
+    if (!(open&&playing&&!reduce)) return;
+    let id:number;
+    const start=performance.now()-positionRef.current*TECHNIQUE_CLIP_MS;
+    function frame(now:number) {
+      const current=Math.min(1,Math.max(0,(now-start)/TECHNIQUE_CLIP_MS));
+      updatePosition(current);
+      if(current<1) id=requestAnimationFrame(frame);
+      else setPlaying(false);
+    }
+    id=requestAnimationFrame(frame);
+    return ()=>cancelAnimationFrame(id);
+  },[open,playing,reduce]);
+
+  const {pose,phase}=sampleTechniquePose(clip.poses,position);
+  return <details className="mt-3 rounded-xl border border-accent/25 bg-black/20" data-bodyquest-technique-clip
+    onToggle={event=>{
+      const expanded=event.currentTarget.open;
+      setOpen(expanded);
+      if(!expanded) {
+        setPlaying(false);
+        updatePosition(0);
+      }
+    }}>
+    <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-1 px-2.5 py-2 font-semibold text-accent focus-visible:outline focus-visible:outline-accent">
+      <span className="inline-flex items-center gap-1.5"><Play size={14} aria-hidden="true" /> Mini-Clip</span>
+      <span className="text-[0.7rem] font-normal text-muted">5 Sek. · ohne Ton</span>
+    </summary>
+    {open&&<div className="space-y-2 border-t border-accent/15 px-2.5 pb-2.5" data-technique-playing={playing} data-technique-phase={phase}>
+      <Figure clip={clip} pose={pose} />
+      <div role="group" aria-label="Phasen des Mini-Clips" className="grid grid-cols-3 gap-1">
+        {clip.labels.map((label,index)=><button type="button" key={label} aria-label={`Phase ${index+1}: ${label}`} aria-pressed={phase===index}
+          className={`min-h-11 rounded-md border text-xs font-semibold focus-visible:outline focus-visible:outline-accent ${phase===index?"border-accent/70 bg-accent/15 text-accent":"border-white/15 text-muted hover:text-paper"}`}
+          onClick={()=>{setPlaying(false);updatePosition(stageMoments[index]);}}>{index+1}</button>)}
+      </div>
+      <p className="min-h-[3.4rem] text-xs leading-relaxed text-muted"><strong className="text-paper">{clip.labels[phase]}:</strong> {clip.cues[phase]}</p>
+      {!reduce&&<button type="button" className="btn-ghost min-h-11 w-full gap-1.5 text-xs" onClick={()=>{
+        if(playing) setPlaying(false);
+        else { if(position>=1) updatePosition(0);setPlaying(true); }
+      }}>{playing?<><Pause size={14} aria-hidden="true" /> Pause</>:position>=1?<><RotateCcw size={14} aria-hidden="true" /> Noch einmal ansehen</>:<><Play size={14} aria-hidden="true" /> {position>0?"Fortsetzen":"Abspielen"}</>}</button>}
+      {reduce&&<p className="text-[0.7rem] text-muted">Einzelbilder: Wähle eine Phase.</p>}
+    </div>}
+  </details>;
+}

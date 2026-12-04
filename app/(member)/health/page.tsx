@@ -10,6 +10,7 @@ import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import { HydrationReminder } from "@/components/HydrationReminder";
 import { HealthCoach, HealthLexicon } from "@/components/HealthLexicon";
+import { HealthMealIdeas } from "@/components/HealthMealIdeas";
 import { foodCategories, findBasicFoods, parseFoodProducts, readFoodFavorites, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
 import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
@@ -655,6 +656,8 @@ export default function HealthPage() {
         </details>
       </section>
       </div>
+
+      <div hidden={view!=="health-meals"}><HealthMealIdeas /></div>
 
       <div hidden={view!=="health-calories"}>
       <section className="card grid gap-3">
