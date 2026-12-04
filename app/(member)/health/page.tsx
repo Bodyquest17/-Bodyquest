@@ -10,6 +10,7 @@ import { useProfile } from "@/lib/useProfile";
 import { HydrationReminder } from "@/components/HydrationReminder";
 import { HealthLexicon } from "@/components/HealthLexicon";
 import { foodCategories, findBasicFoods, parseFoodProducts, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
+import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
 
 type MealType = "Frühstück" | "Mittagessen" | "Abendessen" | "Snacks";
@@ -77,7 +78,6 @@ const EMPTY = (): DayData => ({
   meals: [], supplements: [],
 });
 const MEAL_TYPES: MealType[] = ["Frühstück", "Mittagessen", "Abendessen", "Snacks"];
-const STEPS_GOAL = 10000;
 const WATER_GOAL = 2500;
 const SLEEP_GOAL = 480;
 const fieldClass = "min-w-0 w-full rounded-xl border border-white/20 bg-transparent p-3";
@@ -137,6 +137,37 @@ function format(n: number) {
 // Funktioniert auch, wenn der externe Produktdienst nicht erreichbar ist.
 export default function HealthPage() {
   const { loading, error, user, profile } = useProfile({ requireOnboarding: true });
+  const stepGoalKey = user ? `bodyquest-step-goal:${user.id}` : "";
+  const [storedGoal,setStoredGoal] = useState<{key:string; value:number}|null>(null);
+  const [goalInput,setGoalInput] = useState("");
+  const [stepGoalStatus,setStepGoalStatus] = useState("");
+  const stepGoal = storedGoal?.key===stepGoalKey ? storedGoal.value : DEFAULT_STEP_GOAL;
+
+  useEffect(() => {
+    if (!stepGoalKey) return;
+    let value=DEFAULT_STEP_GOAL;
+    try {
+      value = parseStepCount(localStorage.getItem(stepGoalKey) ?? "") || DEFAULT_STEP_GOAL;
+    } catch { /* use the existing default if browser storage is blocked */ }
+    setStoredGoal({key:stepGoalKey,value});
+    setGoalInput(String(value));
+    setStepGoalStatus("");
+  },[stepGoalKey]);
+
+  function saveStepGoal() {
+    if (!stepGoalKey) return;
+    const value = parseStepCount(goalInput);
+    if (!value) {
+      setStepGoalStatus("Gib ein Schrittziel von 1 bis 200.000 ein.");
+      return;
+    }
+    try {
+      localStorage.setItem(stepGoalKey,String(value));
+      setStoredGoal({key:stepGoalKey,value});
+      setGoalInput(String(value));
+      setStepGoalStatus("Schrittziel auf diesem Gerät gespeichert.");
+    } catch { setStepGoalStatus("Das Schrittziel konnte auf diesem Gerät nicht gespeichert werden."); }
+  }
   const [sex, setSex] = useState<"male" | "female">("male");
   const [activity, setActivity] = useState("1.375");
   const [goalMode, setGoalMode] = useState<"lose" | "maintain" | "gain">("maintain");
@@ -301,8 +332,8 @@ export default function HealthPage() {
     }
   }
   function saveSteps() {
-    const n = Number(stepsInput);
-    if (!Number.isInteger(n) || n < 0 || n > 200000 || stepsInput.trim() === "") {
+    const n = parseStepCount(stepsInput);
+    if (n === null) {
       setMessage("Bitte eine gültige Schrittzahl von 0 bis 200.000 eingeben.");
       return;
     }
@@ -569,13 +600,25 @@ export default function HealthPage() {
 
       <section className="card grid gap-3">
         <h2 id="health-steps" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Footprints className="text-accent" /> Schritte</h2>
-        <p className="text-2xl font-bold">{data.steps.toLocaleString("de-DE")} <span className="text-sm font-normal text-muted">/ {STEPS_GOAL.toLocaleString("de-DE")}</span></p>
-        <ProgressBar value={data.steps} goal={STEPS_GOAL} label="Schrittziel" />
-        <div className="flex gap-2">
-          <input className={fieldClass} aria-label="Schritte" type="number" min={0} max={200000}
-            inputMode="numeric" placeholder="Schritte" value={stepsInput} onChange={e => setStepsInput(e.target.value)} />
-          <button className="btn-primary" type="button" onClick={saveSteps}>Speichern</button>
-        </div>
+        <p className="text-2xl font-bold">{data.steps.toLocaleString("de-DE")} <span className="text-sm font-normal text-muted">/ {stepGoal.toLocaleString("de-DE")}</span></p>
+        <ProgressBar value={data.steps} goal={stepGoal} label="Schrittziel" />
+        <p className="text-sm text-muted">Trage den Tageswert ein, zum Beispiel aus Apple Health. Der neue Wert ersetzt den alten; er wird nicht addiert.</p>
+        <form className="flex gap-2" onSubmit={event => {event.preventDefault();saveSteps();}}>
+          <input className={fieldClass} aria-label="Schrittzahl des Tages" type="text" maxLength={14}
+            inputMode="numeric" placeholder="z. B. 8.452" value={stepsInput} onChange={e => setStepsInput(e.target.value)} />
+          <button className="btn-primary px-2.5 text-sm" type="submit">Speichern</button>
+        </form>
+        <details className="rounded-xl border border-accent/20 p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-accent">Schrittziel ändern</summary>
+          <form className="mt-3 grid gap-2" onSubmit={event => {event.preventDefault();saveStepGoal();}}>
+            <label className="grid gap-1 text-sm">Mein Schrittziel pro Tag
+              <input className={fieldClass} inputMode="numeric" maxLength={14} value={goalInput} onChange={e=>{setGoalInput(e.target.value);setStepGoalStatus("");}} />
+            </label>
+            <button type="submit" className="btn-ghost">Schrittziel speichern</button>
+            <p className="text-xs text-muted">Nur für die Anzeige auf diesem Gerät. Dein Kalorienziel bleibt unverändert.</p>
+            {stepGoalStatus&&<p role="status" className="text-sm text-muted">{stepGoalStatus}</p>}
+          </form>
+        </details>
       </section>
 
       <section className="card grid gap-3">
