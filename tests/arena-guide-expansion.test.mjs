@@ -5,9 +5,9 @@ import {arenaGuide,findArenaGuide} from "../lib/arenaGuide.mjs";
 import {getArenaMuscles} from "../lib/arenaMuscles.mjs";
 import {getTechniqueClip,sampleTechniquePose} from "../lib/arenaTechniqueClips.mjs";
 
-test("19 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
-  assert.equal(arenaGuideExpansion.length,19);
-  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,19);
+test("24 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
+  assert.equal(arenaGuideExpansion.length,24);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,24);
   assert.equal(new Set(arenaGuide.map(e=>e.name)).size,arenaGuide.length);
   for(const entry of arenaGuideExpansion){
     const clip=getTechniqueClip(entry.slug);
@@ -20,5 +20,5 @@ test("19 new library entries have their own distinct movement, instructions and 
     assert.ok(findArenaGuide("all",entry.slug).some(e=>e.slug===entry.slug));
     if(entry.source) assert.equal(new URL(entry.source).protocol,"https:");
   }
-  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,19);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,24);
 });
