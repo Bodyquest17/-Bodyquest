@@ -2,7 +2,7 @@ export const DASHBOARD_INTRO_LIMIT_MS = 4_000;
 export const DASHBOARD_INTRO_FINISH_MS = 220;
 export const DASHBOARD_INTRO_READY_MS = 220;
 
-export const DASHBOARD_INTRO_TARGET_MS = 1_900;
+export const DASHBOARD_INTRO_TARGET_MS = 2_150;
 
 export function dashboardWaitingProgress(elapsed: number) {
   return Math.min(92, Math.floor(Math.max(0, elapsed) * 100 / DASHBOARD_INTRO_TARGET_MS));

@@ -17,7 +17,7 @@ const {
   HOME_COUNT_STEP_MS, HOME_READY_HOLD_MS, HOME_NAV_TIMEOUT_MS,
 } = await importHelper("../lib/home-boot.ts");
 const {
-  HOME_COPY, HOME_LANGUAGE_OPTIONS, selectHomeLanguage, homeDirection, formatHomeProgress,
+  HOME_COPY, HOME_LANGUAGE_OPTIONS, introGreetingLanguage, selectHomeLanguage, homeDirection, formatHomeProgress,
 } = await importHelper("../lib/home-locale.ts");
 
 const flush = async () => {
@@ -45,6 +45,14 @@ test("all ten home/intro translations have the same complete keys", () => {
   }
   assert.equal(new Set(Object.values(HOME_COPY).map((copy) => copy.progress)).size, 10);
   assert.deepEqual(Object.values(HOME_COPY).map(copy=>copy.welcome), ["Hallo","Hello","Merhaba","مرحبًا","Bonjour","Hola","Ciao","Cześć","Привіт","Привет"]);
+});
+
+test("the visible greeting cycles through ten languages starting with the selected one", () => {
+  const visited = Array.from({length:10},(_,step)=>introGreetingLanguage("fr",step*10));
+  assert.equal(visited[0],"fr");
+  assert.equal(new Set(visited).size,10);
+  assert.equal(introGreetingLanguage("fr",100),visited.at(-1));
+  assert.equal(introGreetingLanguage("ar",NaN),"ar");
 });
 
 test("saved locale takes precedence; browser order, regions and fallback work", () => {
@@ -75,7 +83,7 @@ test("fast guest boot renders intermediate percentages in strictly increasing or
   assert.deepEqual(events, []);
   for (let elapsed = HOME_COUNT_STEP_MS; elapsed < HOME_FINISH_TARGET_MS; elapsed += HOME_COUNT_STEP_MS) {
     tick(HOME_COUNT_STEP_MS);
-    assert.ok(events.at(-1) < 100);
+    assert.ok((events.at(-1) ?? 0) < 100);
   }
   assert.ok(events.length >= 5);
   tick(HOME_FINISH_TARGET_MS % HOME_COUNT_STEP_MS || HOME_COUNT_STEP_MS);
@@ -123,9 +131,9 @@ test("slow auth resumes at the previously displayed progress, then finishes quic
   assert.ok(lastPending > 0 && lastPending <= 90);
   finish(false);
   await flush();
-  tick(HOME_COUNT_STEP_MS);
+  tick(2 * HOME_COUNT_STEP_MS);
   assert.ok(events.at(-1) > lastPending && events.at(-1) < 100);
-  tick(Math.max(HOME_FINISH_MIN_MS, HOME_FINISH_TARGET_MS - 1200) - HOME_COUNT_STEP_MS);
+  tick(Math.max(HOME_FINISH_MIN_MS, HOME_FINISH_TARGET_MS - 1200) - 2 * HOME_COUNT_STEP_MS);
   assert.equal(events.at(-1), 100);
   stop();
 });
@@ -153,7 +161,7 @@ test("cleanup cancels timers and ignores an auth result after unmount", async (c
 test("cleanup stops the in-progress finish animation", async (context) => {
   const { events, stop, tick } = setup(context, async () => true);
   await flush();
-  tick(HOME_COUNT_STEP_MS);
+  tick(2 * HOME_COUNT_STEP_MS);
   const last = events.at(-1);
   assert.ok(last > 0 && last < 100);
   stop();

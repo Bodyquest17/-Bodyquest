@@ -149,3 +149,13 @@ export function homeDirection(language: HomeLanguage): "rtl" | "ltr" {
 export function formatHomeProgress(language: HomeLanguage, progress: number): string {
   return new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 }).format(progress / 100);
 }
+
+
+/** Rotate the decorative greeting, beginning with the selected language. */
+export function introGreetingLanguage(preferred: HomeLanguage, progress: number): HomeLanguage {
+  const count = HOME_LANGUAGE_OPTIONS.length;
+  const beginning = Math.max(0, HOME_LANGUAGE_OPTIONS.findIndex(([locale]) => locale === preferred));
+  const safeProgress = Number.isFinite(progress) ? Math.min(100, Math.max(0, progress)) : 0;
+  const step = Math.min(count - 1, Math.floor(safeProgress * count / 100));
+  return HOME_LANGUAGE_OPTIONS[(beginning + step) % count][0];
+}

@@ -15,7 +15,7 @@ test("finishes quickly only when ready",()=>{
   assert.equal(intro.dashboardFinishingProgress(75,0),75);
   assert.ok(intro.dashboardFinishingProgress(75,80)<100);
   assert.equal(intro.dashboardFinishingProgress(75,intro.DASHBOARD_INTRO_FINISH_MS),100);
-  assert.equal(intro.DASHBOARD_INTRO_TARGET_MS+intro.DASHBOARD_INTRO_READY_MS,2120);
+  assert.equal(intro.DASHBOARD_INTRO_TARGET_MS+intro.DASHBOARD_INTRO_READY_MS,2370);
   assert.ok(intro.dashboardFinishingProgress(0,1000,1900)<100);
 });
 test("a recent landing-page handoff is one-shot and short-lived",()=>{

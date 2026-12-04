@@ -145,3 +145,29 @@
   .frame { padding-block-start: max(.65rem, env(safe-area-inset-top)); }
   .hero { margin-block: .7rem; }
 }
+
+
+.greetingAnimated {
+  display: inline-block;
+  transform-origin: center;
+}
+
+.greetingStatic {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .greetingAnimated {
+    animation: greeting-pop 145ms cubic-bezier(.14,.74,.34,1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .greetingAnimated { display: none; }
+  .greetingStatic { display: inline; }
+}
+
+@keyframes greeting-pop {
+  from { opacity: .35; transform: translateY(3px) scale(.94); }
+  to { opacity: 1; transform: none; }
+}

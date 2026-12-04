@@ -18,6 +18,7 @@ import {
   Trophy,
 } from "lucide-react";
 
+import { MeasurementTimeline } from "@/components/MeasurementTimeline";
 import { PageHeader } from "@/components/PageHeader";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
@@ -111,106 +112,6 @@ function latestValues(rows: Row[]): MeasurementForm {
   return result;
 }
 
-function Chart({
-  rows,
-  metric,
-  unit,
-}: {
-  rows: Row[];
-  metric: MetricKey;
-  unit: string;
-}) {
-  const points = rows
-    .filter(
-      (row) =>
-        row[metric] !== null &&
-        row[metric] !== undefined
-    )
-    .map((row) => ({
-      date: row.log_date,
-      value: Number(row[metric]),
-    }))
-    .filter((point) => Number.isFinite(point.value));
-
-  if (points.length < 2) {
-    return (
-      <p className="text-sm text-muted">
-        Trage mindestens zwei Messungen an
-        unterschiedlichen Tagen ein, um deinen
-        Verlauf zu sehen.
-      </p>
-    );
-  }
-
-  const min = Math.min(...points.map((p) => p.value));
-  const max = Math.max(...points.map((p) => p.value));
-  const span = max - min || 1;
-
-  const x = (index: number) =>
-    10 + (index / (points.length - 1)) * 280;
-
-  const y = (value: number) =>
-    120 - ((value - min) / span) * 100;
-
-  const path = points
-    .map(
-      (point, index) =>
-        `${index === 0 ? "M" : "L"}${x(index).toFixed(1)},${y(
-          point.value
-        ).toFixed(1)}`
-    )
-    .join(" ");
-
-  const first = points[0].value;
-  const last = points[points.length - 1].value;
-  const difference = last - first;
-
-  return (
-    <div className="grid gap-2">
-      <svg
-        viewBox="0 0 300 140"
-        className="w-full text-accent"
-        role="img"
-        aria-label={`Verlauf ${metric}`}
-      >
-        <path
-          d={path}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-
-        {points.map((point, index) => (
-          <circle
-            key={`${point.date}-${index}`}
-            cx={x(index)}
-            cy={y(point.value)}
-            r="4"
-            fill="currentColor"
-          />
-        ))}
-      </svg>
-
-      <div className="flex justify-between gap-2 text-xs text-muted">
-        <span>
-          Start: {first} {unit}
-        </span>
-
-        <span>
-          Jetzt: {last} {unit}
-        </span>
-
-        <span className="font-semibold text-white">
-          {difference > 0 ? "+" : ""}
-          {difference.toFixed(1)} {unit}
-        </span>
-      </div>
-    </div>
-  );
-}
-
 export default function FortschrittPage() {
   const { loading, profile, error } = useProfile({
     requireOnboarding: true,
@@ -226,9 +127,6 @@ export default function FortschrittPage() {
   const [rows, setRows] = useState<Row[]>([]);
   const [fresh, setFresh] = useState<string[]>([]);
   const [badgeFilter, setBadgeFilter] = useState<"all" | "earned" | "open">("all");
-
-  const [metric, setMetric] =
-    useState<MetricKey>("weight_kg");
 
   const [form, setForm] =
     useState<MeasurementForm>({ ...EMPTY_FORM });
@@ -434,12 +332,6 @@ export default function FortschrittPage() {
     }
   }
 
-  const unit = useMemo(
-    () =>
-      METRICS.find((item) => item.key === metric)
-        ?.unit ?? "",
-    [metric]
-  );
 
   if (loading) {
     return (
@@ -494,6 +386,9 @@ export default function FortschrittPage() {
           </button>
         </section>
       )}
+
+      <MeasurementTimeline rows={rows} metrics={METRICS}
+        state={loadingData ? "loading" : loadProblems.includes("measurements") ? "failed" : "ready"} />
 
       {fresh.length > 0 && (
         <p
@@ -583,6 +478,7 @@ export default function FortschrittPage() {
 
       <section
         className="card grid gap-3"
+        id="measurements-entry"
         aria-label="Körperdaten eintragen"
       >
         <h2 className="font-display text-2xl font-semibold">
@@ -644,41 +540,6 @@ export default function FortschrittPage() {
             {msg}
           </p>
         )}
-      </section>
-
-      <section
-        className="card grid gap-3"
-        aria-label="Verlauf"
-      >
-        <h2 className="font-display text-2xl font-semibold">
-          Verlauf
-        </h2>
-
-        <div className="flex flex-wrap gap-2">
-          {METRICS.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              aria-pressed={
-                metric === item.key
-              }
-              onClick={() =>
-                setMetric(item.key)
-              }
-              className={`rounded-full border px-3 py-2 text-sm ${
-                metric === item.key
-                  ? "border-accent bg-accent/10"
-                  : "border-white/10"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-
-        {loadProblems.includes("measurements") ? (
-          <p className="text-sm text-muted">Körperdaten konnten nicht geladen werden.</p>
-        ) : <Chart rows={rows} metric={metric} unit={unit} />}
       </section>
 
       <section aria-label="Halle der Erfolge">

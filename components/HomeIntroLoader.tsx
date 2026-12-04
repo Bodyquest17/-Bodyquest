@@ -1,11 +1,12 @@
 import { Logo } from "@/components/Logo";
 import { BODYQUEST_MOTTO } from "@/lib/bodyquest-brand";
-import { formatHomeProgress, HOME_COPY, homeDirection, type HomeLanguage } from "@/lib/home-locale";
+import { formatHomeProgress, HOME_COPY, homeDirection, introGreetingLanguage, type HomeLanguage } from "@/lib/home-locale";
 import styles from "./home-intro.module.css";
 
 export function HomeIntroLoader({ language, progress, fixed = false }: { language: HomeLanguage; progress: number; fixed?: boolean }) {
   const copy = HOME_COPY[language];
   const formattedProgress = formatHomeProgress(language, progress);
+  const greetingLanguage = introGreetingLanguage(language, progress);
   const Title = fixed ? "h2" : "h1";
 
   return (
@@ -21,7 +22,12 @@ export function HomeIntroLoader({ language, progress, fixed = false }: { languag
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/icons/icon.svg" width="192" height="192" alt="" />
           </div>
-          <Title className={styles.title}>{copy.welcome}</Title>
+          <Title className={styles.title}>
+            <span className="sr-only">{copy.welcome}</span>
+            <span aria-hidden="true" className={styles.greetingAnimated} key={greetingLanguage}
+              lang={greetingLanguage} dir={homeDirection(greetingLanguage)}>{HOME_COPY[greetingLanguage].welcome}</span>
+            <span aria-hidden="true" className={styles.greetingStatic}>{copy.welcome}</span>
+          </Title>
           <p className={styles.motto} lang="en" dir="ltr">{BODYQUEST_MOTTO}</p>
         </div>
         <footer className={styles.footer}

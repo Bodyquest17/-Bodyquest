@@ -1,5 +1,5 @@
 export const HOME_AUTH_TIMEOUT_MS = 4_000;
-export const HOME_FINISH_TARGET_MS = 1_900;
+export const HOME_FINISH_TARGET_MS = 2_150;
 export const HOME_FINISH_MIN_MS = 220;
 export const HOME_COUNT_STEP_MS = 20;
 export const HOME_READY_HOLD_MS = 220;
