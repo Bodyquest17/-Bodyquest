@@ -9,8 +9,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Anfänger",
     "sets": 2,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Wandliegestütze langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Stell dich vor eine feste Wand und setz die Hände etwa schulterbreit auf Brusthöhe an. Beuge die Ellenbogen, bis der Brustkorb der Wand näherkommt, und drück dich wieder weg.",
+    "safety": "Kopf, Hüfte und Beine bewegen sich zusammen. Steh näher an der Wand, wenn du mehr Stabilität brauchst."
   },
   {
     "slug": "bodyweight-02",
@@ -21,8 +21,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Mittelstufe",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Erhöhte Liegestütze langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Stütz dich auf eine feste Arbeitsplatte oder eine rutschfeste Bank. Geh mit den Füßen zurück, senk den Brustkorb zur Kante und drück dich wieder hoch.",
+    "safety": "Kein rollendes oder kippendes Möbel. Lass die Hüfte beim Senken nicht durchhängen."
   },
   {
     "slug": "bodyweight-03",
@@ -33,8 +33,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Fortgeschritten",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Liegestütze langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Setz Hände etwa schulterbreit und Zehen auf. Halte den Körper möglichst gerade, senk den Brustkorb zwischen die Hände und drück dich ruhig zurück.",
+    "safety": "Ellenbogen nicht seitlich abspreizen. Ist der Boden zu schwer, wähle eine stabile Erhöhung."
   },
   {
     "slug": "bodyweight-04",
@@ -45,8 +45,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Anfänger",
     "sets": 2,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Enge Liegestütze langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Stell die Hände etwas enger als schulterbreit auf. Senk den Körper mit eher körpernahen Ellenbogen, dann drück dich kontrolliert hoch.",
+    "safety": "Die Hände müssen sich nicht berühren. Bei unangenehmem Druck in den Handgelenken nimm mehr Abstand oder eine Erhöhung."
   },
   {
     "slug": "bodyweight-05",
@@ -57,8 +57,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Mittelstufe",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Pike Push-ups langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Stell Hände und Füße auf und schieb die Hüfte hoch, sodass der Körper ein umgedrehtes V bildet. Beuge die Ellenbogen, führ den Kopf schräg nach vorn und drück dich zurück.",
+    "safety": "Der Kopf berührt den Boden nicht. Beginne mit einer sehr kleinen Bewegung und belaste den Nacken nicht."
   },
   {
     "slug": "bodyweight-06",
@@ -69,8 +69,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Fortgeschritten",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Kniebeugen langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Stell die Füße stabil auf und beuge Hüfte und Knie. Senk dich kontrolliert so tief, wie du sicher bleibst, und drück dich über den ganzen Fuß wieder hoch.",
+    "safety": "Lass die Knie grob in Richtung der Fußspitzen zeigen und halte die Fersen am Boden."
   },
   {
     "slug": "bodyweight-07",
@@ -81,8 +81,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Anfänger",
     "sets": 2,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Kniebeugen mit Pause langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Mach eine normale Kniebeuge. Halt am tiefsten kontrollierbaren Punkt einen kurzen Moment inne und steh ohne Wippen wieder auf.",
+    "safety": "Halte die Spannung in der Pause. Wähle eine geringere Tiefe, wenn die Fersen sonst abheben."
   },
   {
     "slug": "bodyweight-08",
@@ -93,8 +93,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Mittelstufe",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Ausfallschritte rückwärts langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Mach einen Schritt nach hinten und beuge beide Knie. Drück dich über den vorderen Fuß wieder zurück in den Stand; wechsle dann das Bein.",
+    "safety": "Der vordere Fuß bleibt vollständig am Boden. Eine feste Stütze kann beim Gleichgewicht helfen."
   },
   {
     "slug": "bodyweight-09",
@@ -105,8 +105,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Fortgeschritten",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Ausfallschritte vorwärts langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Setz einen Fuß kontrolliert nach vorn. Beuge beide Knie und drück dich vom vorderen Fuß zurück in den Stand.",
+    "safety": "Land leise und lass Platz zwischen den Füßen, statt auf einer gedachten Linie zu laufen."
   },
   {
     "slug": "bodyweight-10",
@@ -117,8 +117,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Anfänger",
     "sets": 2,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Seitliche Ausfallschritte langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Mach seitlich einen Schritt und schieb die Hüfte über das Standbein zurück. Das andere Bein bleibt länger. Drück dich zurück zur Mitte und wechsle die Seite.",
+    "safety": "Lass den belasteten Fuß am Boden und vermeide ein Verdrehen des Knies."
   },
   {
     "slug": "bodyweight-11",
@@ -129,8 +129,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Mittelstufe",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Split Squats langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Stell die Füße versetzt und etwa hüftbreit auf, die hintere Ferse oben. Beuge die Knie, dann streck die Beine wieder, ohne die Fußposition zu wechseln.",
+    "safety": "Geh nur so weit nach unten, wie du im Gleichgewicht bleibst. Halte dich bei Bedarf fest."
   },
   {
     "slug": "bodyweight-12",
@@ -141,8 +141,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Fortgeschritten",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Glute Bridge langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Leg dich auf den Rücken, stell beide Füße auf und heb das Becken. Senk es langsam, während Schultern und Kopf liegen bleiben.",
+    "safety": "Heb nur bis Schulter, Hüfte und Knie ungefähr eine Linie bilden; drück nicht ins Hohlkreuz."
   },
   {
     "slug": "bodyweight-13",
@@ -153,8 +153,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Anfänger",
     "sets": 2,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Einbeinige Glute Bridge langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Stell in Rückenlage einen Fuß auf und heb den anderen vom Boden ab. Heb und senk das Becken mit dem aufgestellten Bein, dann wechsle.",
+    "safety": "Das Becken bleibt möglichst waagerecht. Beginne bei Unsicherheit mit beiden Füßen am Boden."
   },
   {
     "slug": "bodyweight-14",
@@ -165,8 +165,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Mittelstufe",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Wadenheben stehend langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Stell beide Füße flach auf. Heb die Fersen, sodass du auf den Ballen stehst, und senk sie langsam wieder zum Boden.",
+    "safety": "Bleib nicht auf der Fußaußenkante. Eine Wand oder feste Lehne hilft beim Gleichgewicht."
   },
   {
     "slug": "bodyweight-15",
@@ -177,8 +177,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Fortgeschritten",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Einbeiniges Wadenheben langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Halte dich leicht fest, verlagere das Gewicht auf einen Fuß und heb dessen Ferse. Senk langsam ab und wechsle das Bein.",
+    "safety": "Vermeide Wippen. Wenn du nicht sauber auf einem Fuß bleibst, nimm beide Füße."
   },
   {
     "slug": "bodyweight-16",
@@ -189,8 +189,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Anfänger",
     "sets": 2,
     "reps": "20–30 Sekunden",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Unterarmstütz langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Setz die Ellenbogen unter die Schultern und stütz dich auf Unterarmen und Zehen ab. Halt den Rumpf ruhig und atme weiter.",
+    "safety": "Beende den Satz, sobald die Hüfte deutlich absinkt. Aufgesetzte Knie machen die Übung leichter."
   },
   {
     "slug": "bodyweight-17",
@@ -201,8 +201,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Mittelstufe",
     "sets": 3,
     "reps": "20–30 Sekunden",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Seitstütz langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Stütz dich seitlich auf den Unterarm und heb die Hüfte, sodass der Rumpf seitlich stabil bleibt. Senk ab und wechsle die Seite.",
+    "safety": "Der Ellenbogen steht unter der Schulter. Beginne bei Bedarf mit gebeugten Knien statt mit gestreckten Beinen."
   },
   {
     "slug": "bodyweight-18",
@@ -213,8 +213,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Fortgeschritten",
     "sets": 3,
     "reps": "20–30 Sekunden",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Dead Bug langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Leg dich auf den Rücken, Hände nach oben, Hüften und Knie gebeugt. Senk einen Arm und das gegenüberliegende Bein langsam, dann wechsle.",
+    "safety": "Geh nur so weit, wie der Rücken ruhig bleibt. Als Einstieg nur eine Ferse zum Boden führen."
   },
   {
     "slug": "bodyweight-19",
@@ -225,8 +225,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Anfänger",
     "sets": 2,
     "reps": "20–30 Sekunden",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Bird Dog langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Setz Hände unter die Schultern und Knie unter die Hüften. Streck einen Arm und das gegenüberliegende Bein, dann kehre zurück und wechsle.",
+    "safety": "Halte Becken und Brustkorb ungefähr zum Boden ausgerichtet. Heb nicht höher, nur um weiterzukommen."
   },
   {
     "slug": "bodyweight-20",
@@ -237,8 +237,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Mittelstufe",
     "sets": 3,
     "reps": "20–30 Sekunden",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Reverse Crunch langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Zieh in Rückenlage die gebeugten Knie über die Hüfte. Roll das Becken ein kleines Stück zur Brust und lass es langsam zurück.",
+    "safety": "Kein Anlauf mit den Beinen. Kopf und Schultern bleiben entspannt liegen."
   },
   {
     "slug": "bodyweight-21",
@@ -249,8 +249,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Fortgeschritten",
     "sets": 3,
     "reps": "20–30 Sekunden",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Curl-up langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Leg dich auf den Rücken, stell einen Fuß auf und lass das andere Bein lang. Heb Kopf und Schultern ein kleines Stück, dann leg sie wieder ab.",
+    "safety": "Der Nacken bleibt neutral. Zieh nicht am Kopf und versuch nicht, dich ganz aufzusetzen."
   },
   {
     "slug": "bodyweight-22",
@@ -261,8 +261,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Anfänger",
     "sets": 2,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Mountain Climbers langsam langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Komm in einen hohen Stütz und führ ein Knie langsam nach vorn. Stell den Fuß wieder zurück und wechsle ohne Sprung.",
+    "safety": "Schultern bleiben ungefähr über den Händen. Eine stabile Erhöhung erleichtert den Stütz."
   },
   {
     "slug": "bodyweight-23",
@@ -273,8 +273,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Mittelstufe",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Step-ups langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Stell einen Fuß ganz auf eine niedrige, feste Stufe. Steig über dieses Bein hoch und dann kontrolliert wieder herunter. Wechsle das Startbein.",
+    "safety": "Keine wacklige Unterlage. Drück dich nicht mit Schwung vom unteren Fuß ab."
   },
   {
     "slug": "bodyweight-24",
@@ -285,8 +285,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Fortgeschritten",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Wall Sit langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Lehn den Rücken an eine Wand und rutsch nur ein Stück nach unten. Halt ruhig die Position, dann richte dich wieder auf.",
+    "safety": "Halt in einer angenehmen Höhe und atme weiter. Die Füße bleiben flach am Boden."
   },
   {
     "slug": "bodyweight-25",
@@ -297,8 +297,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Anfänger",
     "sets": 2,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Superman Hold langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Leg dich auf den Bauch, Blick zur Matte. Heb Arme und Beine leicht vom Boden, halte kurz und senk sie ruhig ab.",
+    "safety": "Kein starkes Hohlkreuz erzwingen. Falls die Variante unangenehm ist, lass sie aus und wähle eine leichtere Übung."
   },
   {
     "slug": "bodyweight-26",
@@ -309,8 +309,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Mittelstufe",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Prone Y Raises langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Leg dich auf den Bauch und streck die Arme schräg nach vorn in Y-Form. Heb sie leicht mit nach oben gerichteten Daumen und senk sie wieder.",
+    "safety": "Lass den Nacken lang. Der Brustkorb muss sich dabei nicht vom Boden lösen."
   },
   {
     "slug": "bodyweight-27",
@@ -321,8 +321,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Fortgeschritten",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Bear Crawl langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Komm in den Vierfüßlerstand und heb die Knie ein wenig an. Setz eine Hand und den gegenüberliegenden Fuß mit kleinen Schritten vor.",
+    "safety": "Geh langsam, halte die Hüfte ruhig und setz die Knie ab, wenn du den Stütz verlierst."
   },
   {
     "slug": "bodyweight-28",
@@ -333,8 +333,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Anfänger",
     "sets": 2,
     "reps": "20–30 Sekunden",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Hollow Hold langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Leg dich auf den Rücken und bring Knie und Arme nach oben. Heb die Schultern leicht und streck Arme oder Beine nur so weit, wie der Rücken ruhig am Boden bleibt.",
+    "safety": "Mit gebeugten Knien beginnen. Bei abhebendem Rücken verkürze den Hebel und mach eine Pause."
   },
   {
     "slug": "bodyweight-29",
@@ -345,8 +345,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Mittelstufe",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Skater Steps langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Steig seitlich auf ein Bein und führ den anderen Fuß locker schräg dahinter, ohne zu springen. Wechsel in die Gegenrichtung.",
+    "safety": "Mach kleine Schritte und halte das Knie über dem belasteten Fuß stabil."
   },
   {
     "slug": "bodyweight-30",
@@ -357,8 +357,8 @@ export const starterExercises: Exercise[] = [
     "difficulty": "Fortgeschritten",
     "sets": 3,
     "reps": "8–12",
-    "instructions": "Beginne mit einer kontrollierten Ausgangsposition. Führe Marching in Place langsam und im schmerzfreien Bewegungsumfang aus. Atme gleichmäßig und halte die Bewegung stabil.",
-    "safety": "Bei Schmerzen oder Schwindel abbrechen. Wähle eine leichtere Variante und reduziere die Belastung."
+    "instructions": "Heb im Stand abwechselnd ein Knie in angenehmer Höhe und setz den Fuß leise wieder ab. Lass die Arme bei Bedarf locker mitschwingen.",
+    "safety": "Bleib aufrecht; eine feste Stütze hilft beim Gleichgewicht. Knie nicht erzwungen hochziehen."
   },
   {
     "slug": "gym-01",

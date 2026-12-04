@@ -1,0 +1,11 @@
+# BodyQuest: vollständige Übungsabdeckung
+
+Ziel: 123 eigenständige Übungseinträge mit jeweils einer konkreten Ausführungserklärung, einer passenden Demonstration und einer Anatomieansicht. Die Ausgangsversion führt 104 eindeutige Einträge (60 Workout-Übungen und 44 Anleitungen), davon 12 mit Mini-Clip. Zusätzlich zu den fehlenden Medien sind bis 123 weitere geeignete, eigenständige Übungen mit allen drei Bestandteilen nötig. Keine IDs oder Clips nur zur Zählung duplizieren.
+
+`node scripts/audit-arena-coverage.mjs` meldet Ist-Stand und fehlende Teile nach Übungs-ID. `--release` schlägt fehl, bis alle Einträge Daten für alle drei Teile haben und die Zielanzahl erreicht ist; der Check ersetzt keine manuelle Prüfung von Technik, Bildbewegung, Musikfreiheit, Haupt-/Hilfsmuskeln und mobiler Bedienung. Bei Dehnungen und Gleichgewicht klar Muskelbereiche statt Kraftwirkung markieren. Ein Clip darf nur bei identischer Bewegung und passendem Gerät wiederverwendet werden. Umsetzung als vollständige Runde prüfen, bevor die Gesamtdeckung als live gemeldet wird.
+
+Quellen für die aktualisierten Eigengewichts-Erklärungen: [NHS – einfache Kraftübungen](https://www.nhs.uk/live-well/exercise/strength-exercises/), [Mayo Clinic – Rumpfübungen](https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/core-strength/art-20546851) und [ACE – Übungsbibliothek](https://www.acefitness.org/resources/everyone/exercise-library/).
+
+Umgesetzt: 60 Workout-Einträge und 63 separate Anleitungen. Jeder Eintrag öffnet eine konkrete Ausführung, eine anschauliche Vorder-/Rückansicht und einen dreiphasigen schematischen Mini-Clip. Die Clips sind Original-Animationen ohne Ton, keine Videoaufnahmen. Bei isolierten Bewegungen werden keine künstlichen Hilfsmuskeln ergänzt; Dehnung und Mobilität sind als Bewegungsfokus beschriftet. Die Anatomieansicht ersetzt keine individuelle Beratung.
+
+Mit reduzierter Bewegung bleiben die Phasen manuell steuerbar. Der Browser-Test für die echte Arena-Route verwendet ein lokal simuliertes Mitglied und prüft die drei Bestandteile sowie die Clip-Steuerung und mobile Breite; es werden keine echten Konten verändert. Die Datenprüfung überprüft die Gesamtabdeckung unabhängig vom Browser.

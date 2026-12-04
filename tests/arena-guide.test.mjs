@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { arenaGuide, findArenaGuide } from "../lib/arenaGuide.mjs";
 
-test("the guide has 44 distinct entries with specific cues in five categories", () => {
-  assert.equal(arenaGuide.length,44);
-  assert.equal(new Set(arenaGuide.map(x=>x.slug)).size,44);
+test("the guide has 63 distinct entries with specific cues in five categories", () => {
+  assert.equal(arenaGuide.length,63);
+  assert.equal(new Set(arenaGuide.map(x=>x.slug)).size,63);
   assert.equal(new Set(arenaGuide.map(x=>x.category)).size,5);
   assert.ok(arenaGuide.every(x=>x.instructions.length>28 && x.cue.length>15));
 });
@@ -30,7 +30,7 @@ test("new guidance covers all training filters and remains searchable", () => {
 
 test("the dedicated regeneration space is searchable and separate from Mobility and Cardio", () => {
   const entries = findArenaGuide("regeneration","");
-  assert.equal(entries.length,4);
+  assert.equal(entries.length,6);
   assert.ok(entries.every(x=>x.category==="Regeneration"&&x.slug.startsWith("recovery-")));
   assert.equal(findArenaGuide("regeneration","sprunggelenk")[0].slug,"recovery-ankle");
   assert.deepEqual(findArenaGuide("regeneration","Kurzhantel"),[]);

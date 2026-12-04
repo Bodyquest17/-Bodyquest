@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {arenaGuide} from "../lib/arenaGuide.mjs";
+import {getTechniqueClip} from "../lib/arenaTechniqueClips.mjs";
+const {chromium,devices}=await import(process.env.PLAYWRIGHT_TEST_MODULE??"playwright");
+
+// Local membership, API and storage fixtures only. No account or train/XP updates.
+const origin=process.env.BODYQUEST_TEST_ORIGIN??"http://127.0.0.1:3018";
+const fixture="https://bq-fixture.invalid";
+const uid="11111111-0000-0000-0000-000000000001";
+const profile={id:uid,username:"Fixture",onboarding_done:true,goals_secondary:[],total_xp:0,level:2};
+const authUser={id:uid,aud:"authenticated",role:"authenticated",app_metadata:{},user_metadata:{},created_at:"2026-01-01"};
+const session={access_token:"fixture-token",refresh_token:"fixture-refresh",token_type:"bearer",expires_at:Math.floor(Date.now()/1000)+3600,user:authUser};
+const source=readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"utf8");
+const start=source.indexOf("[",source.indexOf(" = ",source.indexOf("export const starterExercises")));
+const workout=JSON.parse(source.slice(start,source.lastIndexOf("]")+1));
+const records=[...workout,...arenaGuide];
+assert.equal(new Set(records.map(e=>e.slug)).size,123);
+const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
+const limit=process.env.ARENA_SMOKE==="1"?records.filter(e=>[
+  "gym-06","gym-02","gym-20","gym-21","gym-12","bodyweight-05","bodyweight-27","seated-band-row","aqua-walk","stationary-bike","chair-pillow-squeeze","standing-band-pull-apart","seated-hip-rotation-switch","side-lying-external-rotation",
+].includes(e.slug)):records;
+const expectedEffects={
+  "gym-06":"data-clip-cable-bar","gym-02":"data-clip-barbell","gym-20":"data-clip-foot-plate","gym-21":"data-clip-ankle-roller",
+  "seated-band-row":"data-clip-band","standing-band-pull-apart":"data-clip-band",
+};
+
+async function run(label,device) {
+  const context=await browser.newContext({...device,reducedMotion:"reduce"});
+  const writes=[];
+  try {
+    await context.addInitScript(s=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s)),session);
+    await context.route("**/*",route=>{
+      const req=route.request(), url=new URL(req.url());
+      if(url.origin===origin) return route.continue();
+      if(url.origin!==fixture) return route.abort();
+      const p=url.pathname;
+      const headers={"access-control-allow-origin":origin,"access-control-allow-methods":"*","access-control-allow-headers":"*"};
+      if(req.method()==="OPTIONS") return route.fulfill({status:204,headers});
+      if(req.method()!=="GET"&&!p.endsWith("/arena_has_access")) writes.push(p);
+      const json=p==="/rest/v1/profiles"?profile:p==="/auth/v1/user"?authUser:p.endsWith("/arena_has_access")?true:[];
+      return route.fulfill({status:200,headers,json});
+    });
+    const page=await context.newPage();
+    await page.goto(origin+"/arena");
+    await page.getByRole("heading",{name:"Trainings-Arena"}).waitFor();
+    for(const entry of limit) {
+      const expected=getTechniqueClip(entry.slug);
+      const search=page.getByRole("searchbox",{name:"Übungen suchen"});
+      await search.fill(entry.slug);
+      const details=page.locator(`[data-arena-exercise="${entry.slug}"]`).first();
+      await details.locator(":scope > summary").click({timeout:4000});
+      const explanation=details.locator("[data-arena-technique-text]");
+      assert.ok((await explanation.innerText()).length>=60,entry.slug);
+      const anatomy=details.locator("[data-bodyquest-exercise-anatomy]");
+      assert.equal(await anatomy.isVisible(),true,entry.slug);
+      assert.ok(await anatomy.locator('[data-muscle-role="primary"]').count(),entry.slug);
+      const clip=details.locator("[data-bodyquest-technique-clip]");
+      await clip.locator("summary").click();
+      const figure=clip.getByRole("img",{name:"Schematische Figur: "+expected.title,exact:true});
+      await figure.waitFor({timeout:4000});
+      const frame=await figure.innerHTML();
+      for(const i of [1,2]){
+        await clip.getByRole("button",{name:`Phase ${i+1}: ${expected.labels[i]}`,exact:true}).click();
+        assert.equal(await clip.locator("[data-technique-phase]").getAttribute("data-technique-phase"),String(i),entry.slug);
+        assert.equal(await clip.getByText(expected.cues[i],{exact:true}).count()>0|| (await clip.innerText()).includes(expected.cues[i]),true,entry.slug);
+        if(i===1)assert.notEqual(await figure.innerHTML(),frame,entry.slug);
+      }
+      if(expectedEffects[entry.slug]) assert.ok(await figure.locator(`[${expectedEffects[entry.slug]}]`).count(),entry.slug);
+      if(label==="mobile") assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,entry.slug);
+      await details.locator(":scope > summary").click();
+    }
+    assert.deepEqual(writes,[]);
+    console.log(`Arena ${label}: ${limit.length} entries, explanation, anatomy, distinct poses, phase controls, no writes.`);
+  } finally { await context.close(); }
+}
+try {
+  await Promise.all([run("desktop",{viewport:{width:1280,height:840}}),run("mobile",{...devices["Pixel 7"],viewport:{width:360,height:800}})]);
+} finally { await browser.close(); }

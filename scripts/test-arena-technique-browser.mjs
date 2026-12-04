@@ -61,7 +61,7 @@ try {
       await info.click();
       assert.equal(await clip.count(),0);
     }
-    const unsupported=page.locator("article").filter({has:page.getByRole("heading",{name:"Erhöhte Liegestütze",exact:true})});
+    const unsupported=page.locator("article").filter({has:page.getByRole("heading",{name:"Enge Liegestütze",exact:true})});
     await unsupported.locator("summary").click();
     assert.equal(await unsupported.locator("[data-bodyquest-technique-clip]").count(),0);
     assert.equal(await unsupported.locator("[data-bodyquest-exercise-anatomy]").count(),1);
@@ -75,6 +75,9 @@ try {
       ["cardio","Marching in Place","Lockeres Gehen auf der Stelle","Knie leicht anheben"],
       ["recovery","Schulterblattheben","Schulterblattheben an der Wand","Ein Stück hochschieben"],
       ["regeneration","Sprunggelenke im Sitzen","Sprunggelenke im Sitzen bewegen","Fußspitze von dir weg"],
+      ["cardio","Crosstrainer","Crosstrainer locker","Ruhig gleiten"],
+      ["gym","Goblet Squat","Goblet Squat","Knie und Hüfte beugen"],
+      ["bodyweight","Erhöhte Liegestütze","Erhöhte Liegestütze","Brustkorb senken"],
     ]) {
       await page.goto(origin+"/arena?category="+category);
       await page.getByRole("searchbox",{name:"Übungen suchen"}).fill(query);
@@ -86,6 +89,17 @@ try {
       await demo.getByRole("button",{name:"Phase 2: "+phaseName}).click();
       assert.equal(await demo.locator("[data-technique-phase]").getAttribute("data-technique-phase"),"1");
     }
+    await page.goto(origin+"/arena?category=gym");
+    await page.getByRole("searchbox",{name:"Übungen suchen"}).fill("Goblet Squat");
+    const squat=page.locator("article").filter({has:page.getByRole("heading",{name:"Goblet Squat",exact:true})});
+    await squat.getByRole("button",{name:"+ Zum Workout",exact:true}).click();
+    await page.getByRole("button",{name:"Workout starten",exact:true}).click();
+    const workout=page.getByRole("heading",{name:"Aktives Workout",exact:true}).locator("..");
+    await workout.locator("summary").filter({hasText:"Technik, Sicherheit & Muskeln"}).click();
+    assert.equal(await workout.locator("[data-arena-technique-text] li").count(),3);
+    await workout.locator("[data-bodyquest-technique-clip] summary").click();
+    await workout.getByRole("img",{name:"Schematische Figur: Goblet Squat"}).waitFor();
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     assert.deepEqual(mutationCalls,[]);
     await context.close();
     console.log(`Arena technique fixtures: ${mode}, reduced motion ${reducedMotion}, no writes.`);
