@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import ts from "typescript";
+
+// The helpers are standalone. Transpile to an in-memory ESM module, so these
+// tests also run on Node versions without built-in TypeScript stripping.
+async function importHelper(relativePath) {
+  const source = readFileSync(new URL(relativePath, import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 } });
+  return import("data:text/javascript;base64," + Buffer.from(outputText).toString("base64"));
+}
+
+const {
+  startHomeBoot, pendingHomeProgress,
+  HOME_AUTH_TIMEOUT_MS, HOME_READY_HOLD_MS, HOME_NAV_TIMEOUT_MS,
+} = await importHelper("../lib/home-boot.ts");
+const {
+  HOME_COPY, HOME_LANGUAGE_OPTIONS, selectHomeLanguage, homeDirection, formatHomeProgress,
+} = await importHelper("../lib/home-locale.ts");
+
+const flush = async () => {
+  for (let i = 0; i < 8; i++) await Promise.resolve();
+};
+
+function setup(context, check, reduced = false) {
+  context.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+  const events = [];
+  const stop = startHomeBoot(check, {
+    onProgress: (progress) => events.push(progress),
+    onReveal: () => events.push("home"),
+    onDashboard: () => events.push("dashboard"),
+  }, reduced);
+  return { events, stop, tick: (ms) => context.mock.timers.tick(ms) };
+}
+
+test("all ten home/intro translations have the same complete keys", () => {
+  const codes = ["de", "en", "tr", "ar", "fr", "es", "it", "pl", "uk", "ru"];
+  assert.deepEqual(HOME_LANGUAGE_OPTIONS.map(([code]) => code), codes);
+  assert.deepEqual(Object.keys(HOME_COPY), codes);
+  for (const [locale, copy] of Object.entries(HOME_COPY)) {
+    assert.deepEqual(Object.keys(copy), ["welcome", "loading", "progress", "language", "headline", "summary", "start", "signIn"], locale);
+    assert.ok(Object.values(copy).every((value) => typeof value === "string" && value.trim()), locale);
+  }
+  assert.equal(new Set(Object.values(HOME_COPY).map((copy) => copy.progress)).size, 10);
+});
+
+test("saved locale takes precedence; browser order, regions and fallback work", () => {
+  assert.equal(selectHomeLanguage("ar", ["de-DE"]), "ar");
+  assert.equal(selectHomeLanguage(null, ["nl-NL", "fr-CA", "ar-SA"]), "fr");
+  assert.equal(selectHomeLanguage("invalid", ["UK-ua"]), "uk");
+  assert.equal(selectHomeLanguage(null, ["ko-KR"]), "en");
+  assert.equal(homeDirection("ar"), "rtl");
+  assert.equal(homeDirection("uk"), "ltr");
+  assert.equal(formatHomeProgress("en", 100), "100%");
+  assert.equal(formatHomeProgress("ar", 85), new Intl.NumberFormat("ar", { style: "percent" }).format(.85));
+});
+
+test("progress starts at zero and cannot report 100 while auth is pending", async (context) => {
+  const { events, stop, tick } = setup(context, () => new Promise(() => {}));
+  assert.equal(pendingHomeProgress(0), 0);
+  assert.ok(pendingHomeProgress(100) < pendingHomeProgress(1_500));
+  assert.ok(pendingHomeProgress(99_000) <= 90);
+  tick(1_500);
+  assert.ok(events.some((e) => typeof e === "number" && e > 0));
+  assert.ok(events.every((e) => e <= 90));
+  stop();
+});
+
+test("guest lands on the public homepage after the 100 percent state", async (context) => {
+  const { events, stop, tick } = setup(context, async () => false);
+  await flush();
+  assert.deepEqual(events, [100]);
+  tick(HOME_READY_HOLD_MS);
+  assert.deepEqual(events, [100, "home"]);
+  stop();
+});
+
+test("signed-in visitor is redirected, with an escape hatch if navigation stalls", async (context) => {
+  const { events, stop, tick } = setup(context, async () => true);
+  await flush();
+  assert.deepEqual(events, [100]);
+  tick(HOME_READY_HOLD_MS);
+  assert.deepEqual(events, [100, "dashboard"]);
+  tick(HOME_NAV_TIMEOUT_MS);
+  assert.deepEqual(events, [100, "dashboard", "home"]);
+  stop();
+});
+
+test("a hung auth check releases the loader and still permits a late dashboard redirect", async (context) => {
+  let finish;
+  const { events, stop, tick } = setup(context, () => new Promise((resolve) => { finish = resolve; }));
+  await flush();
+  tick(HOME_AUTH_TIMEOUT_MS);
+  assert.equal(events.at(-1), 100);
+  tick(HOME_READY_HOLD_MS);
+  assert.equal(events.at(-1), "home");
+  finish(true);
+  await flush();
+  assert.equal(events.at(-1), "dashboard");
+  stop();
+});
+
+test("reduced motion skips the estimate and the display hold, even on a synchronous auth error", async (context) => {
+  const { events, stop, tick } = setup(context, () => { throw new Error("Missing auth config"); }, true);
+  await flush();
+  assert.deepEqual(events, [100]);
+  tick(0);
+  assert.deepEqual(events, [100, "home"]);
+  stop();
+});
+
+test("cleanup cancels timers and ignores an auth result after unmount", async (context) => {
+  let finish;
+  const { events, stop, tick } = setup(context, () => new Promise((resolve) => { finish = resolve; }));
+  await flush();
+  stop();
+  tick(HOME_AUTH_TIMEOUT_MS + HOME_NAV_TIMEOUT_MS + HOME_READY_HOLD_MS);
+  finish(true);
+  await flush();
+  assert.deepEqual(events, []);
+});
