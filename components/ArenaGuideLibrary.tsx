@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
+import { ArenaExerciseDetails } from "@/components/ExerciseAnatomy";
 import { arenaGuide, type ArenaGuideEntry } from "@/lib/arenaGuide.mjs";
 import { readGuideFavorites, selectGuideFavorites, toggleGuideFavorite } from "@/lib/arenaGuideFavorites.mjs";
 
@@ -63,12 +64,11 @@ export function ArenaGuideLibrary({userId,entries,visibleCount,recovery,onMore,o
       {shown.slice(0,visibleCount).map(item=>{
         const marked = favorites.includes(item.slug);
         return <article key={item.slug} className="flex min-w-0 items-start gap-1 rounded-xl border border-accent/20">
-          <details className="min-w-0 flex-1 p-3 text-sm">
-            <summary className="cursor-pointer break-words font-semibold text-accent">{item.name}</summary>
+          <ArenaExerciseDetails slug={item.slug} label={item.name} className="min-w-0 flex-1 p-3 text-sm" summaryClassName="cursor-pointer break-words font-semibold text-accent">
             <p className="mt-2 text-xs text-muted">{item.category} · {item.muscle} · {item.equipment}</p>
             <p className="mt-2">{item.instructions}</p>
             <p className="mt-2 text-muted"><strong>Achte darauf:</strong> {item.cue}</p>
-          </details>
+          </ArenaExerciseDetails>
           {!!key && <button type="button" className="grid h-11 min-w-11 shrink-0 place-items-center rounded-lg text-accent hover:bg-accent/10 focus-visible:outline focus-visible:outline-accent"
             aria-label={`Favorit: ${item.name}`} aria-pressed={marked} disabled={!loaded} onClick={()=>toggle(item.slug)}>
             <Star size={19} fill={marked ? "currentColor" : "none"} aria-hidden="true" />
