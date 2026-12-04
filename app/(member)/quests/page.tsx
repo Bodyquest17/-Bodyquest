@@ -9,6 +9,7 @@ import { MissionCard, type Mission } from "@/components/MissionCard";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import Link from "next/link";
+import { MissionHistoryOverview } from "@/components/MissionHistoryOverview";
 import { AdaptiveQuestPanel } from "@/components/AdaptiveQuestPanel";
 import { PROOF_ACCEPT } from "@/lib/proofMedia.mjs";
 import { submitMissionProof } from "@/lib/submitMissionProof";
@@ -141,7 +142,7 @@ export default function QuestsPage() {
 
       {profile?.onboarding_done && <AdaptiveQuestPanel key={profile.id} profile={profile} />}
 
-      <h2 className="mb-3 font-display text-2xl font-semibold">XP-Missionen mit Nachweis</h2>
+      <h2 className="mb-3 mt-8 font-display text-2xl font-semibold">XP-Missionen mit Nachweis</h2>
 
       {msg && (
         <p role="alert" className="mb-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">
@@ -251,8 +252,10 @@ export default function QuestsPage() {
         </div>
       )}
 
+      {profile?.onboarding_done && <MissionHistoryOverview key={profile.id} userId={profile.id} />}
+
       <h2 className="mb-3 mt-8 font-display text-2xl font-semibold">
-        Verlauf
+        Frühere Missionen
       </h2>
 
       {Object.keys(byDate).length === 0 ? (

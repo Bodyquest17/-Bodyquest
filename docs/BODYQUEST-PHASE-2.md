@@ -20,3 +20,10 @@ Stand: 4. Dezember 2026. Dieser Stand ist eine Änderung für den BodyQuest-Entw
 1. Bei freigegebenem Backend bestehenden XP-RPC im Testsystem mit identischer Vorgangs-ID und absichtlich verspäteter Antwort prüfen.
 2. Bestehende Achievement-Definitionen und Vergabeereignisse inventarisieren, dann zusätzliche nicht-kompetitive Badges und Wochen-/Monatsmissionen mit idempotenter Vergabe ergänzen.
 3. Weitere vorhandene Seiten lokalisieren. Fortschritt, Training und Gesundheitsdaten bleiben privat; keine Veröffentlichung oder Übersetzung persönlicher Inhalte ohne Einwilligung.
+
+## Folge-Update: Missionsverlauf und Gästetour
+
+- `/quests` zeigt einen persönlichen 7-/30-Tage-Überblick nach Missionsdatum. Nur bereits bestätigte XP-Missionen zählen, Regenerationstage werden separat ausgewiesen. Bei unvollständiger Antwort oder Fehler zeigt die App keine irreführenden Nullen. Die Abfrage liest vier Felder für die angemeldete Benutzer-ID. Keine Änderungen an XP, Freigaben, vorhandenen Missionskarten oder Supabase-Schema.
+- `/vorschau` ist eine separate interaktive Tour für den heutigen Quest-Ansatz mit Beispielprofil. Die Seite braucht keine Anmeldung, speichert keine Eingaben und nimmt keine Gutschriften vor.
+- `/api/release` erlaubt den Abgleich von Preview/Produktion und Git-Revision. Erreichbarkeit dieses Endpunkts ist kein Nachweis eines funktionierenden Datenbankzugriffs.
+- Der Verlauf wird mit isolierten Browser-Fixtures geprüft; die Existenz der bestehenden Spalte `daily_missions.user_id` und ihre Zugriffsregeln müssen in der echten BodyQuest-Instanz bestätigt werden. Falls das Schema abweicht, bleibt die optionale Übersicht bei „nicht vollständig geladen“.
