@@ -57,3 +57,19 @@ test("urgent and clinical wording takes priority over new topics", () => {
     assert.deepEqual(consultHealthLexicon(question), { mode, entries: [] }, question);
   }
 });
+
+test("Coach question list covers every sourced article exactly once and has four useful filters", async () => {
+  const { getCoachQuestions, coachTopics } = await import("../lib/healthCoachQuestions.mjs");
+  const allQuestions = getCoachQuestions();
+  assert.equal(new Set(allQuestions.map(item => item.question)).size, healthEntries.length);
+  assert.deepEqual(allQuestions.map(item => item.entry.id).sort(), healthEntries.map(entry => entry.id).sort());
+  assert.ok(allQuestions.every(item => item.question.endsWith("?")));
+  const filtered = Object.keys(coachTopics).filter(topic => topic !== "all").flatMap(topic => {
+    const questions = getCoachQuestions(topic);
+    assert.ok(questions.length >= 5);
+    assert.ok(questions.every(item => item.topic === topic));
+    return questions;
+  });
+  assert.equal(filtered.length, allQuestions.length);
+  assert.equal(getCoachQuestions("recovery").find(item => item.entry.id === "soreness").question, "Was bedeutet Muskelkater?");
+});

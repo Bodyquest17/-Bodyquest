@@ -1,11 +1,10 @@
 "use client";
 
-import { useId, useState } from "react";
-import { BookOpen, MessageCircle, Search } from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { BookOpen, ChevronRight, MessageCircle, Search } from "lucide-react";
 import { consultHealthLexicon, findHealthEntries, healthCategories, type HealthCategory, type HealthEntry } from "@/lib/healthLexicon.mjs";
 
-const quick = ["Hilft Kreatin beim Krafttraining?", "Was bedeutet Muskelkater?", "Wie oft sollte ich trainieren?", "Brauche ich Whey?"];
-const moreQuick = ["Wie wärme ich mich auf?", "Wie lange zwischen den Sätzen pausieren?", "Brauche ich einen Ruhetag?", "Was ist der Sprechtest?", "Wie esse ich ausgewogen?", "Wie finde ich eine Schlafroutine?"];
+import { coachTopics, getCoachQuestions, type CoachTopic } from "@/lib/healthCoachQuestions.mjs";
 
 function EntryBody({ entry }: { entry: HealthEntry }) {
   return (
@@ -26,6 +25,20 @@ export function HealthCoach({ compact = false }: { compact?: boolean }) {
   const inputId = compact ? `${instance}-question` : "health-lex-question";
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<ReturnType<typeof consultHealthLexicon> | null>(null);
+
+  const [topic, setTopic] = useState<CoachTopic>("all");
+  const questionBrowser = useRef<HTMLDetailsElement>(null);
+  const questionList = useRef<HTMLUListElement>(null);
+  const answer = useRef<HTMLDivElement>(null);
+  const suggested = getCoachQuestions(topic);
+
+  function chooseQuestion(value: string, entry: HealthEntry) {
+    setQuestion(value);
+    // Suggestions are fixed editorial entries. Free text still goes through safety routing.
+    setResult({ mode: "match", entries: [entry] });
+    if (questionBrowser.current) questionBrowser.current.open = false;
+    requestAnimationFrame(() => answer.current?.focus());
+  }
 
   function ask(value: string) {
     setQuestion(value);
@@ -48,17 +61,33 @@ export function HealthCoach({ compact = false }: { compact?: boolean }) {
           maxLength={240} autoComplete="off" spellCheck={false} placeholder="Z. B. Was bringt Kreatin?" className="field" />
         <button type="submit" className="btn-primary" disabled={!question.trim()}>Frage stellen</button>
       </form>
-      <div className="flex flex-wrap gap-2">
-        {quick.map(text => <button key={text} type="button" className="btn-ghost px-2.5 text-xs" onClick={() => ask(text)}>{text}</button>)}
-      </div>
-      <details className="rounded-lg border border-accent/20 p-2.5">
-        <summary className="cursor-pointer text-sm font-semibold">Mehr Fragen entdecken</summary>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {moreQuick.map(text => <button key={text} type="button" className="btn-ghost min-h-11 px-2.5 text-xs" onClick={() => ask(text)}>{text}</button>)}
+      <details ref={questionBrowser} className="rounded-xl border border-accent/25 bg-accent/5 p-2.5" data-bodyquest-coach-questions>
+        <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-accent">
+          Alle Fragen entdecken <span className="ml-1 text-xs text-muted">({getCoachQuestions().length})</span>
+        </summary>
+        <div className="grid gap-2 pb-1">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Themen für Fragen">
+            {(Object.entries(coachTopics) as [CoachTopic, string][]).map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={topic === id}
+                onClick={() => { setTopic(id); questionList.current?.scrollTo({ top: 0 }); }}
+                className={`${topic === id ? "btn-primary" : "btn-ghost"} min-h-11 px-2.5 text-xs`}>{label}</button>
+            ))}
+          </div>
+          <p aria-live="polite" className="px-1 text-xs text-muted">{suggested.length} Fragen</p>
+          <ul ref={questionList} aria-label="Vorgeschlagene Fragen" className="max-h-52 divide-y divide-accent/15 overflow-y-auto rounded-lg border border-accent/20 bg-bg">
+            {suggested.map(({ question: text, entry }) => (
+              <li key={entry.id}>
+                <button type="button" onClick={() => chooseQuestion(text, entry)}
+                  className="flex min-h-11 w-full items-center justify-between gap-2 px-2.5 py-2 text-left text-sm motion-safe:transition-colors hover:bg-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+                  <span>{text}</span><ChevronRight size={15} className="shrink-0 text-accent" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       </details>
       {result && (
-        <div className="space-y-3 rounded-xl border border-accent/25 bg-accent/5 p-3" aria-label="Antwort vom Health-Coach" aria-live="polite">
+        <div ref={answer} tabIndex={-1} role="region" className="scroll-m-14 space-y-3 rounded-xl border border-accent/25 bg-accent/5 p-3" aria-label="Antwort vom Health-Coach" aria-live="polite">
           {result.mode === "urgent" && <p className="rounded-lg border border-amber-400/40 p-3 text-sm">Wenn du gerade starke Brustschmerzen, schwere Atemnot oder andere akute Notfallzeichen hast, ruf in Deutschland den Notruf 112. Dieses Lexikon kann die Situation nicht einschätzen. <a href="https://gesund.bund.de/notfallnummern" target="_blank" rel="noopener noreferrer" className="text-accent underline">Notruf-Informationen</a></p>}
           {result.mode === "care" && <p className="text-sm">Bei Beschwerden, Medikamenten oder einem möglichen Mangel ist eine persönliche Abklärung sinnvoll. Das Lexikon stellt keine Diagnosen und gibt keine individuellen Einnahmeempfehlungen.</p>}
           {result.mode === "unknown" && <p className="text-sm">Dazu habe ich keine passende belegte Antwort. Versuch ein Stichwort wie „Kreatin“, „Schlaf“ oder „Kohlenhydrate“.</p>}
