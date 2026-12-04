@@ -378,15 +378,20 @@ export default function HealthPage() {
       </header>
       {message && <p role="status" className="text-sm text-accent">{message}</p>}
       <nav className="flex flex-wrap gap-2" aria-label="Health-Schnellzugriff">
-        <a href="#health-food" className="btn-ghost px-3 text-sm">Ernährung</a>
-        <a href="#health-water" className="btn-ghost px-3 text-sm">Wasser</a>
-        <a href="#health-sleep" className="btn-ghost px-3 text-sm">Schlaf</a>
-        <a href="#health-lexicon" className="btn-primary px-3 text-sm">Health-Lexikon</a>
-        <a href="#health-supplements" className="btn-ghost px-3 text-sm">Supplements</a>
+        {[
+          ["health-food","Ernährung"],
+          ["health-water","Wasser"],
+          ...(user ? [["health-water-reminder","Trink-Erinnerung"]] : []),
+          ["health-steps","Schritte"],
+          ["health-sleep","Schlaf"],
+          ["health-lexicon","Health-Lexikon"],
+          ["health-supplements","Supplements"],
+          ["health-notes","Notizen"],
+        ].map(([id,label]) => <a key={id} href={`#${id}`} className={`${id==="health-lexicon"?"btn-primary":"btn-ghost"} min-h-11 px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent`}>{label}</a>)}
       </nav>
 
       <section className="card grid gap-4">
-        <h2 id="health-food" className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> Ernährung</h2>
+        <h2 id="health-food" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> Ernährung</h2>
         <div className="grid grid-cols-2 gap-2">
           {([
             ["Kalorien", "kcal", sum(data.meals, "kcal")],
@@ -551,7 +556,7 @@ export default function HealthPage() {
       </section>
 
       <section className="card grid gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-semibold"><Footprints className="text-accent" /> Schritte</h2>
+        <h2 id="health-steps" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Footprints className="text-accent" /> Schritte</h2>
         <p className="text-2xl font-bold">{data.steps.toLocaleString("de-DE")} <span className="text-sm font-normal text-muted">/ {STEPS_GOAL.toLocaleString("de-DE")}</span></p>
         <ProgressBar value={data.steps} goal={STEPS_GOAL} label="Schrittziel" />
         <div className="flex gap-2">
@@ -562,7 +567,7 @@ export default function HealthPage() {
       </section>
 
       <section className="card grid gap-3">
-        <h2 id="health-water" className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Droplets className="text-accent" /> Wasser</h2>
+        <h2 id="health-water" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Droplets className="text-accent" /> Wasser</h2>
         <p className="text-2xl font-bold">{format(data.waterMl / 1000)} L <span className="text-sm font-normal text-muted">/ {format(WATER_GOAL / 1000)} L</span></p>
         <ProgressBar value={data.waterMl} goal={WATER_GOAL} label="Trinkziel" />
         <div className="flex flex-wrap gap-2">
@@ -577,7 +582,7 @@ export default function HealthPage() {
       </section>
 
       <section className="card grid gap-3">
-        <h2 id="health-sleep" className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Moon className="text-accent" /> Schlaf</h2>
+        <h2 id="health-sleep" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Moon className="text-accent" /> Schlaf</h2>
         <p className="text-2xl font-bold">{Math.floor(data.sleepMinutes / 60)} h {data.sleepMinutes % 60} min <span className="text-sm font-normal text-muted">/ 8 h</span></p>
         <ProgressBar value={data.sleepMinutes} goal={SLEEP_GOAL} label="Schlafziel" />
         <div className="flex flex-wrap items-center gap-2">
@@ -592,7 +597,7 @@ export default function HealthPage() {
       <HealthLexicon />
 
       <section className="card grid gap-3">
-        <h2 id="health-supplements" className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Pill className="text-accent" /> Supplements</h2>
+        <h2 id="health-supplements" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Pill className="text-accent" /> Supplements</h2>
         {data.supplements.length === 0 && <p className="text-sm text-muted">Noch keine Supplements für diesen Tag.</p>}
         {data.supplements.map(s => (
           <div key={s.id} className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
@@ -646,7 +651,7 @@ export default function HealthPage() {
       </section>
 
       <section className="card grid gap-3">
-        <h2 className="flex items-center gap-2 text-xl font-semibold"><NotebookPen className="text-accent" /> Meine Notizen</h2>
+        <h2 id="health-notes" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><NotebookPen className="text-accent" /> Meine Notizen</h2>
         <textarea className="min-h-28 w-full rounded-xl border border-white/20 bg-transparent p-3"
           aria-label="Tagesnotiz" maxLength={2000} placeholder="Wie lief dein Tag? Training, Ernährung, Motivation ..."
           value={data.note} onChange={e => setData(old => ({ ...old, note: e.target.value }))} />

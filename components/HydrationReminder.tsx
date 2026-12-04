@@ -46,7 +46,7 @@ export function HydrationReminder({ userId }: { userId:string }) {
   }
 
   const due=now && hydrationIsDue(settings,now);
-  return <div id="health-water-reminder" className="scroll-m-4">
+  return <div id="health-water-reminder" tabIndex={-1} className="scroll-m-4">
     {due && <div className="mb-2 rounded-xl border border-accent/30 bg-accent/10 p-3">
       <p role="status" className="text-sm font-semibold">Zeit für eine Trinkpause.</p>
       <button type="button" className="min-h-11 text-sm underline underline-offset-2"

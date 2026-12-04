@@ -37,7 +37,7 @@ export function HealthLexicon() {
   return (
     <section className="card grid gap-4" aria-labelledby="health-lexicon">
       <header>
-        <h2 id="health-lexicon" className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><BookOpen className="text-accent" aria-hidden="true" /> Health-Lexikon</h2>
+        <h2 id="health-lexicon" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><BookOpen className="text-accent" aria-hidden="true" /> Health-Lexikon</h2>
         <p className="mt-1 text-sm text-muted">Kurz erklärt und mit Fachquellen: Ernährung, Supplements, Training und Erholung.</p>
       </header>
 
