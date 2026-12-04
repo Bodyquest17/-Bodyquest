@@ -73,3 +73,16 @@ test("Coach question list covers every sourced article exactly once and has four
   assert.equal(filtered.length, allQuestions.length);
   assert.equal(getCoachQuestions("recovery").find(item => item.entry.id === "soreness").question, "Was bedeutet Muskelkater?");
 });
+
+test("Coach question search matches aliases, prefixes and German spellings within the selected topic", async () => {
+  const { getCoachQuestions } = await import("../lib/healthCoachQuestions.mjs");
+  const ids = (topic, search) => getCoachQuestions(topic, search).map(item => item.entry.id);
+  assert.deepEqual(ids("all", "  ISOclear "), ["whey"]);
+  assert.deepEqual(ids("all", "muskelkat"), ["soreness"]);
+  assert.deepEqual(ids("fitness", "aufwaermen"), ["warmup"]);
+  assert.deepEqual(ids("fitness", "aufwärmen"), ["warmup"]);
+  assert.deepEqual(ids("supplements", "fischöl algenöl"), ["omega"]);
+  assert.deepEqual(ids("recovery", "fischöl"), []);
+  assert.deepEqual(ids("all", "Planet Jupiter"), []);
+  assert.equal(ids("all", "  ").length, healthEntries.length);
+});

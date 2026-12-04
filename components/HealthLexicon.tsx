@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { BookOpen, ChevronRight, MessageCircle, Search } from "lucide-react";
+import { BookOpen, ChevronRight, MessageCircle, Search, X } from "lucide-react";
 import { consultHealthLexicon, findHealthEntries, healthCategories, type HealthCategory, type HealthEntry } from "@/lib/healthLexicon.mjs";
 
 import { coachTopics, getCoachQuestions, type CoachTopic } from "@/lib/healthCoachQuestions.mjs";
@@ -22,15 +22,23 @@ function EntryBody({ entry }: { entry: HealthEntry }) {
 
 export function HealthCoach({ compact = false }: { compact?: boolean }) {
   const instance = useId();
+  const searchId = `${instance}-search`;
   const inputId = compact ? `${instance}-question` : "health-lex-question";
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<ReturnType<typeof consultHealthLexicon> | null>(null);
 
   const [topic, setTopic] = useState<CoachTopic>("all");
+  const [search, setSearch] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
   const questionBrowser = useRef<HTMLDetailsElement>(null);
   const questionList = useRef<HTMLUListElement>(null);
   const answer = useRef<HTMLDivElement>(null);
-  const suggested = getCoachQuestions(topic);
+  const suggested = getCoachQuestions(topic, search);
+
+  function filterQuestions(value: string) {
+    setSearch(value);
+    questionList.current?.scrollTo({ top: 0 });
+  }
 
   function chooseQuestion(value: string, entry: HealthEntry) {
     setQuestion(value);
@@ -66,6 +74,20 @@ export function HealthCoach({ compact = false }: { compact?: boolean }) {
           Alle Fragen entdecken <span className="ml-1 text-xs text-muted">({getCoachQuestions().length})</span>
         </summary>
         <div className="grid gap-2 pb-1">
+          <label htmlFor={searchId} className="flex items-center gap-1.5 px-1 text-sm font-semibold">
+            <Search size={15} aria-hidden="true" /> Fragen suchen
+          </label>
+          <div className="relative">
+            <input ref={searchInput} id={searchId} type="search" value={search} maxLength={100}
+              onChange={event => filterQuestions(event.target.value)} autoComplete="off" spellCheck={false}
+              placeholder="Z. B. IsoClear oder Muskelkater" className="field min-h-11 w-full pr-12 [&::-webkit-search-cancel-button]:appearance-none"
+              data-bodyquest-coach-search />
+            {search && <button type="button" aria-label="Suche leeren"
+              onClick={() => { filterQuestions(""); searchInput.current?.focus(); }}
+              className="absolute inset-y-0 right-0 grid min-w-11 place-items-center rounded-lg text-muted hover:text-accent focus-visible:outline focus-visible:outline-accent">
+              <X size={16} aria-hidden="true" />
+            </button>}
+          </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Themen für Fragen">
             {(Object.entries(coachTopics) as [CoachTopic, string][]).map(([id, label]) => (
               <button key={id} type="button" aria-pressed={topic === id}
@@ -73,8 +95,10 @@ export function HealthCoach({ compact = false }: { compact?: boolean }) {
                 className={`${topic === id ? "btn-primary" : "btn-ghost"} min-h-11 px-2.5 text-xs`}>{label}</button>
             ))}
           </div>
-          <p aria-live="polite" className="px-1 text-xs text-muted">{suggested.length} Fragen</p>
-          <ul ref={questionList} aria-label="Vorgeschlagene Fragen" className="max-h-52 divide-y divide-accent/15 overflow-y-auto rounded-lg border border-accent/20 bg-bg">
+          <p role="status" className="px-1 text-xs text-muted">{suggested.length === 0 ? "Keine passenden Fragen." : suggested.length === 1 ? "1 Frage" : `${suggested.length} Fragen`}</p>
+          {suggested.length === 0 && topic !== "all" && <button type="button" onClick={() => { setTopic("all"); searchInput.current?.focus(); }}
+            className="btn-ghost min-h-11 px-2.5 text-xs">In allen Themen suchen</button>}
+          {suggested.length > 0 && <ul ref={questionList} aria-label="Vorgeschlagene Fragen" className="max-h-52 divide-y divide-accent/15 overflow-y-auto rounded-lg border border-accent/20 bg-bg">
             {suggested.map(({ question: text, entry }) => (
               <li key={entry.id}>
                 <button type="button" onClick={() => chooseQuestion(text, entry)}
@@ -83,7 +107,7 @@ export function HealthCoach({ compact = false }: { compact?: boolean }) {
                 </button>
               </li>
             ))}
-          </ul>
+          </ul>}
         </div>
       </details>
       {result && (
