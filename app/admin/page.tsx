@@ -193,7 +193,7 @@ xp: proof.xp,
         <div className="card">
           <p className="font-semibold">Keine offenen Nachweise</p>
           <p className="mt-1 text-sm text-muted">
-            Neue Fotos erscheinen hier, sobald Mitglieder
+            Neue Nachweise erscheinen hier, sobald Mitglieder
             ihre Missionen einreichen.
           </p>
         </div>

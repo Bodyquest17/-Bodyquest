@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { QuestHistoryArchive } from "@/components/QuestHistoryArchive";
 import { questDay } from "@/lib/adaptiveQuests.mjs";
 import { QUEST_PROOF_IMAGE_TYPES, questProofImageError } from "@/lib/questProofImage.mjs";
-import { PROOF_ACCEPT, proofMedia } from "@/lib/proofMedia.mjs";
+import { PROOF_ACCEPT, proofMedia, proofPath } from "@/lib/proofMedia.mjs";
 import { type Mission } from "@/components/MissionCard";
 import { PersonalQuestWeek } from "@/components/PersonalQuestWeek";
 import { TodayQuestList } from "@/components/TodayQuestList";
@@ -36,31 +36,31 @@ export default function QuestsPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [selectedMission, setSelectedMission] = useState<Mission | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<{ file:File; url:string } | null>(null);
-  const [decodedImage, setDecodedImage] = useState<File|null>(null);
+  const [proofPreview, setProofPreview] = useState<{ file:File; url:string } | null>(null);
+  const [previewReadyFile, setPreviewReadyFile] = useState<File|null>(null);
   const [msg, setMsg] = useState("");
   const [success, setSuccess] = useState("");
 
   const inputRef = useRef<HTMLInputElement>(null);
   const video = videoProofEnabled && Boolean(file?.type.startsWith("video/"));
-  const previewUrl = imagePreview?.file === file ? imagePreview?.url : null;
+  const previewUrl = proofPreview?.file === file ? proofPreview?.url : null;
 
   useEffect(() => {
-    if (!file) { setImagePreview(null); return; }
+    if (!file) { setProofPreview(null); return; }
     const url = URL.createObjectURL(file);
-    setImagePreview({ file,url });
+    setProofPreview({ file,url });
     return () => URL.revokeObjectURL(url);
   },[file]);
 
-  function clearProofImage() {
+  function clearProofSelection() {
     setFile(null);
-    setDecodedImage(null);
+    setPreviewReadyFile(null);
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  function selectProofImage(next?: File) {
+  function selectProofFile(next?: File) {
     if (!next) return;
-    clearProofImage();
+    clearProofSelection();
     const imageError = proofSelectionError(next);
     setMsg(imageError);
     if (!imageError) setFile(next);
@@ -108,7 +108,7 @@ export default function QuestsPage() {
     if (!mission) return;
 
     setSelectedMission(mission);
-    clearProofImage();
+    clearProofSelection();
     setMsg("");
     setSuccess("");
   }
@@ -116,12 +116,12 @@ export default function QuestsPage() {
   function closeUpload() {
     if (busy) return;
     setSelectedMission(null);
-    clearProofImage();
+    clearProofSelection();
     setMsg("");
   }
 
   async function submitProof() {
-    if (!selectedMission || !file || decodedImage !== file || busy) return;
+    if (!selectedMission || !file || previewReadyFile !== file || busy) return;
     const imageError = proofSelectionError(file);
     if (imageError) { setMsg(imageError); return; }
 
@@ -143,10 +143,7 @@ export default function QuestsPage() {
       const userId = authData.user.id;
       const format = proofMedia(file.type,file.size);
       if (!("extension" in format)) throw new Error(format.error);
-      const extension = format.extension;
-
-      const imagePath =
-        `${userId}/${missionId}/${crypto.randomUUID()}.${extension}`;
+      const imagePath = proofPath(userId, missionId, crypto.randomUUID(), format.extension);
 
       const { error: uploadError } = await sb.storage
         .from("mission-proofs")
@@ -170,7 +167,7 @@ export default function QuestsPage() {
       }
 
       setSelectedMission(null);
-      clearProofImage();
+      clearProofSelection();
       setSuccess(
         `Nachweis eingereicht! Dein ${video ? "Video" : "Foto"} wartet auf die Adminprüfung.`
       );
@@ -206,7 +203,7 @@ export default function QuestsPage() {
         subtitle="Jede Mission bringt dich deinem Ziel näher!"
       />
 
-      {msg && (
+      {msg && !selectedMission && (
         <p role="alert" className="mb-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">
           {msg}
         </p>
@@ -264,7 +261,7 @@ export default function QuestsPage() {
               type="file"
               accept={videoProofEnabled ? PROOF_ACCEPT : QUEST_PROOF_IMAGE_TYPES.join(",")}
               className="hidden"
-              onChange={(e) => selectProofImage(e.target.files?.[0])}
+              onChange={(e) => selectProofFile(e.target.files?.[0])}
             />
 
             <button
@@ -290,13 +287,17 @@ export default function QuestsPage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {video ? <video key={previewUrl} controls playsInline preload="metadata" src={previewUrl} aria-label="Vorschau des ausgewählten Videos"
                 className="max-h-44 w-full rounded-lg bg-black"
-                onLoadedMetadata={()=>setDecodedImage(file)}
-                onError={()=>{setDecodedImage(null);setMsg("Dieses Video lässt sich hier nicht öffnen. Versuch MP4 oder ein Foto.");}} /> : <img src={previewUrl} alt="Ausgewählter Missionsnachweis" className="max-h-40 w-full rounded-lg bg-black/40 object-contain"
-                onLoad={() => setDecodedImage(file)}
-                onError={() => { setDecodedImage(null); setMsg("Dieses Bild kann nicht geöffnet werden. Bitte wähle ein anderes."); }} />}
+                onLoadedMetadata={event=>{
+                  const media = event.currentTarget;
+                  if (media.videoWidth > 0 && media.videoHeight > 0 && Number.isFinite(media.duration) && media.duration > 0) setPreviewReadyFile(file);
+                  else { setPreviewReadyFile(null); setMsg("Dieses Video enthält keine lesbare Videospur. Versuch MP4 oder ein Foto."); }
+                }}
+                onError={()=>{setPreviewReadyFile(null);setMsg("Dieses Video lässt sich hier nicht öffnen. Versuch MP4 oder ein Foto.");}} /> : <img src={previewUrl} alt="Ausgewählter Missionsnachweis" className="max-h-40 w-full rounded-lg bg-black/40 object-contain"
+                onLoad={() => setPreviewReadyFile(file)}
+                onError={() => { setPreviewReadyFile(null); setMsg("Dieses Bild kann nicht geöffnet werden. Bitte wähle ein anderes."); }} />}
               <p className="break-all text-xs text-muted">{file.name}</p>
               <button type="button" className="btn-ghost min-h-11 px-2.5 text-sm" disabled={Boolean(busy)}
-                onClick={() => { clearProofImage(); setMsg(""); }}>{video?"Video entfernen":"Foto entfernen"}</button>
+                onClick={() => { clearProofSelection(); setMsg(""); }}>{video?"Video entfernen":"Foto entfernen"}</button>
             </figure>}
 
             {msg && (
@@ -308,7 +309,7 @@ export default function QuestsPage() {
             <button
               type="button"
               className="btn-primary w-full"
-              disabled={!file || decodedImage !== file || Boolean(busy)}
+              disabled={!file || previewReadyFile !== file || Boolean(busy)}
               onClick={() => void submitProof()}
             >
               {busy
