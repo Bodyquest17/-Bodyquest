@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Camera, LogOut, TrendingUp, ChevronRight } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
+import { RankBadge } from "@/components/RankBadge";
 import PremiumUnlock from "@/components/PremiumUnlock";
 import { PREMIUM_LEVEL } from "@/lib/premiumPlans";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
-import { GOALS, goalLabel, rankForLevel } from "@/lib/goals";
+import { GOALS, goalLabel } from "@/lib/goals";
 
 const num = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -152,9 +153,12 @@ export default function ProfilePage() {
             : <Camera className="absolute inset-0 m-auto h-8 w-8 text-muted" aria-hidden />}
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "avatars")} />
         </label>
-        <div>
-          <p className="font-display text-2xl font-bold">{profile.username ?? "Athlet"}</p>
-          <p className="text-sm text-muted">Level {profile.level} · {rankForLevel(profile.level)} · {profile.total_xp} XP</p>
+        <div className="min-w-0">
+          <p className="break-words font-display text-2xl font-bold">{profile.username ?? "Athlet"}</p>
+          <div className="my-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="text-sm text-muted">Level {profile.level} · {profile.total_xp} XP</p>
+            <RankBadge level={profile.level} />
+          </div>
           <p className="text-sm text-muted">Ziel: {goalLabel(profile.goal_primary)}</p>
         </div>
       </section>

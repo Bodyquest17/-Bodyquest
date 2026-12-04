@@ -19,11 +19,4 @@ export const CATEGORY_LABEL: Record<string, string> = {
 };
 export const DIFFICULTY_LABEL = ["", "Leicht", "Mittel", "Schwer"];
 
-export function rankForLevel(level: number): string {
-  if (level <= 5) return "Rookie";
-  if (level <= 10) return "Challenger";
-  if (level <= 20) return "Athlete";
-  if (level <= 35) return "Warrior";
-  if (level <= 50) return "Elite";
-  return "Legend";
-}
+export { rankForLevel } from "./ranks";
