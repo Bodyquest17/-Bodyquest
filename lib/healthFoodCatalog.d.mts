@@ -3,5 +3,6 @@ export type Food = {name:string;kcal:number;protein:number;carbs:number;fat:numb
 export type BasicFood = Food & {category:Exclude<FoodCategory,"all">};
 export const foodCategories: Readonly<Record<FoodCategory,string>>;
 export const basicFoods: BasicFood[];
+export function readFoodFavorites(raw: unknown): string[];
 export function findBasicFoods(category: FoodCategory, input: string): BasicFood[];
 export function parseFoodProducts(input: unknown): Food[];

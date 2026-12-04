@@ -4,13 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Droplets, Footprints, Moon, NotebookPen, Save,
-  Utensils, Pill, Trash2, ChevronLeft, ChevronRight, Search, Calculator,
+  Utensils, Pill, Trash2, ChevronLeft, ChevronRight, Search, Calculator, Star,
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import { HydrationReminder } from "@/components/HydrationReminder";
 import { HealthCoach, HealthLexicon } from "@/components/HealthLexicon";
-import { foodCategories, findBasicFoods, parseFoodProducts, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
+import { foodCategories, findBasicFoods, parseFoodProducts, readFoodFavorites, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
 import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
 
@@ -176,7 +176,39 @@ export default function HealthPage() {
   const [foodCategory, setFoodCategory] = useState<FoodCategory>("all");
   const [foodQuery, setFoodQuery] = useState("");
   const [foodCount, setFoodCount] = useState(4);
-  const localFoods = findBasicFoods(foodCategory, foodQuery);
+  const favoriteKey = user ? `bodyquest-food-favorites:${user.id}` : "";
+  const [storedFavorites, setStoredFavorites] = useState<{ key: string; names: string[] } | null>(null);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [favoriteNotice, setFavoriteNotice] = useState("");
+  const favoritesReady = Boolean(favoriteKey && storedFavorites?.key === favoriteKey);
+  const favoriteNames = storedFavorites?.key === favoriteKey ? storedFavorites.names : [];
+  const localFoods = findBasicFoods(foodCategory, foodQuery).filter(food => !favoritesOnly || favoriteNames.includes(food.name));
+
+  useEffect(() => {
+    setFavoritesOnly(false);
+    setFavoriteNotice("");
+    if (!favoriteKey) { setStoredFavorites(null); return; }
+    try {
+      setStoredFavorites({ key: favoriteKey, names: readFoodFavorites(localStorage.getItem(favoriteKey)) });
+    } catch {
+      setStoredFavorites(null);
+      setFavoriteNotice("Dieser Browser erlaubt keine dauerhaften Favoriten.");
+    }
+  }, [favoriteKey]);
+
+  function toggleFoodFavorite(name: string) {
+    if (!favoritesReady) return;
+    try {
+      const current = readFoodFavorites(localStorage.getItem(favoriteKey));
+      const wasFavorite = current.includes(name);
+      const names = wasFavorite ? current.filter(item => item !== name) : [...current, name];
+      localStorage.setItem(favoriteKey, JSON.stringify(names));
+      setStoredFavorites({ key: favoriteKey, names });
+      setFavoriteNotice(wasFavorite ? `${name} aus Favoriten entfernt.` : `${name} als Favorit gespeichert.`);
+    } catch {
+      setFavoriteNotice("Favorit konnte nicht in diesem Browser gespeichert werden.");
+    }
+  }
   const searchRequest = useRef<AbortController | null>(null);
   useEffect(() => () => searchRequest.current?.abort(), []);
   const [foodResults, setFoodResults] = useState<Food[]>([]);
@@ -457,6 +489,14 @@ export default function HealthPage() {
         </div>
         <div className="grid gap-3 rounded-xl border border-accent/25 p-3" aria-labelledby="health-food-picker">
           <h3 id="health-food-picker" className="flex items-center gap-2 font-semibold"><Search size={18} aria-hidden="true" /> Lebensmittel auswählen</h3>
+          {favoritesReady && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <button type="button" className={`${favoritesOnly ? "btn-primary" : "btn-ghost"} min-h-11 px-3 text-sm`}
+              aria-pressed={favoritesOnly} onClick={() => { setFavoritesOnly(value => !value); setFoodCount(4); }}>
+              <Star size={16} aria-hidden="true" /> Nur Favoriten ({favoriteNames.length})
+            </button>
+            <span className="text-xs text-muted">Nur in diesem Browser</span>
+          </div>}
+          {favoriteNotice && <p role="status" className="text-xs text-muted">{favoriteNotice}</p>}
           <label htmlFor="health-food-category" className="text-sm font-semibold">Kategorie</label>
           <select id="health-food-category" className={fieldClass + " bg-surface"} value={foodCategory}
             onChange={event => { setFoodCategory(event.target.value as FoodCategory); clearFoodSearch(); chooseFood(null); }}>
@@ -467,18 +507,29 @@ export default function HealthPage() {
             onChange={event => { setFoodQuery(event.target.value); clearFoodSearch(); chooseFood(null); }}
             placeholder="z. B. Hähnchen, Kichererbsen …" />
           <p role="status" className="text-xs text-muted">
-            {localFoods.length ? `${localFoods.length} Treffer · ohne Online-Suche` : "Kein Grundnahrungsmittel in dieser Auswahl."}
+            {localFoods.length ? `${localFoods.length} Treffer · ohne Online-Suche` : favoritesOnly
+              ? (favoriteNames.length ? "Keine Favoriten passen zu Kategorie und Suche." : "Noch keine Favoriten. Tippe auf den Stern neben einem Lebensmittel.")
+              : "Kein Grundnahrungsmittel in dieser Auswahl."}
           </p>
           {localFoods.length > 0 && <div className="grid gap-2 min-[365px]:grid-cols-2" role="group" aria-label="Grundnahrungsmittel">
-            {localFoods.slice(0,foodCount).map(food => <button key={food.name} type="button" aria-pressed={chosenFood === food} onClick={() => chooseFood(food)}
-              className={`min-h-11 min-w-0 break-words rounded-lg border px-3 py-2 text-start text-sm ${chosenFood === food ? "border-accent bg-accent/15 text-accent" : "border-accent/20 bg-accent/5 text-paper hover:border-accent/50"}`}>
-              {food.name}
-            </button>)}
+            {localFoods.slice(0,foodCount).map(food => {
+              const favorite = favoriteNames.includes(food.name);
+              return <div key={food.name} className="flex min-w-0 items-stretch gap-1">
+                <button type="button" aria-pressed={chosenFood === food} onClick={() => chooseFood(food)}
+                  className={`min-h-11 min-w-0 flex-1 break-words rounded-lg border px-3 py-2 text-start text-sm ${chosenFood === food ? "border-accent bg-accent/15 text-accent" : "border-accent/20 bg-accent/5 text-paper hover:border-accent/50"}`}>
+                  {food.name}
+                </button>
+                {favoritesReady && <button type="button" className="btn-ghost h-11 min-w-11 shrink-0 px-0"
+                  aria-label={`Favorit: ${food.name}`} aria-pressed={favorite} onClick={() => toggleFoodFavorite(food.name)}>
+                  <Star size={18} aria-hidden="true" className={favorite ? "fill-accent text-accent" : "text-muted"} />
+                </button>}
+              </div>;
+            })}
           </div>}
           {localFoods.length > 4 && <button type="button" className="min-h-11 text-sm font-medium underline underline-offset-2" onClick={() => setFoodCount(foodCount >= localFoods.length ? 4 : foodCount + 4)}>
             {foodCount >= localFoods.length ? "Weniger anzeigen" : "Weitere anzeigen"}
           </button>}
-          {foodQuery.trim().length >= 2 && <details className="rounded-lg border border-accent/20 p-2.5">
+          {!favoritesOnly && foodQuery.trim().length >= 2 && <details className="rounded-lg border border-accent/20 p-2.5">
             <summary className="cursor-pointer text-sm font-semibold">Markenprodukte online suchen</summary>
             <div className="mt-2 grid gap-2">
               <p className="text-xs text-muted">Nur dein Suchbegriff geht an Open Food Facts. Diese separate Suche umfasst alle Kategorien.</p>
