@@ -4,11 +4,18 @@ import { useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CalendarDays, History } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import type { Mission } from "@/components/MissionCard";
-import { historyDayLabel, historyMonthLabel, questHistoryIndex, questMonthCells, summarizeHistoryDay } from "@/lib/questHistoryCalendar.mjs";
+import { filterQuestHistory, type QuestHistoryFilter, historyDayLabel, historyMonthLabel, questHistoryIndex, questMonthCells, summarizeHistoryDay } from "@/lib/questHistoryCalendar.mjs";
 
 export type HistoryMission = Pick<Mission, "id" | "mission_date" | "title" | "status" | "xp">;
 
 const weekLabels = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+const historyFilters: {id: QuestHistoryFilter; label: string}[] = [
+  {id:"all",label:"Alle"},
+  {id:"done",label:"Erledigt"},
+  {id:"pending",label:"In Prüfung"},
+  {id:"rejected",label:"Abgelehnt"},
+  {id:"open",label:"Offen"},
+];
 
 function historyStatus(m: HistoryMission) {
   switch (m.status) {
@@ -22,13 +29,15 @@ function historyStatus(m: HistoryMission) {
 
 export function QuestHistorySlider({ missions }: { missions: HistoryMission[] }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const [filter, setFilter] = useState<QuestHistoryFilter>("all");
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const { days, byDate, months } = useMemo(() => questHistoryIndex(missions), [missions]);
+  const available = useMemo(() => questHistoryIndex(missions), [missions]);
+  const { days, byDate, months } = useMemo(() => filter === "all" ? available : questHistoryIndex(filterQuestHistory(missions, filter)), [available, missions, filter]);
   const index = Math.max(0, days.findIndex(([date]) => date === picked));
   const day = days[index];
   const monthIndex = Math.max(0, months.findIndex(([month]) => month === day?.[0].slice(0,7)));
   const month = months[monthIndex]?.[0];
-  const totals = day ? summarizeHistoryDay(day[1]) : null;
+  const totals = day ? summarizeHistoryDay(available.byDate.get(day[0]) ?? day[1]) : null;
 
   function moveMonth(delta: number) {
     const next = months[monthIndex + delta];
@@ -46,6 +55,18 @@ export function QuestHistorySlider({ missions }: { missions: HistoryMission[] })
         <h2 id="quest-history-heading" className="font-display text-2xl font-semibold">Verlauf</h2>
         {days.length > 1 && <span className="text-xs text-muted">Wischen oder blättern</span>}
       </div>
+      {available.days.length > 0 && <div className="mb-3 grid gap-2" data-bodyquest-history-filters>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Verlauf nach Status filtern">
+          {historyFilters.map(({id,label}) => (
+            <button type="button" key={id} aria-pressed={filter === id}
+              className={`${filter === id ? "btn-primary" : "btn-ghost"} min-h-11 px-2.5 text-xs`}
+              onClick={() => setFilter(id)}>{label}</button>
+          ))}
+        </div>
+        <p role="status" className="text-xs text-muted">
+          {filter === "all" ? "Alle geladenen Missionen" : days.length === 0 ? "Keine Treffer in den geladenen Tagen" : `${days.length} ${days.length === 1 ? "passender Tag" : "passende Tage"}`}
+        </p>
+      </div>}
       {day ? (
         <div className="card space-y-3">
           {month && <details className="rounded-xl border border-accent/25 p-2.5" data-bodyquest-history-calendar>
@@ -72,7 +93,7 @@ export function QuestHistorySlider({ missions }: { missions: HistoryMission[] })
                   </button>;
                 })}
               </div>
-              <p className="text-xs text-muted">Goldene Tage haben Einträge. Nachgeladene Missionen erscheinen auch hier.</p>
+              <p className="text-xs text-muted">Goldene Tage haben Einträge für den gewählten Filter. Nachgeladene Missionen erscheinen auch hier.</p>
             </div>
           </details>}
           <div className="flex items-center justify-between gap-2" role="group" aria-label="Verlaufstage wechseln">
@@ -97,7 +118,7 @@ export function QuestHistorySlider({ missions }: { missions: HistoryMission[] })
           >
             <h3 className="mb-2 font-semibold" aria-live="polite">{historyDayLabel(day[0])}</h3>
             {totals && <p className="mb-3 text-xs text-muted">
-              {totals.done} erledigt · {totals.pending} in Prüfung · {totals.rejected} abgelehnt · {totals.open} offen · <strong className="text-accent">{totals.xp} XP</strong>
+              Gesamt am Tag: {totals.done} erledigt · {totals.pending} in Prüfung · {totals.rejected} abgelehnt · {totals.open} offen · <strong className="text-accent">{totals.xp} XP</strong>
             </p>}
             <ul className="grid gap-1.5 text-sm">
               {day[1].map(mission => {
@@ -107,6 +128,8 @@ export function QuestHistorySlider({ missions }: { missions: HistoryMission[] })
             </ul>
           </div>
         </div>
+      ) : available.days.length > 0 ? (
+        <EmptyState icon={History} title="Keine Missionen mit diesem Status" text="Wähle einen anderen Filter oder lade ältere Missionen, wenn weitere verfügbar sind." />
       ) : <EmptyState icon={History} title="Noch kein Verlauf" text="Hier siehst du deine vergangenen Missionen." />}
     </section>
   );

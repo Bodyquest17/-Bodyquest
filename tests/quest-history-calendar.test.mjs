@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {historyDayLabel, isQuestHistoryDay, questHistoryIndex, questMonthCells, summarizeHistoryDay} from "../lib/questHistoryCalendar.mjs";
+import {filterQuestHistory, historyDayLabel, isQuestHistoryDay, questHistoryIndex, questMonthCells, summarizeHistoryDay} from "../lib/questHistoryCalendar.mjs";
 
 test("calendar aligns weekdays, supports leap day, and never spills into another month", () => {
   const feb = questMonthCells("2024-02");
@@ -28,4 +28,22 @@ test("only completed missions contribute to the displayed XP", () => {
     {status:"approved",xp:30},{status:"done",xp:10},{status:"pending",xp:80},
     {status:"rejected",xp:50},{status:"open",xp:20},
   ]), {done:2,pending:1,rejected:1,open:1,xp:40});
+});
+
+
+test("filters across calendar days, combines approved and done, and does not change the original history", () => {
+  const fixtures = [
+    {mission_date:"2026-10-15",status:"approved",xp:25},
+    {mission_date:"2026-11-15",status:"done",xp:10},
+    {mission_date:"2026-12-01",status:"pending",xp:30},
+    {mission_date:"2026-12-01",status:"rejected",xp:50},
+    {mission_date:"2026-12-02",status:"open",xp:30},
+  ];
+  assert.deepEqual(filterQuestHistory(fixtures,"done"),fixtures.slice(0,2));
+  assert.deepEqual(questHistoryIndex(filterQuestHistory(fixtures,"rejected")).months,[["2026-12","2026-12-01"]]);
+  assert.deepEqual(filterQuestHistory(fixtures,"pending"),[fixtures[2]]);
+  assert.deepEqual(filterQuestHistory(fixtures,"open"),[fixtures[4]]);
+  assert.equal(filterQuestHistory(fixtures,"all").length,5);
+  assert.deepEqual(filterQuestHistory([],"rejected"),[]);
+  assert.equal(summarizeHistoryDay(fixtures).xp,35);
 });
