@@ -1,6 +1,7 @@
 "use client";
 
 import { SocialProfileEditor } from "@/components/SocialProfile";
+import { ProfileGender } from "@/components/ProfileGender";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -182,6 +183,7 @@ export default function ProfilePage() {
           <label className="grid gap-1 text-sm text-muted">Alter<input className="field" inputMode="numeric" value={f.age} onChange={(e) => setF({ ...f, age: e.target.value })} /></label>
           <label className="grid gap-1 text-sm text-muted">Größe (cm)<input className="field" inputMode="numeric" value={f.height} onChange={(e) => setF({ ...f, height: e.target.value })} /></label>
         </div>
+        {user && <ProfileGender key={user.id} userId={user.id} />}
         <label className="grid gap-1 text-sm text-muted">Trainingsniveau
           <select className="field" value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })}>
             <option value="anfaenger">Anfänger</option><option value="fortgeschritten">Fortgeschritten</option><option value="profi">Profi</option>
