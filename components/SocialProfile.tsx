@@ -83,7 +83,7 @@ export function SocialProfileEditor({ userId, profileShared }: { userId: string;
 
   return <section id="profile-social" tabIndex={-1} className="card scroll-m-4 space-y-3" aria-labelledby="profile-social-heading">
     <h2 id="profile-social-heading" className="flex items-center gap-2 text-xl font-semibold"><Link2 size={20} aria-hidden="true" className="text-accent" /> Social Media</h2>
-    <p className="text-sm text-muted">Neue Links stehen standardmäßig auf „anzeigen“. Wenn dein Athletenprofil in der Rangliste sichtbar ist, sehen angemeldete Mitglieder den Link nach dem Speichern. Entferne den Haken, um den Link privat zu halten. Du kannst das jederzeit selbst ändern.</p>
+    <p className="text-sm text-muted">Neue Links sind zunächst privat. Setze pro Link den Haken und speichere, wenn angemeldete Mitglieder ihn in deinem sichtbaren Athletenprofil sehen dürfen. Entferne den Haken und speichere erneut, um die Freigabe zurückzunehmen.</p>
     {!profileShared && <p className="text-xs text-accent">Dein Profil ist aktuell nicht für die Rangliste freigegeben. Deine Links bleiben privat.</p>}
     {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
     {!loaded && error && <button type="button" className="btn-ghost min-h-11" onClick={() => setAttempt(current => current + 1)}>Erneut laden</button>}
