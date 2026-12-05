@@ -15,12 +15,15 @@ const source=readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"u
 const start=source.indexOf("[",source.indexOf(" = ",source.indexOf("export const starterExercises")));
 const workout=JSON.parse(source.slice(start,source.lastIndexOf("]")+1));
 const records=[...workout,...arenaGuide];
-assert.equal(new Set(records.map(e=>e.slug)).size,179);
+assert.equal(new Set(records.map(e=>e.slug)).size,195);
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 const limit=process.env.ARENA_SMOKE==="1"?records.filter(e=>[
-  "gym-06","gym-02","gym-20","gym-21","gym-12","bodyweight-02","bodyweight-05","bodyweight-27","seated-band-row","aqua-walk","stationary-bike","chair-pillow-squeeze","standing-band-pull-apart","seated-hip-rotation-switch","side-lying-external-rotation","wall-tibialis-raise","supine-cross-knee-rotation","recovery-child-pose-reach","low-impact-box-step","standing-dumbbell-shrug","mobility-ankle-knee-to-wall","cardio-seated-side-toe-tap","recovery-cross-body-shoulder","mobility-quadruped-elbow-open","mobility-seated-thoracic-extension","cardio-rowing-ergometer","cardio-step-jack-no-jump","recovery-side-lying-quad","recovery-supported-breathing","mobility-thread-needle","mobility-seated-ankle-tilt","cardio-treadmill-gentle-incline","cardio-seated-arm-ergometer","recovery-seated-butterfly","recovery-wall-calf-bent-knee","mobility-cat-cow","mobility-seated-palm-turn","mobility-single-arm-circles","mobility-supported-standing-foot-roll","mobility-90-90-hip-hinge","mobility-shoulder-towel-assisted-reach","mobility-prone-forearm-chest-lift","mobility-seated-chin-glide","mobility-seated-elbow-bend-and-open",
+  "gym-06","gym-02","gym-20","gym-21","gym-12","bodyweight-02","bodyweight-05","bodyweight-27","seated-band-row","aqua-walk","stationary-bike","chair-pillow-squeeze","standing-band-pull-apart","seated-hip-rotation-switch","side-lying-external-rotation","wall-tibialis-raise","supine-cross-knee-rotation","recovery-child-pose-reach","low-impact-box-step","standing-dumbbell-shrug","mobility-ankle-knee-to-wall","cardio-seated-side-toe-tap","recovery-cross-body-shoulder","mobility-quadruped-elbow-open","mobility-seated-thoracic-extension","cardio-rowing-ergometer","cardio-step-jack-no-jump","recovery-side-lying-quad","recovery-supported-breathing","mobility-thread-needle","mobility-seated-ankle-tilt","cardio-treadmill-gentle-incline","cardio-seated-arm-ergometer","recovery-seated-butterfly","recovery-wall-calf-bent-knee","mobility-cat-cow","mobility-seated-palm-turn","mobility-single-arm-circles","mobility-supported-standing-foot-roll","mobility-90-90-hip-hinge","mobility-shoulder-towel-assisted-reach","mobility-prone-forearm-chest-lift","mobility-seated-chin-glide","mobility-seated-elbow-bend-and-open","cardio-independent-pedal-stepper","cardio-recumbent-bike","cardio-air-bike-arms-and-legs","cardio-skierg-double-pole","cardio-stairmill-continuous","cardio-battle-rope-alternating-waves","cardio-basic-jump-rope","cardio-seated-alternating-forward-reach","cardio-three-point-foot-tap","cardio-two-foot-lateral-line-hop","cardio-controlled-jumping-jack","cardio-v-step-floor","cardio-shallow-water-jog-in-place","cardio-lateral-step-over-platform","cardio-rear-toe-tap-with-reach","cardio-seated-side-knee-and-rib",
 ].includes(e.slug)):records;
 const expectedEffects={
+  "cardio-independent-pedal-stepper":"data-clip-pedals","cardio-recumbent-bike":"data-clip-pedals",
+  "cardio-air-bike-arms-and-legs":"data-clip-levers","cardio-skierg-double-pole":"data-clip-cable",
+  "cardio-battle-rope-alternating-waves":"data-clip-rope-waves","cardio-basic-jump-rope":"data-clip-jump-rope",
   "gym-06":"data-clip-cable-bar","gym-02":"data-clip-barbell","gym-20":"data-clip-foot-plate","gym-21":"data-clip-ankle-roller",
   "mobility-cat-cow":"data-clip-spine-curve","mobility-prone-forearm-chest-lift":"data-clip-spine-curve","mobility-seated-palm-turn":"data-clip-palm","mobility-shoulder-towel-assisted-reach":"data-clip-band",
   "seated-band-row":"data-clip-band","standing-band-pull-apart":"data-clip-band","cardio-rowing-ergometer":"data-clip-cable",
@@ -84,5 +87,5 @@ async function run(label,device) {
   } finally { await context.close(); }
 }
 try {
-  await Promise.all([run("desktop",{viewport:{width:1790,height:840}}),run("mobile",{...devices["Pixel 7"],viewport:{width:360,height:800}})]);
+  await Promise.all([run("desktop",{viewport:{width:1950,height:840}}),run("mobile",{...devices["Pixel 7"],viewport:{width:360,height:800}})]);
 } finally { await browser.close(); }

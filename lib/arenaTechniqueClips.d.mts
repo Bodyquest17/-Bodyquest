@@ -13,6 +13,10 @@ export type TechniqueClipData = {
   equipmentPaths?:readonly string[];
   torsoCurve?:readonly [number,number,number];
   handTips?:readonly [ClipPoint,ClipPoint,ClipPoint];
+  pedalPlates?:true;
+  leverPivots?:readonly [ClipPoint,ClipPoint];
+  battleRopeAnchor?:ClipPoint;
+  jumpRopeArc?:readonly [number,number,number];
   dynamicLine?:"shoes-to-hands"|"hands-between";
   cableAnchors?:readonly [ClipPoint,ClipPoint?];
   barbell?:"side"|"front";

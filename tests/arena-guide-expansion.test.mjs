@@ -5,9 +5,9 @@ import {arenaGuide,findArenaGuide} from "../lib/arenaGuide.mjs";
 import {getArenaMuscles} from "../lib/arenaMuscles.mjs";
 import {getTechniqueClip,sampleTechniquePose} from "../lib/arenaTechniqueClips.mjs";
 
-test("75 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
-  assert.equal(arenaGuideExpansion.length,75);
-  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,75);
+test("91 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
+  assert.equal(arenaGuideExpansion.length,91);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,91);
   assert.equal(new Set(arenaGuide.map(e=>e.name)).size,arenaGuide.length);
   for(const entry of arenaGuideExpansion){
     const clip=getTechniqueClip(entry.slug);
@@ -20,7 +20,7 @@ test("75 new library entries have their own distinct movement, instructions and 
     assert.ok(findArenaGuide("all",entry.slug).some(e=>e.slug===entry.slug));
     if(entry.source) assert.equal(new URL(entry.source).protocol,"https:");
   }
-  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,75);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,91);
 });
 
 test("the three variety batches cover fourteen exercises in each intended area, with usable poses and honest anatomy",()=>{
@@ -78,4 +78,32 @@ test("nine distinct mobility clips complete the 40-entry area",()=>{
   assert.deepEqual(getTechniqueClip(ids[0]).torsoCurve,[0,-22,13]);
   assert.equal(new Set(getTechniqueClip(ids[1]).handTips.map(point=>point[1])).size,3);
   assert.equal(getTechniqueClip(ids[5]).dynamicLine,"hands-between");
+});
+
+test("sixteen three-phase clips complete the 40-entry Cardio area with distinct equipment and movement",()=>{
+  const ids=[
+    "cardio-independent-pedal-stepper","cardio-recumbent-bike","cardio-air-bike-arms-and-legs","cardio-skierg-double-pole",
+    "cardio-stairmill-continuous","cardio-battle-rope-alternating-waves","cardio-basic-jump-rope","cardio-seated-alternating-forward-reach",
+    "cardio-three-point-foot-tap","cardio-two-foot-lateral-line-hop","cardio-controlled-jumping-jack","cardio-v-step-floor",
+    "cardio-shallow-water-jog-in-place","cardio-lateral-step-over-platform","cardio-rear-toe-tap-with-reach","cardio-seated-side-knee-and-rib",
+  ];
+  assert.equal(arenaGuide.filter(item=>item.category==="Cardio").length,40);
+  for(const id of ids){
+    const exercise=arenaGuide.find(item=>item.slug===id);
+    const clip=getTechniqueClip(id);
+    assert.equal(exercise?.category,"Cardio",id);
+    assert.equal(getArenaMuscles(id).kind,"movement",id);
+    assert.equal(new Set(clip.labels).size,3,id);
+    assert.equal(new Set(clip.poses.map(x=>JSON.stringify(x))).size,3,id);
+    for(const series of [clip.poses,clip.farPoses]) for(const pose of series){
+      assert.equal(pose.length,8,id);
+      assert.ok(pose.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&x>=20&&x<=240&&y>=22&&y<=198),id);
+    }
+  }
+  for(const id of ids.slice(0,3)) assert.equal(getTechniqueClip(id).pedalPlates,true,id);
+  assert.equal(getTechniqueClip(ids[2]).leverPivots.length,2);
+  assert.equal(getTechniqueClip(ids[3]).cableAnchors.length,2);
+  assert.ok(getTechniqueClip(ids[5]).battleRopeAnchor);
+  assert.equal(new Set(getTechniqueClip(ids[6]).jumpRopeArc).size,3);
+  assert.equal(getTechniqueClip(ids[13]).equipmentPaths.length,1);
 });
