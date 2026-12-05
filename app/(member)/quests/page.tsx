@@ -8,6 +8,7 @@ import { QuestHistoryArchive } from "@/components/QuestHistoryArchive";
 import { questDay } from "@/lib/adaptiveQuests.mjs";
 import { QUEST_PROOF_IMAGE_TYPES, questProofImageError } from "@/lib/questProofImage.mjs";
 import { type Mission } from "@/components/MissionCard";
+import { PersonalQuest28 } from "@/components/PersonalQuest28";
 import { PersonalQuestWeek } from "@/components/PersonalQuestWeek";
 import { TodayQuestList } from "@/components/TodayQuestList";
 import { QuestReminder } from "@/components/QuestReminder";
@@ -225,6 +226,8 @@ export default function QuestsPage() {
         onRetry={() => { setTodayState("loading"); void load(); }} />
 
       {profile && <PersonalQuestWeek key={profile.id} profile={profile} onReminderChange={setWeeklyNotice} />}
+
+      {profile && <PersonalQuest28 key={`quest28:${profile.id}`} owner={profile.id} />}
 
       {selectedMission && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
