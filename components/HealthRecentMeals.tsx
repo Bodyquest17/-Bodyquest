@@ -39,10 +39,10 @@ export function HealthRecentMeals({meals,date,today,onSave}:{
       <div className="grid grid-cols-2 gap-2">
         {inGrams?<label className="grid gap-1 text-xs">Portion (g)<input className={field} inputMode="decimal" maxLength={9}
           value={amount} onChange={event=>setAmount(event.target.value)} /></label>
-        :<label className="grid gap-1 text-xs">Portion<select className={field} value={amount} onChange={event=>setAmount(event.target.value)}>
+        :<label className="grid gap-1 text-xs">Portion<select aria-label="Portion" className={field} value={amount} onChange={event=>setAmount(event.target.value)}>
           <option value="0.5">Halbe Portion</option><option value="1">Gleiche Portion</option><option value="1.5">1½ Portionen</option><option value="2">Doppelte Portion</option>
         </select></label>}
-        <label className="grid gap-1 text-xs">Mahlzeit<select className={field} value={type} onChange={event=>setType(event.target.value as DiaryMealType)}>
+        <label className="grid gap-1 text-xs">Mahlzeit<select aria-label="Mahlzeit" className={field} value={type} onChange={event=>setType(event.target.value as DiaryMealType)}>
           {types.map(kind=><option key={kind}>{kind}</option>)}
         </select></label>
       </div>
