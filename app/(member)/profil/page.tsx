@@ -2,6 +2,7 @@
 
 import { SocialProfileEditor } from "@/components/SocialProfile";
 import { ProfileGender } from "@/components/ProfileGender";
+import { BodyQuestLanguageSelector } from "@/components/BodyQuestLanguageSelector";
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -198,6 +199,7 @@ export default function ProfilePage() {
 
       <AreaPanel active={active} area="profile-overview">
         <h2 id="profile-overview" tabIndex={-1} className="scroll-mt-32 font-display text-2xl font-semibold">Übersicht</h2>
+        <BodyQuestLanguageSelector className="card justify-between gap-3 p-3" />
         <section id="profile-avatar" tabIndex={-1} className="card scroll-mt-32 flex items-center gap-4">
           <label className="relative h-20 w-20 shrink-0 cursor-pointer overflow-hidden rounded-full bg-bg" aria-label="Profilbild ändern">
             {/* eslint-disable-next-line @next/next/no-img-element */}
