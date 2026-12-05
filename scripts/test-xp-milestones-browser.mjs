@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 const { chromium, devices } = await import(process.env.PLAYWRIGHT_TEST_MODULE ?? "playwright");
 const origin = process.env.BODYQUEST_TEST_ORIGIN ?? "http://127.0.0.1:3040";
 const backend = "https://bq-fixture.invalid";
@@ -21,6 +22,11 @@ try {
       if (url.pathname === "/rest/v1/profiles") return route.fulfill({ status: 200, headers, json: {
         id: uid, username: "Fixture", onboarding_done: true, goals_secondary: [], notifications: {}, level: 5, total_xp: points,
       } });
+      if (url.pathname === "/rest/v1/achievement_defs") return route.fulfill({ status:200, headers, json:[
+        {key:"first",title:"Erste Quest",description:"Eine Quest geschafft.",icon:"Trophy",metric:"missions_total",threshold:1},
+        {key:"more",title:"Fünf Quests",description:"Fünf Quests geschafft.",icon:"Trophy",metric:"missions_total",threshold:5},
+      ] });
+      if (url.pathname === "/rest/v1/user_achievements") return route.fulfill({ status:200, headers, json:[{key:"first"}] });
       if (url.pathname === "/rest/v1/rpc/user_stats") return route.fulfill({ status: 200, headers, json: { missions_total: 1 } });
       return route.fulfill({ status: 200, headers, json: [] });
     });
@@ -35,6 +41,22 @@ try {
       await card.getByText("Alle Rang-Meilensteine", { exact: true }).click();
       assert.equal(await card.getByRole("listitem").count(), 8);
       assert.ok(await card.getByText(/^Immortal/).isVisible());
+      const badgeLink=card.getByRole("link",{name:/^Zu deinen Erfolgsabzeichen/});
+      await badgeLink.getByText("1 von 2 freigeschaltet").waitFor();
+      await badgeLink.click();
+      await page.waitForURL(url=>url.hash==="#halle-der-erfolge");
+      assert.equal(new URL(page.url()).hash,"#halle-der-erfolge");
+      await page.getByRole("region",{name:"Halle der Erfolge"}).getByText("Erste Quest",{exact:true}).waitFor();
+      await card.getByText("Wofür bekomme ich XP?",{exact:true}).click();
+      assert.equal(await card.getByRole("link",{name:"Offizielle Tagesquests"}).getAttribute("href"),"/quests#today-quests");
+      assert.equal(await card.getByRole("link",{name:"Trainings-Arena"}).getAttribute("href"),"/arena");
+      const [download]=await Promise.all([
+        page.waitForEvent("download"),card.getByRole("link",{name:"Meine Rangkarte speichern",exact:true}).click()
+      ]);
+      assert.equal(download.suggestedFilename(),"bodyquest-rang-rookie.svg");
+      const svg=await readFile(await download.path(),"utf8");
+      assert.match(svg,/<title>BodyQuest Rangkarte: Rookie<\/title>/);
+      assert.doesNotMatch(svg,/Fighter|Fixture|11111111/);
       await page.waitForLoadState("networkidle");
       const beforeToggle = api.length;
       await card.getByText("Alle Rang-Meilensteine", { exact: true }).click();

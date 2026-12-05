@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { CircleCheck, Layers3 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { MissionCard, type Mission } from "@/components/MissionCard";
@@ -26,7 +27,10 @@ export function TodayQuestList({ missions, state, busy, onComplete, onRetry }: {
   const percent=counts.all ? Math.round(counts.done / counts.all * 100) : 0;
 
   return <section aria-labelledby="today-quests" className="space-y-3">
-    <h2 id="today-quests" className="font-display text-2xl font-semibold">Deine Tagesquests</h2>
+    <div className="flex flex-wrap items-center justify-between gap-x-2">
+      <h2 id="today-quests" className="font-display text-2xl font-semibold">Deine Tagesquests</h2>
+      <Link href="/fortschritt#xp-meilensteine" className="inline-flex min-h-11 items-center px-2 text-sm text-accent underline underline-offset-4">XP &amp; Abzeichen</Link>
+    </div>
     {state==="loading" && <p role="status" className="card text-sm text-muted">Heutige Aufgaben werden geladen …</p>}
     {state==="unavailable" && <div className="card space-y-3">
       <p className="text-sm text-muted">Die heutigen Aufgaben konnten nicht geladen werden.</p>

@@ -388,7 +388,8 @@ export default function FortschrittPage() {
         </section>
       )}
 
-      {profile && <XpMilestones xp={profile.total_xp} level={profile.level} />}
+      {profile && <XpMilestones xp={profile.total_xp} level={profile.level}
+        badges={!loadingData&&!loadProblems.includes("badges")&&defs.length>0?{earned:unlocked,total:defs.length}:undefined} />}
 
       <MeasurementTimeline rows={rows} metrics={METRICS}
         state={loadingData ? "loading" : loadProblems.includes("measurements") ? "failed" : "ready"} />
@@ -545,7 +546,7 @@ export default function FortschrittPage() {
         )}
       </section>
 
-      <section aria-label="Halle der Erfolge">
+      <section id="halle-der-erfolge" className="scroll-mt-4" aria-label="Halle der Erfolge">
         <h2 className="mb-3 font-display text-2xl font-semibold">
           Halle der Erfolge {!loadingData && !loadProblems.includes("badges") && defs.length > 0 && `(${unlocked}/${defs.length})`}
         </h2>
