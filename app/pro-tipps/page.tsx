@@ -1,36 +1,78 @@
-import type { Metadata } from "next";
+"use client";
+
+import { useEffect, useState } from "react";
+import { getSupabase } from "@/lib/supabase";
 import Link from "next/link";
 import { ArrowLeft, Sparkles } from "lucide-react";
 
-export const metadata: Metadata = {
-  title: "Mimouns Geheimtipps",
-  description: "Mimouns persönliche BodyQuest-Routine für Mahlzeiten, Proteinshakes und Supplements. Kostenlos und ohne Anmeldung.",
+type TipContent = {
+  title: string;
+  routine: [string, string, string][];
+  supplements: string[];
+  supplementNote: string;
+  quote: string;
 };
-
-const routine = [
-  ["Morgens", "Ein leichter Start", "Ich lasse das feste Frühstück meistens weg. Wenn ich morgens Hunger habe, esse ich etwas Eiweißreiches mit wenig Kohlenhydraten, zum Beispiel Eier oder Natur-Skyr. Oft trinke ich morgens einen IsoClear- oder Whey-Shake. Bei meinem Produkt nehme ich zwei Scoops. Das ist meine Menge, keine allgemeine Portionsangabe."],
-  ["14–15 Uhr", "Erste Hauptmahlzeit", "Eiweiß und Kohlenhydrate kommen bei mir zusammen auf den Teller. Ein Beispiel: Hähnchen oder Tofu mit Reis und Gemüse."],
-  ["19–20 Uhr", "Zweite Hauptmahlzeit", "Wieder Eiweiß plus Kohlenhydrate, zum Beispiel Fisch oder Linsen mit Kartoffeln und Gemüse."],
-  ["Vor dem Schlafen", "Shake nach Wahl", "Wenn es für mich an dem Tag passt, trinke ich noch einen Shake nach Wahl."],
-  ["Zwischendurch", "Mein Snack", "Wenn ich snacke, reicht mir meistens maximal eine Handvoll ungesalzener Nüsse."],
-] as const;
+type TipState = { kind: "loading" | "signin" | "error" } | { kind: "ready"; content: TipContent };
 
 export default function ProTippsPage() {
+  const [state, setState] = useState<TipState>({ kind: "loading" });
+  useEffect(() => {
+    let active = true;
+    let pending: AbortController | undefined;
+    try {
+      const supabase = getSupabase();
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        pending?.abort();
+        const token = session?.access_token;
+        if (!token) { setState({ kind: "signin" }); return; }
+        const controller = new AbortController();
+        pending = controller;
+        setState({ kind: "loading" });
+        void (async () => {
+          try {
+            const response = await fetch("/api/pro-tipps", {
+              headers: { Authorization: `Bearer ${token}` },
+              cache: "no-store",
+              signal: controller.signal,
+            });
+            const next: TipState = response.ok
+              ? { kind: "ready", content: await response.json() as TipContent }
+              : { kind: response.status === 401 ? "signin" : "error" };
+            if (active && !controller.signal.aborted) setState(next);
+          } catch {
+            if (active && !controller.signal.aborted) setState({ kind: "error" });
+          }
+        })();
+      });
+      return () => { active = false; pending?.abort(); subscription.unsubscribe(); };
+    } catch {
+      setState({ kind: "error" });
+    }
+  }, []);
+
+  if (state.kind !== "ready") {
+    return <main className="mx-auto max-w-lg space-y-4 p-6" lang="de">
+      {state.kind === "loading" ? <p role="status">Wird geladen …</p> :
+        state.kind === "error" ? <p role="alert">Der Mitgliederbereich konnte nicht geladen werden. Bitte lade die Seite erneut.</p> :
+        <><p>Dieser Bereich ist nur für angemeldete Mitglieder.</p><Link href="/login" className="btn-primary">Anmelden</Link></>}
+    </main>;
+  }
+  const { content } = state;
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 px-4 pb-10 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8" lang="de">
-      <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-        <ArrowLeft size={16} aria-hidden="true" /> BodyQuest Startseite
+      <Link href="/health" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        <ArrowLeft size={16} aria-hidden="true" /> Zurück zu Health
       </Link>
       <header className="rounded-2xl border border-accent/30 bg-surface p-5 sm:p-8">
         <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-accent"><Sparkles size={16} aria-hidden="true" /> BodyQuest Pro-Tipp</p>
-        <h1 className="mt-2 font-display text-4xl font-extrabold text-accent sm:text-5xl">Mimouns Geheimtipps</h1>
+        <h1 className="mt-2 font-display text-4xl font-extrabold text-accent sm:text-5xl">{content.title}</h1>
         <p className="mt-2 text-paper">So organisiere ich meine Mahlzeiten und Supplements im Alltag. Nimm dir raus, was zu dir passt.</p>
       </header>
 
       <section className="rounded-2xl border border-white/10 bg-surface p-5 sm:p-8" aria-labelledby="meine-routine">
         <h2 id="meine-routine" className="text-xl font-bold text-paper">Meine Routine</h2>
         <ol className="mt-3 divide-y divide-white/10">
-          {routine.map(([time, title, copy]) => (
+          {content.routine.map(([time, title, copy]) => (
             <li key={time} className="grid gap-1 py-3 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4">
               <p className="text-sm font-bold text-accent">{time}</p>
               <div><h3 className="font-semibold text-paper">{title}</h3><p className="mt-1 text-sm leading-relaxed text-muted">{copy}</p></div>
@@ -42,11 +84,11 @@ export default function ProTippsPage() {
       <section className="rounded-2xl border border-white/10 bg-surface p-5 sm:p-8" aria-labelledby="meine-supplements">
         <h2 id="meine-supplements" className="text-xl font-bold text-paper">Meine Supplements</h2>
         <ul className="mt-3 flex flex-wrap gap-2 text-sm text-accent">
-          {["Kreatin", "Whey oder IsoClear", "Omega‑3", "Multivitamin-Komplex", "Schwarzkümmelöl"].map((item) => (
+          {content.supplements.map((item) => (
             <li key={item} className="rounded-lg border border-accent/30 px-3 py-1">{item}</li>
           ))}
         </ul>
-        <p className="mt-3 text-sm text-muted">Schwarzkümmelöl nehme ich persönlich zusätzlich. Das hier ist meine Auswahl, keine Einkaufsliste für dich.</p>
+        <p className="mt-3 text-sm text-muted">{content.supplementNote}</p>
       </section>
 
       <aside className="rounded-xl border border-white/10 p-4 text-sm leading-relaxed text-muted" aria-labelledby="persoenlicher-einblick">
@@ -56,7 +98,7 @@ export default function ProTippsPage() {
       </aside>
 
       <blockquote className="rounded-2xl border border-accent/30 bg-surface p-5 text-lg font-bold text-accent sm:p-8">
-        „Du musst nicht jeden Tag perfekt sein. Triff heute eine Entscheidung, für die du dir morgen dankst.“
+        {content.quote}
       </blockquote>
     </main>
   );
