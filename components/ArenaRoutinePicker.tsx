@@ -1,41 +1,95 @@
 "use client";
 
 import { useState } from "react";
-import { ListStart } from "lucide-react";
+import { Check, ListStart } from "lucide-react";
 import { starterExercises, type Exercise } from "@/lib/arenaExercises";
-import { arenaRoutines,routineExercises } from "@/lib/arenaRoutines.mjs";
+import {
+  arenaRoutines,filterArenaRoutines,routineEquipment,routineExercises,routineGoals,routinePlaces,routineTimes,
+  type RoutineEquipment,type RoutineGoal,type RoutinePlace,type RoutineTime,
+} from "@/lib/arenaRoutines.mjs";
 
+const timeOptions = ["all","15","25","35"] as const;
+const field = "field min-h-11 w-full min-w-0 text-sm";
 export function ArenaRoutinePicker({ chosen, canAdd, onAdd }: {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void}) {
   const [picked,setPicked]=useState(arenaRoutines[0].id);
+  const [place,setPlace]=useState<RoutinePlace>("all");
+  const [goal,setGoal]=useState<RoutineGoal>("all");
+  const [equipment,setEquipment]=useState<RoutineEquipment>("all");
+  const [maxMinutes,setMaxMinutes]=useState<RoutineTime>("all");
   const [notice,setNotice]=useState("");
-  const routine=arenaRoutines.find(item=>item.id===picked) ?? arenaRoutines[0];
-  const items=routineExercises(routine,starterExercises);
-  const additions=items.filter(item=>!chosen.some(exercise=>exercise.slug===item.slug));
+  const available=filterArenaRoutines({place,goal,equipment,maxMinutes});
+  const routine=available.find(item=>item.id===picked) ?? available[0];
+  const items=routine ? routineExercises(routine,starterExercises) : [];
+  const selected=new Set(chosen.map(item=>item.slug));
+  const additions=items.filter(item=>!selected.has(item.slug));
+
+  function reset(){
+    setPlace("all");setGoal("all");setEquipment("all");setMaxMinutes("all");
+    setPicked(arenaRoutines[0].id);setNotice("");
+  }
+
   return <details id="arena-workout-templates" className="card scroll-m-4">
-    <summary className="cursor-pointer font-semibold text-accent"><ListStart size={18} aria-hidden="true" className="mr-2 inline"/> Workout-Vorlagen</summary>
-    <div className="mt-3 grid gap-2">
-      <label className="grid gap-1 text-sm font-semibold">Vorlage wählen
-        <select className="field" value={picked} onChange={event=>{setPicked(event.target.value);setNotice("");}}>
-          {arenaRoutines.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
-        </select>
-      </label>
-      <p className="text-sm text-muted">{routine.description}</p>
-      <ul className="flex flex-wrap gap-1.5" aria-label="Übungen dieser Vorlage">
-        {items.map(item=><li key={item.slug} className="rounded-full border border-accent/20 px-2 py-1 text-xs text-muted">{item.name}</li>)}
-      </ul>
-      <button type="button" className="btn-primary px-2.5 text-sm" disabled={!canAdd || !additions.length}
-        onClick={()=>{
-          if (!canAdd || !additions.length) return;
-          onAdd(items);
-          setNotice(additions.length===1?"Eine Übung hinzugefügt.":`${additions.length} Übungen hinzugefügt.`);
-        }}>
-        Vorlage zum Workout hinzufügen
-      </button>
-      {notice && <p role="status" className="text-sm text-accent">{notice}</p>}
-      <p className="text-xs text-muted">{!canAdd ? "Vorlagen kannst du ansehen. Zum Workout hinzufügen erst mit dem vorhandenen Arena-Zugang." :
-        !items.length ? "Diese Vorlage ist im aktuellen Katalog nicht verfügbar." :
-        !additions.length ? "Alle Übungen dieser Vorlage sind bereits ausgewählt." :
-        `${routine.tag} · Deine bisherigen Übungen bleiben ausgewählt. Die Vorlage startet oder speichert nichts automatisch.`}</p>
+    <summary className="min-h-11 cursor-pointer py-2 font-semibold text-accent"><ListStart size={18} aria-hidden="true" className="mr-2 inline"/> Workout-Vorlagen</summary>
+    <div className="mt-2 grid gap-2.5">
+      <div className="grid grid-cols-2 gap-2">
+        <label className="grid min-w-0 gap-1 text-xs font-semibold">Ort
+          <select aria-label="Ort" className={field} value={place} onChange={event=>{setPlace(event.target.value as RoutinePlace);setNotice("");}}>
+            {Object.entries(routinePlaces).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-xs font-semibold">Trainingsziel
+          <select aria-label="Trainingsziel" className={field} value={goal} onChange={event=>{setGoal(event.target.value as RoutineGoal);setNotice("");}}>
+            {Object.entries(routineGoals).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+      </div>
+      <details className="rounded-lg border border-accent/20 p-2.5">
+        <summary className="cursor-pointer text-sm font-medium">Zeit & Geräte filtern</summary>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <label className="grid min-w-0 gap-1 text-xs font-semibold">Ungefähre Dauer
+            <select aria-label="Ungefähre Dauer" className={field} value={maxMinutes} onChange={event=>{setMaxMinutes(event.target.value as RoutineTime);setNotice("");}}>
+              {timeOptions.map(id=><option key={id} value={id}>{routineTimes[id]}</option>)}
+            </select>
+          </label>
+          <label className="grid min-w-0 gap-1 text-xs font-semibold">Verwendetes Gerät
+            <select aria-label="Verwendetes Gerät" className={field} value={equipment} onChange={event=>{setEquipment(event.target.value as RoutineEquipment);setNotice("");}}>
+              {Object.entries(routineEquipment).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+            </select>
+          </label>
+        </div>
+      </details>
+      <p className="text-xs text-muted" role="status">{available.length} passende {available.length===1?"Vorlage":"Vorlagen"}</p>
+      {!routine ? <button type="button" className="btn-ghost min-h-11 justify-self-start text-sm" onClick={reset}>Vorlagenfilter zurücksetzen</button> : <>
+        <label className="grid gap-1 text-sm font-semibold">Vorlage wählen
+          <select aria-label="Vorlage wählen" className={field} value={routine.id} onChange={event=>{setPicked(event.target.value);setNotice("");}}>
+            {available.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </label>
+        <div className="rounded-lg border border-accent/20 bg-accent/5 p-2.5">
+          <p className="text-xs font-semibold text-accent">Ca. {routine.minutes.join("–")} Min. · {routine.level}</p>
+          <p className="mt-1 text-xs text-muted">Benötigt: {routine.gear}</p>
+          <p className="mt-1 text-sm text-muted">{routine.description}</p>
+        </div>
+        <ol className="grid gap-1" aria-label="Übungen dieser Vorlage">
+          {items.map(item=><li key={item.slug} className="flex items-start gap-1.5 rounded-lg border border-accent/20 px-2 py-1 text-xs text-muted">
+            <span className="min-w-0 flex-1 break-words">{item.name}</span>
+            {selected.has(item.slug) && <span className="flex shrink-0 items-center gap-1"><Check size={12} aria-hidden="true"/> Ausgewählt</span>}
+          </li>)}
+        </ol>
+        <button type="button" className="btn-primary min-h-11 px-2.5 text-sm" disabled={!canAdd || !additions.length}
+          onClick={()=>{
+            if (!canAdd || !additions.length) return;
+            onAdd(additions);
+            setNotice(additions.length===1?"Eine Übung hinzugefügt.":`${additions.length} Übungen hinzugefügt.`);
+          }}>
+          Vorlage zum Workout hinzufügen
+        </button>
+        {notice && <p role="status" className="text-sm text-accent">{notice}</p>}
+        <p className="text-xs text-muted">{!canAdd ? "Vorlagen kannst du ansehen. Zum Workout hinzufügen erst mit dem vorhandenen Arena-Zugang." :
+          !items.length ? "Diese Vorlage ist im aktuellen Katalog nicht verfügbar." :
+          !additions.length ? "Alle Übungen dieser Vorlage sind bereits ausgewählt." :
+          "Deine bisherigen Übungen bleiben ausgewählt. Die Vorlage startet oder speichert nichts automatisch."}</p>
+      </>}
     </div>
   </details>;
 }
