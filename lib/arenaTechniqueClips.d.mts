@@ -11,6 +11,8 @@ export type TechniqueClipData = {
   betweenPoses?:readonly [ClipPose|null,ClipPose|null];
   farBetweenPoses?:readonly [ClipPose|null,ClipPose|null];
   equipmentPaths?:readonly string[];
+  torsoCurve?:readonly [number,number,number];
+  handTips?:readonly [ClipPoint,ClipPoint,ClipPoint];
   dynamicLine?:"shoes-to-hands"|"hands-between";
   cableAnchors?:readonly [ClipPoint,ClipPoint?];
   barbell?:"side"|"front";

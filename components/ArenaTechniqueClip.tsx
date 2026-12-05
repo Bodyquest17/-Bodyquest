@@ -3,7 +3,7 @@
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
-  sampleTechniquePose, TECHNIQUE_CLIP_MS, type ClipPoint, type ClipPose, type TechniqueClipData,
+  clipProgress, sampleTechniquePose, TECHNIQUE_CLIP_MS, type ClipPoint, type ClipPose, type TechniqueClipData,
 } from "@/lib/arenaTechniqueClips.mjs";
 
 function Scene({scene}: {scene: TechniqueClipData["scene"]}) {
@@ -21,7 +21,7 @@ function Scene({scene}: {scene: TechniqueClipData["scene"]}) {
 const pts = (...points: ClipPoint[]) => points.map(([x,y])=>`${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
 const midpoint = ([x,y]:ClipPoint,[x2,y2]:ClipPoint):ClipPoint => [(x+x2)/2,(y+y2)/2];
 const shift = ([x,y]:ClipPoint, dx:number, dy:number):ClipPoint => [x+dx,y+dy];
-function Figure({clip,pose,farPose}: {clip:TechniqueClipData;pose:ClipPose;farPose?:ClipPose}) {
+function Figure({clip,pose,farPose,position}: {clip:TechniqueClipData;pose:ClipPose;farPose?:ClipPose;position:number}) {
   const [head,shoulder,hip,elbow,hand,knee,heel,toe]=pose;
   const rear = (p:ClipPoint) => shift(p,-6,2);
   const fixedRear = clip.supportPose ?? pose;
@@ -30,6 +30,15 @@ function Figure({clip,pose,farPose}: {clip:TechniqueClipData;pose:ClipPose;farPo
   const gripCenter=midpoint(leftGrip,rightGrip);
   const torsoShoulder=clip.facing==="front"&&farPose?midpoint(shoulder,farPose[1]):shoulder;
   const torsoHip=clip.facing==="front"&&farPose?midpoint(hip,farPose[2]):hip;
+  const {from,to,amount}=clipProgress(position);
+  const a=amount*amount*(3-2*amount);
+  const lerp=(x:number,y:number)=>x+(y-x)*a;
+  const control=midpoint(torsoShoulder,torsoHip);
+  const curve=clip.torsoCurve?lerp(clip.torsoCurve[from],clip.torsoCurve[to]):0;
+  const torso=`M${torsoHip.join(" ")} Q${control[0]} ${control[1]+curve} ${torsoShoulder.join(" ")}`;
+  const handTip:ClipPoint|undefined=clip.handTips?[
+    lerp(clip.handTips[from][0],clip.handTips[to][0]),lerp(clip.handTips[from][1],clip.handTips[to][1]),
+  ]:undefined;
   const neck:ClipPoint = [head[0]*.36+torsoShoulder[0]*.64,head[1]*.36+torsoShoulder[1]*.64];
   const gripAngle = Math.atan2(hand[1]-elbow[1],hand[0]-elbow[0])*180/Math.PI;
   const face = clip.facing==="up" ? [head[0]-2,head[1]-6] : clip.facing==="front" ? [head[0],head[1]+1] : [head[0]+5,head[1]-2];
@@ -52,12 +61,18 @@ function Figure({clip,pose,farPose}: {clip:TechniqueClipData;pose:ClipPose;farPo
       <polyline points={pts(hip,knee,heel)} stroke="#1b1213" strokeWidth="17"/>
       <polyline points={pts(hip,knee,heel)} stroke="#dcaa79" strokeWidth="11"/>
       <polyline points={pts(heel,toe)} stroke="#f1d488" strokeWidth="7"/>
-      <polyline points={pts(torsoHip,torsoShoulder)} stroke="#1b1213" strokeWidth="26"/>
-      <polyline points={pts(torsoHip,torsoShoulder)} stroke="#c99f48" strokeWidth="20"/>
-      <polyline points={pts(torsoHip,torsoShoulder)} stroke="#f7d888" strokeWidth="3" opacity=".8"/>
+      {clip.torsoCurve?<g data-clip-spine-curve>
+        <path d={torso} stroke="#1b1213" strokeWidth="26"/><path d={torso} stroke="#c99f48" strokeWidth="20"/>
+        <path d={torso} stroke="#f7d888" strokeWidth="3" opacity=".8"/>
+      </g>:<>
+        <polyline points={pts(torsoHip,torsoShoulder)} stroke="#1b1213" strokeWidth="26"/>
+        <polyline points={pts(torsoHip,torsoShoulder)} stroke="#c99f48" strokeWidth="20"/>
+        <polyline points={pts(torsoHip,torsoShoulder)} stroke="#f7d888" strokeWidth="3" opacity=".8"/>
+      </>}
       <polyline points={pts(torsoShoulder,neck,head)} stroke="#b28562" strokeWidth="8"/>
       <polyline points={pts(shoulder,elbow,hand)} stroke="#1b1213" strokeWidth="13"/>
       <polyline points={pts(shoulder,elbow,hand)} stroke="#e1ae81" strokeWidth="7.5"/>
+      {handTip&&<polyline points={pts(hand,handTip)} stroke="#f1d488" strokeWidth="6" data-clip-palm/>}
       <circle cx={knee[0]} cy={knee[1]} r="2.35" fill="#ffe1a3"/>
       <circle cx={elbow[0]} cy={elbow[1]} r="2.15" fill="#ffe1a3"/>
     </g>
@@ -151,7 +166,7 @@ export function ArenaTechniqueClip({ clip }: { clip:TechniqueClipData }) {
       <span className="text-[0.7rem] font-normal text-muted">5 Sek. · ohne Ton</span>
     </summary>
     {open&&<div className="space-y-2 border-t border-accent/15 px-2.5 pb-2.5" data-technique-playing={playing} data-technique-phase={phase}>
-      <Figure clip={clip} pose={pose} farPose={farPose} />
+      <Figure clip={clip} pose={pose} farPose={farPose} position={position} />
       <div role="group" aria-label="Phasen des Mini-Clips" className="grid grid-cols-3 gap-1">
         {clip.labels.map((label,index)=><button type="button" key={label} aria-label={`Phase ${index+1}: ${label}`} aria-pressed={phase===index}
           className={`min-h-11 rounded-md border text-xs font-semibold focus-visible:outline focus-visible:outline-accent ${phase===index?"border-accent/70 bg-accent/15 text-accent":"border-white/15 text-muted hover:text-paper"}`}
