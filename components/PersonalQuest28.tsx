@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { questDay } from "@/lib/adaptiveQuests.mjs";
-import { normalizeQuest28, quest28Choices, quest28Phases, quest28StorageKey, quest28View, recordQuest28, startQuest28, type Quest28Choice, type Quest28Record } from "@/lib/quest28.mjs";
+import { normalizeQuest28, quest28StorageKey, quest28View, recordQuest28, startQuest28, type Quest28Choice, type Quest28Record } from "@/lib/quest28.mjs";
 
-const choices = Object.entries(quest28Choices) as [Quest28Choice, string][];
+import { QUEST28_COPY, quest28Text } from "@/lib/quest28-copy";
+import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 
 function readQuest(key: string) {
   const raw = localStorage.getItem(key);
@@ -15,11 +16,16 @@ function readQuest(key: string) {
 
 export function PersonalQuest28({ owner }: { owner: string }) {
   const key = quest28StorageKey(owner);
+  const { language, direction } = useBodyQuestLocale();
+  const { copy, choices, phases } = QUEST28_COPY[language];
+  const format = new Intl.NumberFormat(language === "ar" ? "ar-u-nu-arab" : language);
+  const number = (n: number) => format.format(n);
+  const ordinal = (template: string, n: number) => quest28Text(template, { n: number(n) });
   const [record, setRecord] = useState<Quest28Record | null>(null);
   const [today, setToday] = useState("");
   const [week, setWeek] = useState<number | null>(null);
   const [canStore, setCanStore] = useState(false);
-  const [alert, setAlert] = useState("");
+  const [saveFailed, setSaveFailed] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
@@ -43,7 +49,7 @@ export function PersonalQuest28({ owner }: { owner: string }) {
   }, [key]);
 
   function change(action: "start" | "clear" | "entry", choice: Quest28Choice | null = null) {
-    setAlert("");
+    setSaveFailed(false);
     try {
       const current = readQuest(key);
       const now = questDay();
@@ -55,66 +61,66 @@ export function PersonalQuest28({ owner }: { owner: string }) {
       setToday(now);
       setConfirmClear(false);
       if (action !== "entry") setWeek(null);
-    } catch { setAlert("Der Check-in konnte nicht auf diesem Gerät gespeichert werden."); }
+    } catch { setSaveFailed(true); }
   }
 
   const view = record && today ? quest28View(record, today) : null;
   const activeWeek = week ?? view?.week ?? 0;
-  const phase = quest28Phases[activeWeek];
+  const [phase, hint] = phases[activeWeek];
   const entry = view && view.index !== null ? record?.entries[view.index] : null;
 
-  return <section className="card my-5" aria-labelledby="quest28-title">
+  return <section className="card my-5" data-quest28 lang={language} dir={direction} aria-labelledby="quest28-title">
     <details>
       <summary className="min-h-11 cursor-pointer py-2 font-semibold text-accent">
-        <h2 id="quest28-title" className="inline">28-Tage-Quest</h2>
-        {view && <span className="ml-2 text-xs font-normal text-muted">{view.completed}/28 Check-ins</span>}
+        <h2 id="quest28-title" className="inline">{copy.title}</h2>
+        {view && <span className="ms-2 text-xs font-normal text-muted">{quest28Text(copy.shortCount, { done: number(view.completed) })}</span>}
       </summary>
       <div className="mt-2 space-y-3">
-        <p className="text-sm text-muted">Vier Wochen für deine Routine. Bewegung, Vorbereitung und Erholung zählen gleich. Kein zusätzliches Workout nötig.</p>
-        <p className="text-xs text-muted">Nur in diesem Browser gespeichert. Keine XP, keine Nachweise und kein Einfluss auf deine anderen Quests.</p>
-        {today && !canStore && <p className="text-sm text-muted">Lokales Speichern ist in diesem Browser nicht verfügbar.</p>}
-        {today && canStore && !record && <button type="button" className="btn-primary min-h-11 w-full" onClick={() => change("start")}>Heute starten</button>}
+        <p className="text-sm text-muted">{copy.summary}</p>
+        <p className="text-xs text-muted">{copy.privacy}</p>
+        {today && !canStore && <p className="text-sm text-muted">{copy.unavailable}</p>}
+        {today && canStore && !record && <button type="button" className="btn-primary min-h-11 w-full" onClick={() => change("start")}>{copy.start}</button>}
         {record && view && <>
-          <p role="status" className="text-sm text-accent">{view.completed} von 28 Check-ins{view.ended ? " · Zeitraum beendet" : ""}</p>
-          <progress className="h-2 w-full accent-[#d6ad51]" value={view.completed} max={28} aria-label="Gespeicherte Check-ins" />
-          <div className="grid grid-cols-4 gap-1" role="group" aria-label="Quest-Woche auswählen">
-            {quest28Phases.map((item, index) => <button key={item.name} type="button" className={index === activeWeek ? "btn-primary min-h-11 px-1 text-xs" : "btn-ghost min-h-11 px-1 text-xs"}
-              aria-pressed={index === activeWeek} onClick={() => setWeek(index)}>Woche {index + 1}</button>)}
+          <p role="status" className="text-sm text-accent">{quest28Text(copy.count, { done: number(view.completed) })}{view.ended ? ` · ${copy.ended}` : ""}</p>
+          <progress className="h-2 w-full accent-[#d6ad51]" value={view.completed} max={28} aria-label={copy.progress} />
+          <div className="grid grid-cols-4 gap-1" role="group" aria-label={copy.weeks}>
+            {phases.map((_, index) => <button key={index} type="button" className={index === activeWeek ? "btn-primary min-h-11 min-w-0 break-words px-1 text-xs" : "btn-ghost min-h-11 min-w-0 break-words px-1 text-xs"}
+              aria-pressed={index === activeWeek} onClick={() => setWeek(index)}><span className="min-w-0 [overflow-wrap:anywhere]">{ordinal(copy.week, index + 1)}</span></button>)}
           </div>
           <div className="rounded-lg border border-accent/20 p-3">
-            <h3 className="font-semibold">{phase.name}</h3>
-            <p className="mt-1 text-sm text-muted">{phase.hint}</p>
-            <ol className="mt-3 grid grid-cols-7 gap-1" aria-label={`Tage in Woche ${activeWeek + 1}`}>
+            <h3 className="font-semibold">{phase}</h3>
+            <p className="mt-1 text-sm text-muted">{hint}</p>
+            <ol className="mt-3 grid grid-cols-7 gap-1" aria-label={ordinal(copy.days, activeWeek + 1)}>
               {Array.from({ length: 7 }, (_, j) => {
                 const index = activeWeek * 7 + j;
                 const current = index === view.index;
                 const marked = (view.ended || (view.index !== null && index <= view.index)) ? record.entries[index] : null;
-                return <li key={index} aria-current={current ? "date" : undefined} aria-label={`Tag ${index + 1}: ${marked ? quest28Choices[marked] : "kein Check-in"}`}
+                return <li key={index} aria-current={current ? "date" : undefined} aria-label={quest28Text(copy.day, { n: number(index + 1), state: marked ? choices[marked] : copy.empty })}
                   className={`grid h-8 place-items-center rounded border text-xs ${current ? "border-accent text-accent" : "border-white/10 text-muted"}`}>
-                  {marked ? <Check size={15} aria-hidden="true" /> : <span aria-hidden="true">{index + 1}</span>}
+                  {marked ? <Check size={15} aria-hidden="true" /> : <span aria-hidden="true">{number(index + 1)}</span>}
                 </li>;
               })}
             </ol>
           </div>
           {view.index !== null && <div className="space-y-2">
-            <p className="text-sm font-semibold">Tag {view.index + 1}: Was hat heute gepasst?</p>
-            <div className="grid grid-cols-3 gap-1" role="group" aria-label="Heutiger Check-in">
-              {choices.map(([id, label]) => <button type="button" key={id}
-                className={entry === id ? "btn-primary min-h-11 px-1 text-xs" : "btn-ghost min-h-11 px-1 text-xs"}
-                aria-pressed={entry === id} onClick={() => change("entry", id)}>{label}</button>)}
+            <p className="text-sm font-semibold">{ordinal(copy.prompt, view.index + 1)}</p>
+            <div className="grid grid-cols-3 gap-1" role="group" aria-label={copy.today}>
+              {(Object.keys(choices) as Quest28Choice[]).map((id) => <button type="button" key={id}
+                className={entry === id ? "btn-primary min-h-11 min-w-0 break-words px-1 text-xs" : "btn-ghost min-h-11 min-w-0 break-words px-1 text-xs"}
+                aria-pressed={entry === id} onClick={() => change("entry", id)}><span className="min-w-0 [overflow-wrap:anywhere]">{choices[id]}</span></button>)}
             </div>
-            {entry && <button type="button" className="btn-ghost min-h-11 text-xs" onClick={() => change("entry")}>Check-in zurücknehmen</button>}
+            {entry && <button type="button" className="btn-ghost min-h-11 text-xs" onClick={() => change("entry")}>{copy.undo}</button>}
           </div>}
-          {view.ended && <p className="text-sm text-muted">Auch mit freien Tagen kannst du auf deine Fortschritte zurückblicken.</p>}
+          {view.ended && <p className="text-sm text-muted">{copy.reflection}</p>}
           {confirmClear ? <div className="space-y-2">
-            <p className="text-sm">Deinen Plan und alle Check-ins auf diesem Gerät löschen?</p>
+            <p className="text-sm">{copy.confirm}</p>
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" className="btn-ghost min-h-11 text-sm" onClick={() => setConfirmClear(false)}>Behalten</button>
-              <button type="button" className="btn-ghost min-h-11 text-sm" onClick={() => change("clear")}>Plan löschen</button>
+              <button type="button" className="btn-ghost min-h-11 min-w-0 px-2 text-sm" onClick={() => setConfirmClear(false)}><span className="min-w-0 [overflow-wrap:anywhere]">{copy.keep}</span></button>
+              <button type="button" className="btn-ghost min-h-11 min-w-0 px-2 text-sm" onClick={() => change("clear")}><span className="min-w-0 [overflow-wrap:anywhere]">{copy.remove}</span></button>
             </div>
-          </div> : <button type="button" className="btn-ghost min-h-11 text-xs" onClick={() => setConfirmClear(true)}>28-Tage-Plan zurücksetzen</button>}
+          </div> : <button type="button" className="btn-ghost min-h-11 text-xs" onClick={() => setConfirmClear(true)}>{copy.reset}</button>}
         </>}
-        {alert && <p role="alert" className="text-sm text-red-400">{alert}</p>}
+        {saveFailed && <p role="alert" className="text-sm text-red-400">{copy.error}</p>}
       </div>
     </details>
   </section>;
