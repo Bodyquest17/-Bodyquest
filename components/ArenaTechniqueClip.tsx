@@ -48,6 +48,10 @@ function Figure({clip,pose,farPose,position}: {clip:TechniqueClipData;pose:ClipP
     {clip.equipmentPaths?.map(path=><path key={path} d={path} fill="none" stroke="#857862" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>)}
     {clip.dynamicLine==="shoes-to-hands"&&<polyline points={pts(hand,midpoint(heel,toe),farHand)} fill="none" stroke="#88a69a" strokeWidth="2" data-clip-band/>}
     {clip.dynamicLine==="hands-between"&&<polyline points={pts(hand,farHand)} fill="none" stroke="#88a69a" strokeWidth="2" data-clip-band/>}
+    {clip.recoveryPad&&<g data-clip-recovery-pad={clip.recoveryPad.kind} fill="#506a62" stroke="#88a69a" strokeWidth="1.5">
+      <circle cx={clip.recoveryPad.at[0]} cy={clip.recoveryPad.at[1]} r={clip.recoveryPad.kind==="ball"?5:10}/>
+      {clip.recoveryPad.kind==="roller"&&<circle cx={clip.recoveryPad.at[0]} cy={clip.recoveryPad.at[1]} r="4" fill="none"/>}
+    </g>}
     {clip.pedalPlates&&<g data-clip-pedals stroke="#84969d" strokeWidth="4">
       {[farPose?[farPose[6],farPose[7]]:[rear(heel),rear(toe)],[heel,toe]].map(([h,t],i)=><polyline key={i} points={pts(shift(h,-3,4),shift(t,3,4))} />)}
     </g>}
