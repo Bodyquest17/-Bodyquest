@@ -10,6 +10,7 @@ import { QUEST_PROOF_IMAGE_TYPES, questProofImageError } from "@/lib/questProofI
 import { type Mission } from "@/components/MissionCard";
 import { PersonalQuestWeek } from "@/components/PersonalQuestWeek";
 import { TodayQuestList } from "@/components/TodayQuestList";
+import { QuestReminder } from "@/components/QuestReminder";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import Link from "next/link";
@@ -215,6 +216,8 @@ export default function QuestsPage() {
           {success}
         </p>
       )}
+
+      {profile && <QuestReminder key={`reminder:${profile.id}`} owner={profile.id} state={todayState} missions={today} />}
 
       <TodayQuestList missions={today} state={todayState} busy={busy} onComplete={openUpload}
         onRetry={() => { setTodayState("loading"); void load(); }} />

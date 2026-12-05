@@ -2,14 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { arenaGuide, findArenaGuide } from "../lib/arenaGuide.mjs";
 
-test("the guide has 80 distinct entries with specific cues in five categories", () => {
-  assert.equal(arenaGuide.length,80);
-  assert.equal(new Set(arenaGuide.map(x=>x.slug)).size,80);
+test("the guide has 110 distinct entries with specific cues in five categories", () => {
+  assert.equal(arenaGuide.length,110);
+  assert.equal(new Set(arenaGuide.map(x=>x.slug)).size,110);
   assert.equal(new Set(arenaGuide.map(x=>x.category)).size,5);
   assert.ok(arenaGuide.every(x=>x.instructions.length>28 && x.cue.length>15));
 });
 test("filters and search work together and accept unaccented keywords", () => {
-  assert.equal(findArenaGuide("cardio","").length,14);
+  assert.equal(findArenaGuide("cardio","").length,24);
   assert.ok(findArenaGuide("recovery","wade").some(x=>x.slug==="wall-calf"));
   assert.deepEqual(findArenaGuide("cardio","Kurzhantel"),[]);
   assert.equal(findArenaGuide("gym","floor-press")[0].slug,"floor-press");
@@ -30,7 +30,7 @@ test("new guidance covers all training filters and remains searchable", () => {
 
 test("the dedicated regeneration space is searchable and separate from Mobility and Cardio", () => {
   const entries = findArenaGuide("regeneration","");
-  assert.equal(entries.length,11);
+  assert.equal(entries.length,21);
   assert.ok(entries.every(x=>x.category==="Regeneration"&&x.slug.startsWith("recovery-")));
   assert.equal(findArenaGuide("regeneration","sprunggelenk")[0].slug,"recovery-ankle");
   assert.deepEqual(findArenaGuide("regeneration","Kurzhantel"),[]);
