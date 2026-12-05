@@ -21,9 +21,9 @@ test("rejects foreign domains, credentials, wrong platform paths and unsafe sche
 });
 
 import {socialEditorField} from "../lib/socialProfiles.mjs";
-test("defaults only empty fields to visible and preserves privacy of existing links",()=>{
-  assert.deepEqual(socialEditorField(),{input:"",share:true});
-  assert.deepEqual(socialEditorField(null,false),{input:"",share:true});
+test("defaults new links to private and preserves previously saved choices",()=>{
+  assert.deepEqual(socialEditorField(),{input:"",share:false});
+  assert.deepEqual(socialEditorField(null,false),{input:"",share:false});
   assert.deepEqual(socialEditorField("existing-private",false),{input:"existing-private",share:false});
   assert.deepEqual(socialEditorField("existing-private",null),{input:"existing-private",share:false});
   assert.deepEqual(socialEditorField("existing-shared",true),{input:"existing-shared",share:true});
