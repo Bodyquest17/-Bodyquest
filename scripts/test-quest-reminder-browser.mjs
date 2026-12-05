@@ -51,9 +51,33 @@ try {
       await page.getByRole("heading",{name:"Quest 0",exact:true}).waitFor();
       assert.equal(await due.count(),0);
       assert.equal(await section.getByText("· 18:30 Uhr",{exact:true}).isVisible(),true);
+      await page.evaluate(id=>localStorage.removeItem("bodyquest:quest-reminder:v1:"+id),uid);
+      await page.reload();
+      await page.getByRole("heading",{name:"Quest 0",exact:true}).waitFor();
+      await page.locator("#quest-reminder > details > summary").click();
+      const weeklyOption=section.getByRole("checkbox",{name:"An die offene Wochenquest erinnern"});
+      const dailyOption=section.getByRole("checkbox",{name:"An offene Tagesquests erinnern"});
+      assert.equal(await weeklyOption.isChecked(),false);
+      await weeklyOption.check();
+      await section.getByRole("button",{name:"Erinnerung speichern"}).click();
+      const weeklyLink=section.getByRole("link",{name:"Zur Wochenquest"});
+      await weeklyLink.waitFor();
+      assert.equal(await due.count(),0);
+      await dailyOption.check();
+      await section.getByRole("button",{name:"Erinnerung speichern"}).click();
+      await due.waitFor();
+      assert.equal(await weeklyLink.count(),1);
+      await weeklyLink.click();
+      await page.waitForURL(/#featured-weekly-quest$/);
+      const weekly=page.getByRole("region",{name:"Quest der Woche",exact:true});
+      await weekly.getByRole("button",{name:"Heute abhaken"}).click();
+      await weeklyLink.waitFor({state:"detached"});
+      assert.equal(await due.count(),1);
+      await weekly.getByRole("button",{name:"Häkchen zurücknehmen"}).click();
+      await weeklyLink.waitFor();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
       assert.deepEqual(writes,[]);
-      console.log("Quest-Erinnerung "+name+": Opt-in, Uhrzeit, offene Quests, Ausblenden, persistente Einstellung, keine neuen Backend-Aufrufe.");
+      console.log("Quest-Erinnerung "+name+": Opt-in, Uhrzeit, offene Quests, Ausblenden, Tages- und Wochenquest gemeinsam, Abhaken entfernt Wochenhinweis, keine neuen Backend-Aufrufe.");
     } finally {await context.close();}
   }
 } finally {await browser.close();}

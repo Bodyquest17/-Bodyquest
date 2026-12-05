@@ -11,6 +11,7 @@ import { type Mission } from "@/components/MissionCard";
 import { PersonalQuestWeek } from "@/components/PersonalQuestWeek";
 import { TodayQuestList } from "@/components/TodayQuestList";
 import { QuestReminder } from "@/components/QuestReminder";
+import type {WeeklyQuestNotice} from "@/lib/questReminder.mjs";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import Link from "next/link";
@@ -20,6 +21,7 @@ export default function QuestsPage() {
     requireOnboarding: true
   });
 
+  const [weeklyNotice,setWeeklyNotice]=useState<WeeklyQuestNotice|null>(null);
   const [today, setToday] = useState<Mission[]>([]);
   const [todayState, setTodayState] = useState<"loading" | "ready" | "unavailable">("loading");
   const [busy, setBusy] = useState<string | null>(null);
@@ -217,12 +219,12 @@ export default function QuestsPage() {
         </p>
       )}
 
-      {profile && <QuestReminder key={`reminder:${profile.id}`} owner={profile.id} state={todayState} missions={today} />}
+      {profile && <QuestReminder key={`reminder:${profile.id}`} owner={profile.id} state={todayState} missions={today} weekly={weeklyNotice} />}
 
       <TodayQuestList missions={today} state={todayState} busy={busy} onComplete={openUpload}
         onRetry={() => { setTodayState("loading"); void load(); }} />
 
-      {profile && <PersonalQuestWeek key={profile.id} profile={profile} />}
+      {profile && <PersonalQuestWeek key={profile.id} profile={profile} onReminderChange={setWeeklyNotice} />}
 
       {selectedMission && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { FeaturedWeeklyQuest } from "@/components/FeaturedWeeklyQuest";
+import type {WeeklyQuestNotice} from "@/lib/questReminder.mjs";
 import { goalLabel } from "@/lib/goals";
 import { questDay, type Readiness } from "@/lib/adaptiveQuests.mjs";
 import { buildWeeklyQuests, plannedActivity, sanitizeQuestWeek, weekActivities, weekDayIndex, weekDays, type WeekActivity, type WeekSlot } from "@/lib/weeklyQuestPlan.mjs";
@@ -10,7 +11,7 @@ import { buildWeeklyQuests, plannedActivity, sanitizeQuestWeek, weekActivities, 
 type Saved = { week: WeekSlot[]; check?: { day: string; value: Readiness } };
 const readinessChoices = { ready: "Fit", easy: "Wenig Energie", rest: "Pause" } as const;
 
-export function PersonalQuestWeek({ profile }: { profile: { id: string; goal_primary: string | null; limitations: string | null; level?: number | null } }) {
+export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderChange?:(notice:WeeklyQuestNotice|null)=>void; profile: { id: string; goal_primary: string | null; limitations: string | null; level?: number | null } }) {
   const key = `bodyquest-quest-week:${profile.id}`;
   const [draft, setDraft] = useState<WeekSlot[]>(() => sanitizeQuestWeek());
   const [saved, setSaved] = useState<Saved | null>(null);
@@ -68,7 +69,7 @@ export function PersonalQuestWeek({ profile }: { profile: { id: string; goal_pri
           <p className="text-sm text-muted">Ziel: {goalLabel(profile.goal_primary)}. Passe deinen Plan an deinen Alltag an.</p>
         </div>
       </header>
-      {loaded && <FeaturedWeeklyQuest profile={profile} week={saved?.week} day={day} readiness={readiness}/>}
+      {loaded && <FeaturedWeeklyQuest profile={profile} week={saved?.week} day={day} readiness={readiness} onReminderChange={onReminderChange}/>}
       {loaded && <details open={editing} onToggle={event => setEditing(event.currentTarget.open)} className="rounded-xl border border-accent/25 p-3">
         <summary className="cursor-pointer font-semibold text-accent">{saved ? "Sporttage und Erholung ändern" : "Sporttage und Erholung eintragen"}</summary>
         <form className="mt-3 grid gap-2" onSubmit={event => {
