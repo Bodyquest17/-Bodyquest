@@ -1,8 +1,8 @@
 "use client";
 import {useMemo,useState} from "react";
 import {Plus,Search,Trash2} from "lucide-react";
-import {findBasicFoods,type BasicFood} from "@/lib/healthFoodCatalog.mjs";
-import {matchPhotoMeal,quickMealExamples,suggestQuickMeal,totalQuickMeal,type QuickMealRow,type QuickMealTotals} from "@/lib/healthQuickMeal.mjs";
+import {basicFoods,findBasicFoods,type BasicFood} from "@/lib/healthFoodCatalog.mjs";
+import {findQuickMealTemplates,matchPhotoMeal,quickMealExamples,suggestQuickMeal,totalQuickMeal,type QuickMealRow,type QuickMealTotals} from "@/lib/healthQuickMeal.mjs";
 import {HealthMealPhoto} from "@/components/HealthMealPhoto";
 
 const field="w-full min-w-0 rounded-lg border border-white/20 bg-surface px-2.5 py-2 text-sm";
@@ -18,6 +18,9 @@ export function HealthQuickMeal({type,onType,save}:{type:QuickMealType;onType:(t
   const [saved,setSaved]=useState(false);
   const suggestion=useMemo(()=>text.trim().length>=2 ? suggestQuickMeal(text) : {rows:[],portions:1,unmatched:false},[text]);
   const rows=edited??suggestion.rows;
+  const templates=!edited&&!photoSource&&text.trim()?findQuickMealTemplates(text):[];
+  const foodSuggestions=!edited&&!rows.length&&/^[\p{L} -]{2,45}$/u.test(text.trim())
+    ? findBasicFoods("all",text).slice(0,3) : [];
   const total=totalQuickMeal(rows);
   const matches=addText.trim().length>=2?findBasicFoods("all",addText).filter(food=>!rows.some(r=>r.food.name===food.name)).slice(0,4):[];
   const numeric=new Intl.NumberFormat("de-DE",{maximumFractionDigits:1});
@@ -40,6 +43,19 @@ export function HealthQuickMeal({type,onType,save}:{type:QuickMealType;onType:(t
     {!text.trim()&&<div className="flex flex-wrap gap-1.5" aria-label="Mahlzeit-Ideen">
       {quickMealExamples.map(item=><button type="button" key={item.label} className="btn-ghost min-h-11 px-2 text-xs" onClick={()=>updateText(item.input)}>{item.label}</button>)}
     </div>}
+    {!!templates.length&&<div className="grid gap-1" role="group" aria-label="Passende Mahlzeiten">
+      <p className="text-xs text-muted">Passt eine dieser Mahlzeiten? Zutaten sind Vorschläge.</p>
+      <div className="flex flex-wrap gap-1.5">
+        {templates.map(item=><button type="button" key={item.label} className="btn-ghost min-h-11 px-2 text-xs" onClick={()=>updateText(item.input)}>{item.label}</button>)}
+      </div>
+    </div>}
+    {!!foodSuggestions.length&&<div className="grid gap-1" role="group" aria-label="Passende Lebensmittel">
+      <div className="flex flex-wrap gap-1.5">
+        {foodSuggestions.map(food=><button type="button" key={food.name} className="btn-ghost min-h-11 px-2 text-xs" onClick={()=>{
+          updateText(food.name);setEdited([{food,grams:String(food.portionGrams??100)}]);
+        }}>{food.name}</button>)}
+      </div>
+    </div>}
     <HealthMealPhoto onResult={result=>{
       const match=matchPhotoMeal(result.ingredients);
       setText("Mahlzeit vom Foto");setEdited(match.rows);setPhotoSource(true);setPhotoUnknown(match.unmatched);setPhotoNote(result.notes);setSaved(false);
@@ -55,7 +71,7 @@ export function HealthQuickMeal({type,onType,save}:{type:QuickMealType;onType:(t
         <button type="button" className="grid size-11 shrink-0 place-items-center rounded-lg border border-white/10" aria-label={`${row.food.name} entfernen`} onClick={()=>{setEdited(rows.filter((_,i)=>i!==index));setSaved(false);}}><Trash2 size={15}/></button>
       </div>)}
     </div>}
-    {text.trim().length>=2&&!rows.length&&!saved&&<p className="text-xs text-muted">Keine passenden Zutaten gefunden. Suche sie einzeln oder nutze die manuelle Eingabe.</p>}
+    {text.trim().length>=2&&!rows.length&&!saved&&!templates.length&&!foodSuggestions.length&&<p className="text-xs text-muted">Keine passenden Zutaten gefunden. Suche sie einzeln oder nutze die manuelle Eingabe.</p>}
     {!photoSource&&suggestion.unmatched&&rows.length>0&&<p className="text-xs text-muted">Nicht alle Wörter wurden zugeordnet. Ergänze fehlende Zutaten.</p>}
     {photoNote&&<p className="text-xs text-muted">{photoNote}</p>}
     {!!photoUnknown.length&&<p className="text-xs text-muted">Nicht in der Bibliothek zugeordnet: {photoUnknown.join(", ")}. Ergänze passende Zutaten einzeln.</p>}
@@ -77,5 +93,9 @@ export function HealthQuickMeal({type,onType,save}:{type:QuickMealType;onType:(t
         save(name.slice(0,120),total);setSaved(true);
       }}>{saved?"Übernommen":"Ins Tagebuch"}</button>
     </div>}
+    <details className="text-xs text-muted">
+      <summary className="cursor-pointer py-2">{basicFoods.length} Einträge in der Bibliothek · Quellen</summary>
+      <p>Enthält gerundete Werte aus dem <a className="underline" href="https://blsdb.de/download" target="_blank" rel="noopener noreferrer">Bundeslebensmittelschlüssel 4.0, Max Rubner-Institut</a> (<a className="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>). Portionsgrößen sind Schätzungen.</p>
+    </details>
   </div>;
 }
