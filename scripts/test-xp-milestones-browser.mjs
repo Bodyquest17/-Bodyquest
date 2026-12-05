@@ -44,6 +44,7 @@ try {
       const badgeLink=card.getByRole("link",{name:/^Zu deinen Erfolgsabzeichen/});
       await badgeLink.getByText("1 von 2 freigeschaltet").waitFor();
       await badgeLink.click();
+      await page.waitForURL(url=>url.hash==="#halle-der-erfolge");
       assert.equal(new URL(page.url()).hash,"#halle-der-erfolge");
       await page.getByRole("region",{name:"Halle der Erfolge"}).getByText("Erste Quest",{exact:true}).waitFor();
       await card.getByText("Wofür bekomme ich XP?",{exact:true}).click();
