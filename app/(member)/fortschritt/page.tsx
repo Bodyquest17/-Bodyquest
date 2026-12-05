@@ -20,6 +20,7 @@ import {
 
 import { MeasurementTimeline } from "@/components/MeasurementTimeline";
 import { PageHeader } from "@/components/PageHeader";
+import { XpMilestones } from "@/components/XpMilestones";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 
@@ -386,6 +387,8 @@ export default function FortschrittPage() {
           </button>
         </section>
       )}
+
+      {profile && <XpMilestones xp={profile.total_xp} level={profile.level} />}
 
       <MeasurementTimeline rows={rows} metrics={METRICS}
         state={loadingData ? "loading" : loadProblems.includes("measurements") ? "failed" : "ready"} />

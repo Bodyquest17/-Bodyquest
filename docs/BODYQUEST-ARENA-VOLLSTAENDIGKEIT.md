@@ -30,3 +30,9 @@ Weitere 12 eigenständige Übungen: vier für Mobilität (Sprunggelenk, seitlich
 | Gesamt | 140 |
 
 Die beiden Kraftbereiche liegen damit im gewünschten Korridor. Bei den drei übrigen Bereichen werden nur später einzeln geprüfte Bewegungen ergänzt; 40 pro Bereich sind noch nicht erreicht und sollten nicht durch bloße Varianten oder Duplikate erzwungen werden.
+
+### Dritte Ausbau-Runde
+
+Weitere zwölf eigenständige Anleitungen und Clips: vier für Mobilität (Rumpf- und Hüftbewegung), vier für Cardio (Ruderergometer, Step Jack, niedrige Sprünge, dosierter Richtungswechsel) und vier für Regeneration (Unterarm, Trizeps, seitlich gelagerter Oberschenkel und entspannte Atmung). Die Sprünge setzen gewohnte Sprungbelastung voraus und nennen eine Alternative ohne Sprung. Geräte, Kontaktpunkte und Bewegung bleiben sichtbar; Regeneration erfordert keine Leistungskennzahl.
+
+Neue exklusive Counts: Zuhause 49, Gym 45, Mobilität 25, Cardio 18, Regeneration 15 (152 insgesamt). Einige Bodyweight-Karten sind in der Arena zusätzlich unter Mobilität oder Cardio auffindbar, zählen jedoch nicht doppelt.
