@@ -9,3 +9,24 @@ Quellen für die aktualisierten Eigengewichts-Erklärungen: [NHS – einfache Kr
 Umgesetzt: 60 Workout-Einträge und 63 separate Anleitungen. Jeder Eintrag öffnet eine konkrete Ausführung, eine anschauliche Vorder-/Rückansicht und einen dreiphasigen schematischen Mini-Clip. Die Clips sind Original-Animationen ohne Ton, keine Videoaufnahmen. Bei isolierten Bewegungen werden keine künstlichen Hilfsmuskeln ergänzt; Dehnung und Mobilität sind als Bewegungsfokus beschriftet. Die Anatomieansicht ersetzt keine individuelle Beratung.
 
 Mit reduzierter Bewegung bleiben die Phasen manuell steuerbar. Der Browser-Test für die echte Arena-Route verwendet ein lokal simuliertes Mitglied und prüft die drei Bestandteile sowie die Clip-Steuerung und mobile Breite; es werden keine echten Konten verändert. Die Datenprüfung überprüft die Gesamtabdeckung unabhängig vom Browser.
+
+## Ausbau ohne Füllübungen
+
+Ziel pro sinnvoll abgrenzbarem Bereich: 40–50 inklusive vorhandener Übungen. Zuhause/Gym zählen jeweils geführte Einträge und Workout-Einträge zusammen; Mobilität, Cardio und Regeneration werden getrennt geführt. Equipment-, Schwierigkeits- oder Tempovarianten sind nur eigene Übungen, wenn sich die Ausführung sichtbar unterscheidet. Für Entspannung und Ausdauer ist eine kleinere, gute Auswahl besser als dieselbe Bewegung mit einem anderen Namen. Jeder neue Eintrag braucht drei visuelle Phasen, eine konkrete Anleitung und korrekt gekennzeichnete Muskeln bzw. Bewegungsfokus. Der geöffnete Übungseintrag zeigt den Mini-Clip vor dem Text.
+
+Erste Ausbau-Runde: Zuhause +1 (Schienbeine), Gym +1 (Schulterheben), Mobilität +1 (Rotation), Cardio +1 (Boxschritt), Regeneration +1 (Fersensitz).
+
+### Zweite Ausbau-Runde
+
+Weitere 12 eigenständige Übungen: vier für Mobilität (Sprunggelenk, seitliche Hüfte, Brust am Türrahmen und Schulterrotation), vier für Cardio (inklusive zwei sitzender Optionen) und vier für Regeneration (Nacken, hintere Schulter, Beinrückseite und sanfter Kniezug). Jede Karte enthält einen Clip mit drei Phasen, individuelle Bewegungshinweise und markierte Bereiche. Bei Mobilität und Regeneration wird kein Krafttrainingseffekt behauptet.
+
+| Bereich | Anzahl nach Ausbau |
+| --- | ---: |
+| Zuhause | 49 |
+| Gym | 45 |
+| Mobilität | 21 |
+| Cardio | 14 |
+| Regeneration | 11 |
+| Gesamt | 140 |
+
+Die beiden Kraftbereiche liegen damit im gewünschten Korridor. Bei den drei übrigen Bereichen werden nur später einzeln geprüfte Bewegungen ergänzt; 40 pro Bereich sind noch nicht erreicht und sollten nicht durch bloße Varianten oder Duplikate erzwungen werden.

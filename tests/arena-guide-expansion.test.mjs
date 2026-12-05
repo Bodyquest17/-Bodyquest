@@ -5,9 +5,9 @@ import {arenaGuide,findArenaGuide} from "../lib/arenaGuide.mjs";
 import {getArenaMuscles} from "../lib/arenaMuscles.mjs";
 import {getTechniqueClip,sampleTechniquePose} from "../lib/arenaTechniqueClips.mjs";
 
-test("19 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
-  assert.equal(arenaGuideExpansion.length,19);
-  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,19);
+test("36 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
+  assert.equal(arenaGuideExpansion.length,36);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,36);
   assert.equal(new Set(arenaGuide.map(e=>e.name)).size,arenaGuide.length);
   for(const entry of arenaGuideExpansion){
     const clip=getTechniqueClip(entry.slug);
@@ -20,5 +20,32 @@ test("19 new library entries have their own distinct movement, instructions and 
     assert.ok(findArenaGuide("all",entry.slug).some(e=>e.slug===entry.slug));
     if(entry.source) assert.equal(new URL(entry.source).protocol,"https:");
   }
-  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,19);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,36);
+});
+
+test("the variety batch covers four exercises in each intended area, with usable poses and honest anatomy",()=>{
+  const counts={"Mobilität":0,"Cardio":0,"Regeneration":0};
+  const knownEntries=[
+    "mobility-ankle-knee-to-wall","mobility-standing-adductor-shift","mobility-single-arm-doorway","mobility-elbows-in-shoulder-turn",
+    "cardio-seated-heel-digs","cardio-opposite-hand-knee","cardio-ski-stride-no-hop","cardio-seated-side-toe-tap",
+    "recovery-seated-neck-side-tilt","recovery-cross-body-shoulder","recovery-seated-hamstring-hinge","recovery-single-knee-hug",
+  ];
+  for(const slug of knownEntries){
+    const exercise=arenaGuide.find(item=>item.slug===slug);
+    const clip=getTechniqueClip(slug);
+    assert.ok(exercise&&clip&&counts[exercise.category]!==undefined,slug);
+    counts[exercise.category]++;
+    assert.equal(getArenaMuscles(slug).kind,exercise.category==="Cardio"?"movement":"mobility",slug);
+    assert.equal(clip.labels.length,3,slug);
+    assert.equal(new Set(clip.labels).size,3,slug);
+    assert.ok(clip.farPoses,slug);
+    for(const key of ["poses","farPoses"]){
+      assert.equal(clip[key].length,3,slug);
+      for(const pose of clip[key]){
+        assert.equal(pose.length,8,slug);
+        assert.ok(pose.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&x>=20&&x<=240&&y>=22&&y<=198),slug);
+      }
+    }
+  }
+  assert.deepEqual(counts,{"Mobilität":4,"Cardio":4,"Regeneration":4});
 });
