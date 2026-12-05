@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Clock3, RefreshCw, ShieldAlert, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { getSupabase } from "@/lib/supabase";
+import { proofStoragePath } from "@/lib/proofMedia.mjs";
 
 type Proof = {
   id: string;
@@ -56,20 +57,20 @@ const { data, error } = await sb.rpc(
       for (const proof of data ?? []) {
       
 
+        const { bucket, key } = proofStoragePath(proof.image_path);
         const { data: signed, error: imageError } =
           await sb.storage
-            .from("mission-proofs")
-            .createSignedUrl(proof.image_path, 600);
+            .from(bucket)
+            .createSignedUrl(key, 600);
 
-        if (imageError) throw imageError;
-
+        // One missing/expired signed URL must not hide the rest of the review queue.
         items.push({
           ...proof,
           
 title: proof.title,
 xp: proof.xp,
 
-          image_url: signed?.signedUrl ?? null
+          image_url: imageError ? null : signed?.signedUrl ?? null
         });
       }
 
@@ -193,7 +194,7 @@ xp: proof.xp,
         <div className="card">
           <p className="font-semibold">Keine offenen Nachweise</p>
           <p className="mt-1 text-sm text-muted">
-            Neue Fotos erscheinen hier, sobald Mitglieder
+            Neue Nachweise erscheinen hier, sobald Mitglieder
             ihre Missionen einreichen.
           </p>
         </div>
@@ -214,7 +215,13 @@ xp: proof.xp,
                 </p>
               </div>
 
-              {proof.image_url ? (
+              {proof.image_url ? proofStoragePath(proof.image_path).video ? (
+                <div className="space-y-2" data-bodyquest-admin-proof-video>
+                  <video controls playsInline preload="none" src={proof.image_url} aria-label={`Videonachweis für ${proof.title}`}
+                    className="max-h-80 w-full rounded-xl bg-black object-contain" />
+                  <p className="text-xs text-muted">Wenn das Video nicht abspielt, nutze einen kompatiblen Browser oder lade die Ansicht neu.</p>
+                </div>
+              ) : (
                 <a
                   href={proof.image_url}
                   target="_blank"
@@ -230,7 +237,7 @@ xp: proof.xp,
                 </a>
               ) : (
                 <p className="text-red-400">
-                  Foto konnte nicht geladen werden.
+                  Nachweis konnte nicht geladen werden. Lade die Ansicht neu.
                 </p>
               )}
 
