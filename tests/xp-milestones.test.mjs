@@ -15,7 +15,7 @@ function asModule(path, dependencies = {}) {
 const xpModule = asModule("../lib/xp.ts"), ranksModule = asModule("../lib/ranks.ts");
 const { xpForLevel } = await import(xpModule);
 const { RANK_LADDER } = await import(ranksModule);
-const { buildXpMilestones } = await import(asModule("../lib/xpMilestones.ts", { "./xp": xpModule, "./ranks": ranksModule }));
+const { buildXpMilestones, earnedRankCard } = await import(asModule("../lib/xpMilestones.ts", { "./xp": xpModule, "./ranks": ranksModule }));
 
 test("rank reward preview uses the existing rank ladder and level XP thresholds", () => {
   const view = buildXpMilestones(1500, 5);
@@ -57,4 +57,19 @@ test("Immortal shows the final rank without a next reward and produces no XP wri
   assert.equal(view.next, null);
   assert.equal(view.progress, null);
   assert.equal(view.milestones.filter(entry => entry.state === "reached").length, 7);
+});
+
+
+test("digital rank cards only unlock for reached ranks and contain no account or XP data", () => {
+  const view=buildXpMilestones(2000,6);
+  assert.equal(earnedRankCard(view.next),null);
+  assert.equal(earnedRankCard(null),null);
+  assert.equal(earnedRankCard({...view.current,rank:"<script>"}),null);
+  assert.equal(earnedRankCard(view.milestones[0]).file,"bodyquest-rang-rookie.svg");
+  const card=earnedRankCard(view.current);
+  assert.equal(card.file,"bodyquest-rang-fighter.svg");
+  const source=decodeURIComponent(card.url.split(",")[1]);
+  assert.match(source,/<svg .*width="900"/);
+  assert.match(source,/<title>BodyQuest Rangkarte: Fighter<\/title>/);
+  assert.doesNotMatch(source,/>2000<|account|script|fetch|<image|href=/i);
 });
