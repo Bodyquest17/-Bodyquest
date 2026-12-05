@@ -8,13 +8,14 @@ try{
   await page.goto(origin+"/newsletter");
   await page.getByText("Die Anmeldung ist noch nicht verfügbar.",{exact:false}).waitFor();
   assert.equal(await page.getByRole("textbox",{name:"E-Mail-Adresse"}).count(),0);
-  assert.deepEqual(await(await context.request.get(origin+"/api/newsletter")).json(),{enabled:false});
+  assert.deepEqual(await(await context.request.get(origin+"/api/newsletter")).json(),{enabled:false,unsubscribeEnabled:false});
   assert.equal((await context.request.post(origin+"/api/newsletter",{data:{action:"subscribe",email:"fixture@example.test",consent:true}})).status(),503);
 
   const submissions=[];
+  let enrollmentEnabled=true;
   await context.route(origin+"/api/newsletter",async route=>{
     const req=route.request();
-    if(req.method()==="GET")return route.fulfill({json:{enabled:true}});
+    if(req.method()==="GET")return route.fulfill({json:{enabled:enrollmentEnabled,unsubscribeEnabled:true}});
     submissions.push(req.postDataJSON());
     const action=submissions.at(-1).action;
     const result=action==="confirm"?"CONFIRMED":action==="unsubscribe"?"UNSUBSCRIBED_IF_FOUND":"PENDING_IF_ELIGIBLE";
@@ -37,11 +38,16 @@ try{
   await page.getByRole("button",{name:"Anmeldung bestätigen"}).click();
   await page.getByRole("status").filter({hasText:"ist bestätigt"}).waitFor();
   assert.deepEqual(submissions[1],{action:"confirm",token});
-  await page.goto(origin+"/newsletter#unsubscribe="+token);
-  await page.reload();
+  enrollmentEnabled=false;
+  await page.goto(origin+"/newsletter?fixture=paused");
+  await page.getByText("Die Anmeldung ist noch nicht verfügbar.",{exact:false}).waitFor();
+  assert.equal(await page.getByRole("textbox",{name:"E-Mail-Adresse"}).count(),0);
+  await page.goto(origin+"/newsletter?fixture=withdrawal#unsubscribe="+token);
+  await page.getByRole("button",{name:"Newsletter abmelden"}).waitFor();
+  assert.equal(submissions.length,2,"opening an unsubscribe link must not submit it");
   await page.getByRole("button",{name:"Newsletter abmelden"}).click();
   await page.getByRole("status").filter({hasText:"ist sie jetzt abgemeldet"}).waitFor();
   assert.deepEqual(submissions[2],{action:"unsubscribe",token});
   await context.close();
-  console.log("Newsletter: production route disabled; mocked consent, explicit confirmation and anonymous unsubscribe passed.");
+  console.log("Newsletter: production route disabled; mocked consent, explicit confirmation and anonymous unsubscribe with enrollment paused passed.");
 }finally{await browser.close();}

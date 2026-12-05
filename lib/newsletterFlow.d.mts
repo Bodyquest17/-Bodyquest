@@ -7,7 +7,7 @@ type Store={
   removeByDigest(input:{digest:string}):Promise<void>;
 };
 type Sender=(input:{to:string;confirmUrl:string;unsubscribeUrl:string})=>Promise<void>;
-export function createNewsletterFlow(input:{enabled:boolean;origin:string;store?:Store;sendConfirmation?:Sender;now?:()=>number}):{
-  enabled:boolean;run(body:unknown,context?:{source?:string}):Promise<{status:number;result:string}>;
+export function createNewsletterFlow(input:{enabled?:boolean;unsubscribeEnabled?:boolean;origin:string;store?:Partial<Store>;sendConfirmation?:Sender;now?:()=>number}):{
+  enabled:boolean;unsubscribeEnabled:boolean;run(body:unknown,context?:{source?:string}):Promise<{status:number;result:string}>;
 };
 export function createNewsletterPost(input:{flow:ReturnType<typeof createNewsletterFlow>;origin:string;getSource?:(request:Request)=>Promise<string>|string}):(request:Request)=>Promise<Response>;

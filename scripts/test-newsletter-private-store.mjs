@@ -69,7 +69,7 @@ try{
   assert.equal(createNewsletterConfirmationSender({env:{},transport}),undefined);
   assert.equal(createNewsletterConfirmationSender({env:{BODYQUEST_NEWSLETTER_DELIVERY:"1"}}),undefined);
   const sender=createNewsletterConfirmationSender({env:{BODYQUEST_NEWSLETTER_DELIVERY:"1"},transport});
-  const flow=createNewsletterFlow({enabled:true,origin:"https://bodyquest.fixture.invalid",store,sendConfirmation:sender});
+  const flow=createNewsletterFlow({enabled:true,unsubscribeEnabled:true,origin:"https://bodyquest.fixture.invalid",store,sendConfirmation:sender});
   await service();
   assert.equal((await flow.run({action:"subscribe",consent:true,email:"fixture@example.test"},{source:d(5)})).status,202);
   assert.equal(sent.length,1);
@@ -77,8 +77,11 @@ try{
   const confirm=extract(sent[0].text,"confirm"), withdraw=extract(sent[0].text,"unsubscribe");
   assert.equal((await flow.run({action:"confirm",token:confirm})).result,"CONFIRMED");
   assert.equal((await flow.run({action:"confirm",token:confirm})).result,"EXPIRED_OR_INVALID");
-  assert.equal((await flow.run({action:"unsubscribe",token:withdraw})).result,"UNSUBSCRIBED_IF_FOUND");
-  assert.equal((await flow.run({action:"unsubscribe",token:withdraw})).result,"UNSUBSCRIBED_IF_FOUND");
+  const paused=createNewsletterFlow({unsubscribeEnabled:true,origin:"https://bodyquest.fixture.invalid",store});
+  assert.equal(paused.enabled,false);
+  assert.equal(paused.unsubscribeEnabled,true);
+  assert.equal((await paused.run({action:"unsubscribe",token:withdraw})).result,"UNSUBSCRIBED_IF_FOUND");
+  assert.equal((await paused.run({action:"unsubscribe",token:withdraw})).result,"UNSUBSCRIBED_IF_FOUND");
   await root();
   assert.equal((await db.query("select count(*)::int as n from bq_newsletter_private.subscriptions where email='fixture@example.test'")).rows[0].n,0);
   console.log("Isolated newsletter store: service-only, private digests, source/global quotas, expiry, explicit double opt-in, idempotent withdrawal and fake delivery verified.");

@@ -11,7 +11,7 @@ const results:Record<string,string>={
   UNAVAILABLE:"Der Newsletter ist derzeit nicht verfügbar.",
 };
 export function NewsletterForm({consentText}:{consentText:string}){
-  const [enabled,setEnabled]=useState(false);
+  const [capabilities,setCapabilities]=useState({enrollment:false,withdrawal:false});
   const [link,setLink]=useState<ActionLink|null>(null);
   const [busy,setBusy]=useState(false);
   const [status,setStatus]=useState("");
@@ -24,13 +24,18 @@ export function NewsletterForm({consentText}:{consentText:string}){
     }
     const controller=new AbortController();
     fetch("/api/newsletter",{cache:"no-store",signal:controller.signal})
-      .then(async res=>{if(res.ok&&!controller.signal.aborted)setEnabled((await res.json()).enabled===true);})
+      .then(async res=>{
+        if(!res.ok)return;
+        const payload=await res.json();
+        if(!controller.signal.aborted)setCapabilities({enrollment:payload.enabled===true,withdrawal:payload.unsubscribeEnabled===true});
+      })
       .catch(()=>{});
     return ()=>controller.abort();
   },[]);
 
   async function send(body:Record<string,unknown>){
-    if(!enabled||busy) return;
+    const allowed=body.action==="unsubscribe"?capabilities.withdrawal:capabilities.enrollment;
+    if(!allowed||busy) return;
     setBusy(true);setStatus("");
     try{
       const response=await fetch("/api/newsletter",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
@@ -40,11 +45,11 @@ export function NewsletterForm({consentText}:{consentText:string}){
     }catch{setStatus(results.UNAVAILABLE);}
     finally{setBusy(false);}
   }
-  if(!enabled)return <p className="text-sm">Die Anmeldung ist noch nicht verfügbar. Dein BodyQuest-Konto wird nicht automatisch angemeldet.</p>;
+  const linkAvailable=link?.action==="unsubscribe"?capabilities.withdrawal:capabilities.enrollment;
   return <section className="grid gap-3">
-    {link?<button type="button" className="btn-primary" disabled={busy} onClick={()=>void send(link)}>
+    {link?(linkAvailable?<button type="button" className="btn-primary" disabled={busy} onClick={()=>void send(link)}>
       {link.action==="confirm"?"Anmeldung bestätigen":"Newsletter abmelden"}
-    </button>:
+    </button>:<p className="text-sm">{link.action==="unsubscribe"?"Die Abmeldung ist gerade nicht erreichbar.":"Die Bestätigung ist gerade nicht verfügbar."}</p>):capabilities.enrollment?
     <form className="grid gap-3" onSubmit={event=>{
       event.preventDefault();
       const fields=new FormData(event.currentTarget);
@@ -54,7 +59,7 @@ export function NewsletterForm({consentText}:{consentText:string}){
       <label className="flex items-start gap-2 text-sm"><input name="consent" type="checkbox" value="yes" required/>{consentText}</label>
       <p className="text-xs text-muted">Freiwillig und unabhängig vom Konto. Die Anmeldung gilt erst, nachdem du sie per E-Mail bestätigt hast.</p>
       <button type="submit" className="btn-primary" disabled={busy}>Bestätigung anfordern</button>
-    </form>}
+    </form>:<p className="text-sm">Die Anmeldung ist noch nicht verfügbar. Dein BodyQuest-Konto wird nicht automatisch angemeldet.</p>}
     {status&&<p role="status" className="text-sm text-accent">{status}</p>}
   </section>;
 }
