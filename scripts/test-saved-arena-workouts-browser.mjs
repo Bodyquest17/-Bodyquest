@@ -10,7 +10,7 @@ const session={access_token:"fixture-token",refresh_token:"fixture-refresh",toke
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 
 async function run(label,device,locked=false){
-  const context=await browser.newContext({...device,reducedMotion:"reduce"});
+  const context=await browser.newContext({...device,locale:"de-DE",reducedMotion:"reduce"});
   const writes=[];
   let owner=uid;
   try {
@@ -86,6 +86,31 @@ async function run(label,device,locked=false){
       await workout.getByRole("button",{name:"Vorherige Übung",exact:true}).click();
       await workout.getByRole("button",{name:"Vorherige Übung",exact:true}).click();
       assert.equal(await workout.getByText("1 Satz",{exact:true}).isVisible(),true);
+      if(label==="mobile") {
+        const labels = { en:"Exercise 1 of 3", tr:"3 egzersizden 1. egzersiz", ar:"التمرين ١ من ٣",
+          fr:"Exercice 1 sur 3", es:"Ejercicio 1 de 3", it:"Esercizio 1 di 3", pl:"Ćwiczenie 1 z 3",
+          uk:"Вправа 1 з 3", ru:"Упражнение 1 из 3", de:"Übung 1 von 3" };
+        for(const [locale, heading] of Object.entries(labels)){
+          await page.evaluate(locale=>{
+            localStorage.setItem("bodyquest.locale",locale);
+            dispatchEvent(new Event("bodyquest:locale"));
+          },locale);
+          const title=workout.getByRole("heading",{name:heading,exact:true});
+          await title.waitFor();
+          assert.equal(await title.getAttribute("lang"),locale);
+          assert.equal(await title.getAttribute("dir"),locale==="ar"?"rtl":"ltr");
+          if(locale==="ar"){
+            const nav=workout.getByRole("navigation",{name:"تغيير التمرين",exact:true});
+            assert.equal(await nav.getAttribute("dir"),"rtl");
+            await nav.getByRole("button",{name:"التمرين التالي",exact:true}).click();
+            await workout.getByRole("heading",{name:"التمرين ٢ من ٣",exact:true}).waitFor();
+            await nav.getByRole("button",{name:"التمرين السابق",exact:true}).click();
+            await title.waitFor();
+          }
+          assert.equal(await workout.getByText("1 Satz",{exact:true}).isVisible(),true);
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+        }
+      }
       await workout.getByRole("button",{name:"Übersicht",exact:true}).click();
       assert.equal(await workout.getByRole("button",{name:/^Einen Satz hinzufügen:/}).count(),3);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
@@ -117,6 +142,6 @@ async function run(label,device,locked=false){
 }
 try{
   await run("desktop",{viewport:{width:1280,height:840}});
-  await run("mobile",{...devices["Pixel 7"],viewport:{width:360,height:800}});
+  await run("mobile",{...devices["Pixel 7"],viewport:{width:320,height:800}});
   await run("locked access",{viewport:{width:1280,height:840}},true);
 }finally{await browser.close();}
