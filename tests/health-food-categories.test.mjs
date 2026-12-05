@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { findBasicFoods, basicFoods, foodCategories, parseFoodProducts } from "../lib/healthFoodCatalog.mjs";
 
 test("preserves the original 42 named entries and adds categorized foods without duplicates", () => {
-  assert.equal(basicFoods.length,106);
+  assert.equal(basicFoods.length,131);
   const names = new Set(basicFoods.map(food=>food.name));
   assert.equal(names.size,basicFoods.length);
   for (const name of ["Lachs, roh", "Thunfisch im eigenen Saft", "Toastbrot", "Gouda", "Skyr natur"]) {
@@ -31,8 +31,28 @@ test("common sandwich and fish terms find relevant foods with editable portion e
   assert.ok(findBasicFoods("fish","").length>=10);
   for (const food of basicFoods) {
     for (const key of ["protein","carbs","fat"]) assert.ok(food[key]>=0 && food[key]<=100,food.name);
-    assert.ok(food.portionGrams>0 && food.portionGrams <= 250,food.name);
+    assert.ok(food.portionGrams>0 && food.portionGrams <= 500,food.name);
   }
+});
+test("everyday prepared meals and cooking variants are independently discoverable", () => {
+  for (const [category,query,name,portionGrams,kcal] of [
+    ["grain","kartoffelbrei","Kartoffelpüree mit Milch",200,88],
+    ["grain","ofen pommes","Ofenpommes",150,167],
+    ["grain","frittierte pommes","Pommes frites",150,239],
+    ["other","chili con carne","Chili con Carne, mit Rinderhack",300,158],
+    ["other","spinAtMaultaschen","Maultaschen mit Spinat, gegart",200,96],
+    ["other","Hackfleischlasagne","Lasagne Bolognese",280,197],
+    ["other","tuerkische pizza ungefuellt","Lahmacun, ohne Füllung",160,218],
+    ["veg","Dosenmais","Mais aus der Dose, abgetropft",80,79],
+    ["legumes","Kichererbsenbaellchen","Falafel, frittiert",30,193],
+    ["fat","Sesampaste","Tahin",15,595],
+  ]) {
+    const food = findBasicFoods(category,query).find(item=>item.name===name);
+    assert.ok(food, query);
+    assert.deepEqual([food.portionGrams,food.kcal],[portionGrams,kcal],query);
+  }
+  assert.deepEqual(findBasicFoods("veg","Chili con Carne"),[]);
+  assert.equal(findBasicFoods("all","Linsensuppe")[0]?.name,"Linsensuppe mit Gemüse");
 });
 test("packaged foods require four real values and may contain a genuine zero", () => {
   const full={product_name:"Fixture 1",brands:"Fixture",nutriments:{"energy-kcal_100g":0,proteins_100g:0,carbohydrates_100g:"0",fat_100g:0}};
