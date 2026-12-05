@@ -48,3 +48,9 @@ Neue exklusive Counts: Zuhause 49, Gym 45, Mobilität 31, Cardio 24, Regeneratio
 Neun Ergänzungen für Wirbelsäule, Schulter, Hüfte, Sprunggelenk, Nacken, Ellenbogen und Unterarm: Katze/Kuh, Unterarmdrehung, Armkreisen, Abrollen im Stand, 90‑90-Hüftbeuge, Handtuchhilfe, Brustkorböffnung in Bauchlage, Kinngleiten und aktive Ellenbogenbewegung. Die Clips zur Rückenwölbung und Unterarmdrehung geben in der Darstellung zusätzliche Bewegungshinweise. Alle Karten zeigen konkrete Start-, Bewegungs- und Endanweisungen.
 
 Neue exklusive Counts: Zuhause 49, Gym 45, Mobilität 40, Cardio 24, Regeneration 21 (179 insgesamt). Cardio und Regeneration bleiben getrennte Ausbauziele.
+
+### Cardio: 40 eigenständige Übungen
+
+16 neue Karten zeigen fünf Geräteabläufe (Stepper, Sitzergometer mit Lehne, Airbike, SkiErg und Treppenmaschine), Trainings- und Springseil, Varianten im Sitzen und im flachen Wasser sowie Fußarbeit, Springen und eine niedrige Plattform. Animierte Pedale, Hebel, Kabel und Seile machen die Geräteabläufe sichtbar; jede Karte hat eine konkrete Ausführung und drei unterscheidbare Phasen. Kleine Sprünge werden nur bei bereits sicherer Sprungtechnik vorgeschlagen und nennen eine Alternative ohne Sprung.
+
+Neue exklusive Counts ohne Mehrfachzählung: Zuhause 49, Gym 45, Mobilität 40, Cardio 40, Regeneration 21 (195 insgesamt). Das zusätzliche Regenerationsziel bleibt offen.

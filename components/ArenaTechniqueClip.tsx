@@ -48,6 +48,21 @@ function Figure({clip,pose,farPose,position}: {clip:TechniqueClipData;pose:ClipP
     {clip.equipmentPaths?.map(path=><path key={path} d={path} fill="none" stroke="#857862" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>)}
     {clip.dynamicLine==="shoes-to-hands"&&<polyline points={pts(hand,midpoint(heel,toe),farHand)} fill="none" stroke="#88a69a" strokeWidth="2" data-clip-band/>}
     {clip.dynamicLine==="hands-between"&&<polyline points={pts(hand,farHand)} fill="none" stroke="#88a69a" strokeWidth="2" data-clip-band/>}
+    {clip.pedalPlates&&<g data-clip-pedals stroke="#84969d" strokeWidth="4">
+      {[farPose?[farPose[6],farPose[7]]:[rear(heel),rear(toe)],[heel,toe]].map(([h,t],i)=><polyline key={i} points={pts(shift(h,-3,4),shift(t,3,4))} />)}
+    </g>}
+    {clip.leverPivots&&<g data-clip-levers stroke="#84969d" strokeWidth="3" fill="none">
+      {clip.leverPivots.map((pivot,index)=><polyline key={index} points={pts(index===0?hand:farHand,pivot)} />)}
+    </g>}
+    {clip.battleRopeAnchor&&<g data-clip-rope-waves fill="none" stroke="#88a69a" strokeWidth="2.25">
+      {[farHand,hand].map(([x,y],index)=>{
+        const [ax,ay]=clip.battleRopeAnchor!;
+        const rise=(129-y)*.65+7;
+        return <path key={index} d={`M${x} ${y} C${x+16} ${y+rise} ${x+20} ${y-rise} ${x+35} ${y+23} S${ax-15} ${ay-8+index*3} ${ax} ${ay}`} />;
+      })}
+    </g>}
+    {clip.jumpRopeArc&&<path data-clip-jump-rope d={`M${hand.join(" ")} Q130 ${lerp(clip.jumpRopeArc[from],clip.jumpRopeArc[to])} ${farHand.join(" ")}`}
+      fill="none" stroke="#88a69a" strokeWidth="2" />}
     {clip.cableAnchors?.map((anchor,index)=>anchor&&<polyline key={index} points={pts(anchor,index===0?hand:farHand)} fill="none" stroke="#84969d" strokeWidth="2" data-clip-cable/>)}
     {clip.pad==="knees"&&farPose&&<rect x={Math.min(knee[0],farPose[5][0])-1} y={Math.min(knee[1],farPose[5][1])-6} width={Math.max(6,Math.abs(knee[0]-farPose[5][0])+2)} height="12" rx="3" fill="#648d83"/>}
     {clip.pad==="heels"&&<path d={`M${heel[0]-7} ${heel[1]+6}h18`} stroke="#648d83" strokeWidth="4" strokeLinecap="round"/>}

@@ -2,14 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { arenaGuide, findArenaGuide } from "../lib/arenaGuide.mjs";
 
-test("the guide has 119 distinct entries with specific cues in five categories", () => {
-  assert.equal(arenaGuide.length,119);
-  assert.equal(new Set(arenaGuide.map(x=>x.slug)).size,119);
+test("the guide has 135 distinct entries with specific cues in five categories", () => {
+  assert.equal(arenaGuide.length,135);
+  assert.equal(new Set(arenaGuide.map(x=>x.slug)).size,135);
   assert.equal(new Set(arenaGuide.map(x=>x.category)).size,5);
   assert.ok(arenaGuide.every(x=>x.instructions.length>28 && x.cue.length>15));
 });
 test("filters and search work together and accept unaccented keywords", () => {
-  assert.equal(findArenaGuide("cardio","").length,24);
+  assert.equal(findArenaGuide("cardio","").length,40);
   assert.ok(findArenaGuide("recovery","wade").some(x=>x.slug==="wall-calf"));
   assert.deepEqual(findArenaGuide("cardio","Kurzhantel"),[]);
   assert.equal(findArenaGuide("gym","floor-press")[0].slug,"floor-press");
