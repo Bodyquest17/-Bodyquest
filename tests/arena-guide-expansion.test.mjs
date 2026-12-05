@@ -5,9 +5,9 @@ import {arenaGuide,findArenaGuide} from "../lib/arenaGuide.mjs";
 import {getArenaMuscles} from "../lib/arenaMuscles.mjs";
 import {getTechniqueClip,sampleTechniquePose} from "../lib/arenaTechniqueClips.mjs";
 
-test("48 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
-  assert.equal(arenaGuideExpansion.length,48);
-  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,48);
+test("66 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
+  assert.equal(arenaGuideExpansion.length,66);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,66);
   assert.equal(new Set(arenaGuide.map(e=>e.name)).size,arenaGuide.length);
   for(const entry of arenaGuideExpansion){
     const clip=getTechniqueClip(entry.slug);
@@ -20,10 +20,10 @@ test("48 new library entries have their own distinct movement, instructions and 
     assert.ok(findArenaGuide("all",entry.slug).some(e=>e.slug===entry.slug));
     if(entry.source) assert.equal(new URL(entry.source).protocol,"https:");
   }
-  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,48);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,66);
 });
 
-test("both variety batches cover eight exercises in each intended area, with usable poses and honest anatomy",()=>{
+test("the three variety batches cover fourteen exercises in each intended area, with usable poses and honest anatomy",()=>{
   const counts={"Mobilität":0,"Cardio":0,"Regeneration":0};
   const knownEntries=[
     "mobility-ankle-knee-to-wall","mobility-standing-adductor-shift","mobility-single-arm-doorway","mobility-elbows-in-shoulder-turn",
@@ -32,6 +32,9 @@ test("both variety batches cover eight exercises in each intended area, with usa
     "mobility-standing-back-extension","mobility-quadruped-elbow-open","mobility-supported-hip-gate","mobility-seated-thoracic-extension",
     "cardio-rowing-ergometer","cardio-step-jack-no-jump","cardio-low-ankle-hops","cardio-forward-back-shuttle-walk",
     "recovery-palm-up-forearm","recovery-seated-triceps-overhead","recovery-side-lying-quad","recovery-supported-breathing",
+    "mobility-thread-needle","mobility-seated-ankle-tilt","mobility-seated-scapular-squeeze","mobility-seated-hip-rotation-single","mobility-prayer-wrist-slide","mobility-standing-side-hand-slide",
+    "cardio-treadmill-gentle-incline","cardio-seated-arm-ergometer","cardio-aqua-side-steps","cardio-grapevine-cross-step","cardio-alternating-heel-curl","cardio-march-quarter-turn",
+    "recovery-seated-butterfly","recovery-wall-calf-bent-knee","recovery-palm-down-forearm","recovery-seated-figure-four","recovery-kneeling-lat-chair","recovery-supine-goalpost-open",
   ];
   for(const slug of knownEntries){
     const exercise=arenaGuide.find(item=>item.slug===slug);
@@ -50,5 +53,5 @@ test("both variety batches cover eight exercises in each intended area, with usa
       }
     }
   }
-  assert.deepEqual(counts,{"Mobilität":8,"Cardio":8,"Regeneration":8});
+  assert.deepEqual(counts,{"Mobilität":14,"Cardio":14,"Regeneration":14});
 });
