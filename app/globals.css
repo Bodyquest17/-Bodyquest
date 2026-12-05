@@ -17,6 +17,23 @@
 
 html, body { background: rgb(var(--bq-bg)); color: rgb(var(--bq-paper)); }
 body { -webkit-tap-highlight-color: transparent; padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* Keep the dock in its own grid row, entirely outside the scrolling content.
+   No viewport-fixed or backdrop-filter layer needs to be repositioned on iOS. */
+body:has([data-bodyquest-member-shell]) { padding-bottom: 0; overflow: hidden; }
+.member-shell {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+.member-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: .75rem 1rem;
+}
+
 ::selection { color: rgb(var(--bq-bg)); background: rgb(var(--bq-accent)); }
 
 :focus-visible {
