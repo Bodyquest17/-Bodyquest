@@ -44,6 +44,25 @@ try {
     };
     const [aliceCtx,bobCtx,adminCtx]=await Promise.all(Object.keys(ids).map(context));
     const [alice,bob,admin]=await Promise.all([aliceCtx,bobCtx,adminCtx].map(ctx=>ctx.newPage()));
+    if (process.env.MAIL_TEST_EXPECT_DISABLED === "1") {
+      await alice.goto(origin+"/profil");
+      await alice.getByRole("heading",{name:"Mein Profil"}).waitFor();
+      assert.equal(await alice.getByRole("link",{name:/Nachrichten Dem BodyQuest-Team schreiben/}).count(),0);
+      await alice.goto(origin+"/mitteilungen");
+      await alice.getByRole("heading",{name:"Mitteilungen"}).waitFor();
+      assert.equal(await alice.getByRole("link",{name:"Nachrichten und Ankündigungen"}).count(),0);
+      await admin.goto(origin+"/admin");
+      await admin.getByRole("link",{name:"Mitglieder",exact:true}).waitFor();
+      assert.equal(await admin.getByRole("link",{name:"Nachrichten",exact:true}).count(),0);
+      for (const [page,path] of [[alice,"/nachrichten"],[admin,"/admin/nachrichten"]]){
+        const response=await page.goto(origin+path);
+        assert.equal(response.status(),404);
+      }
+      assert.equal(apiCalls.length,0);
+      await Promise.all([aliceCtx,bobCtx,adminCtx].map(c=>c.close()));
+      console.log(`BodyQuest mail ${mode} disabled: links absent, direct paths 404, zero mail RPCs.`);
+      continue;
+    }
     await alice.goto(origin+"/profil");
     await alice.getByRole("link",{name:/Nachrichten Dem BodyQuest-Team schreiben/}).click();
     await alice.getByLabel("Deine Nachricht").fill("Frage von Alice");

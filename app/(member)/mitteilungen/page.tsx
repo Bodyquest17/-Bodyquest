@@ -1,4 +1,5 @@
 "use client";
+import { postboxUiEnabled } from "@/lib/postboxRelease";
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {Bell,Check,Clock3,Droplets,Mail,RefreshCw,XCircle} from "lucide-react";
@@ -79,9 +80,9 @@ function Inbox({owner}:{owner:string}){
 
   return <div className="grid gap-3" data-bodyquest-inbox>
     <PageHeader title="Mitteilungen" subtitle="Der aktuelle Stand deiner letzten Missionen." />
-    <Link href="/nachrichten" className="card flex min-h-11 items-center gap-2 text-sm font-semibold hover:border-accent/70 focus-visible:outline focus-visible:outline-accent">
+    {postboxUiEnabled && <Link href="/nachrichten" className="card flex min-h-11 items-center gap-2 text-sm font-semibold hover:border-accent/70 focus-visible:outline focus-visible:outline-accent">
       <Mail size={17} aria-hidden="true"/> Nachrichten und Ankündigungen
-    </Link>
+    </Link>}
     <Link href="/health#health-water-reminder" className="card flex min-h-11 items-center gap-2 text-sm font-semibold hover:border-accent/70 focus-visible:outline focus-visible:outline-accent">
       <Droplets size={18} className="text-accent" aria-hidden="true"/> Trink-Erinnerung einstellen
     </Link>

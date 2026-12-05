@@ -16,6 +16,8 @@ import {
   Mail,
 } from "lucide-react";
 
+import { postboxUiEnabled } from "./postboxRelease";
+
 export const memberNav = [
   { href: "/dashboard", label: "Start", icon: Home },
   { href: "/quests", label: "Quests", icon: Swords },
@@ -27,7 +29,7 @@ export const memberNav = [
 
 export const adminNav = [
   { href: "/admin", label: "Übersicht", icon: LayoutDashboard },
-  { href: "/admin/nachrichten", label: "Nachrichten", icon: Mail },
+  ...(postboxUiEnabled ? [{ href: "/admin/nachrichten", label: "Nachrichten", icon: Mail }] as const : []),
   { href: "/admin/quests", label: "Quests", icon: Swords },
   { href: "/admin/challenges", label: "Challenges", icon: Flag },
   { href: "/admin/mitglieder", label: "Mitglieder", icon: Users },

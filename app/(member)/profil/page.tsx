@@ -1,5 +1,6 @@
 "use client";
 
+import { postboxUiEnabled } from "@/lib/postboxRelease";
 import { SocialProfileEditor } from "@/components/SocialProfile";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -125,10 +126,10 @@ export default function ProfilePage() {
     <div className="grid gap-4">
       <PageHeader title="Mein Profil" subtitle="Deine Daten sind standardmäßig privat." />
 
-      <Link href="/nachrichten" className="card flex min-h-11 items-center justify-between gap-3 hover:border-accent/50">
+      {postboxUiEnabled && <Link href="/nachrichten" className="card flex min-h-11 items-center justify-between gap-3 hover:border-accent/50">
         <span><span className="block font-display text-lg font-bold">Nachrichten</span><span className="block text-sm text-muted">Dem BodyQuest-Team schreiben</span></span>
         <ChevronRight className="h-5 w-5 shrink-0 text-muted" aria-hidden />
-      </Link>
+      </Link>}
 
       <nav aria-label="Direkt zu den Profileinstellungen" className="flex flex-wrap gap-2">
         {[
