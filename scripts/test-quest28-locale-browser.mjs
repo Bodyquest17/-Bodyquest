@@ -31,6 +31,18 @@ try {
   const page=await context.newPage();
   const exceptions=[];
   page.on("pageerror",error=>exceptions.push(error.message));
+  await page.goto(origin+"/profil");
+  const languageMenu=page.getByRole("combobox",{name:"Sprache",exact:true});
+  await languageMenu.waitFor();
+  assert.equal(await languageMenu.locator("option").count(),10);
+  await languageMenu.selectOption("en");
+  await page.getByRole("combobox",{name:"Language",exact:true}).waitFor();
+  await page.reload();
+  const englishMenu=page.getByRole("combobox",{name:"Language",exact:true});
+  await englishMenu.waitFor();
+  assert.equal(await englishMenu.inputValue(),"en");
+  await englishMenu.selectOption("de");
+  await page.getByRole("combobox",{name:"Sprache",exact:true}).waitFor();
   await page.goto(origin+"/quests");
   const section=page.locator("[data-quest28]");
   await section.locator("summary").press("Enter");
@@ -70,6 +82,6 @@ try {
   assert.equal(await page.getByRole("region",{name:"Quest der Woche",exact:true}).count(),1);
   assert.deepEqual(exceptions,[]);
   assert.deepEqual(writes,[]);
-  console.log("28-day quest: 10 translations at 320px, Arabic RTL and action labels, language switch preserves progress, no API writes");
+  console.log("28-day quest: in-profile language selection, 10 translations at 320px, Arabic RTL and action labels, language switch preserves progress, no API writes");
   await context.close();
 } finally { await browser.close(); }

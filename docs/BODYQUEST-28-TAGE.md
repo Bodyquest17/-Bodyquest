@@ -8,3 +8,5 @@ Die Wochenquest und die 28-Tage-Quest haben unterschiedliche React-Identitäten;
 Die Karte folgt der gewählten BodyQuest-Sprache (zehn Sprachen). Für Arabisch sind Karte, Kalenderreihenfolge und Zahlen rechts-nach-links angepasst. Wechsel und erneutes Laden behalten die bisherigen Check-ins; weder das Datenformat noch der Speicherschlüssel ändern sich. Bestehende Tages-/Wochenquests sind davon nicht betroffen und nicht Teil dieser Übersetzung.
 
 Zusätzlicher Browserregressionstest: `scripts/test-quest28-locale-browser.mjs` (320 Pixel, zehn Sprachwechsel, arabische Bedienung, unveränderter Fortschritt, keine Backend-Schreibzugriffe).
+
+Die App-Sprache lässt sich auch unter Profil → Übersicht ändern. Die bestehende Auswahl bleibt in diesem Browser gespeichert; sie ändert keine Quest-Einträge oder Kontodaten.

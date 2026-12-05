@@ -45,7 +45,9 @@ export default function LoginPage() {
       const supabase = createClient(url, key);
       const { error: loginError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (loginError) throw loginError;
-      router.push("/");
+      // Only a fixed internal destination is supported; never navigate to URL input.
+      const returnTo = new URLSearchParams(window.location.search).get("weiter") === "tipps" ? "/pro-tipps" : "/";
+      router.push(returnTo);
       router.refresh();
     } catch (problem) {
       setError(authProblem(problem, "signInError"));
