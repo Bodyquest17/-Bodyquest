@@ -54,14 +54,14 @@ export default function ProTippsPage() {
     return <main className="mx-auto max-w-lg space-y-4 p-6" lang="de">
       {state.kind === "loading" ? <p role="status">Wird geladen …</p> :
         state.kind === "error" ? <p role="alert">Der Mitgliederbereich konnte nicht geladen werden. Bitte lade die Seite erneut.</p> :
-        <><p>Dieser Bereich ist nur für angemeldete Mitglieder.</p><Link href="/login" className="btn-primary">Anmelden</Link></>}
+        <><p>Dieser Bereich ist nur für angemeldete Mitglieder.</p><Link href="/login?weiter=tipps" className="btn-primary">Anmelden</Link></>}
     </main>;
   }
   const { content } = state;
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 px-4 pb-10 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-8" lang="de">
-      <Link href="/health" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-        <ArrowLeft size={16} aria-hidden="true" /> Zurück zu Health
+      <Link href="/health#health-food" className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        <ArrowLeft size={16} aria-hidden="true" /> Zurück zur Ernährung
       </Link>
       <header className="rounded-2xl border border-accent/30 bg-surface p-5 sm:p-8">
         <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-accent"><Sparkles size={16} aria-hidden="true" /> BodyQuest Pro-Tipp</p>

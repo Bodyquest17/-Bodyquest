@@ -20,6 +20,14 @@ try {
   await p.goto(url+"/pro-tipps");
   await p.getByText("Dieser Bereich ist nur für angemeldete Mitglieder.").waitFor();
   assert.equal(await p.getByRole("heading",{name:"Mimouns Geheimtipps"}).count(),0);
+  await p.getByRole("link",{name:"Anmelden",exact:true}).click();
+  await p.waitForURL(url+"/login?weiter=tipps");
+  await p.locator('input[name="email"]').fill("fixture@bodyquest.invalid");
+  await p.locator('input[name="password"]').fill("fixture_password");
+  await p.getByRole("button",{name:"Anmelden",exact:true}).click();
+  await p.waitForURL(url+"/pro-tipps");
+  await p.getByRole("heading",{name:"Mimouns Geheimtipps"}).waitFor();
+  assert.equal(await p.getByRole("link",{name:"Zurück zur Ernährung"}).getAttribute("href"),"/health#health-food");
   await guest.close();
   const member=await browser.newContext({...opts,locale:"de-DE",reducedMotion:"reduce"});
   await member.addInitScript(()=>localStorage.setItem("sb-127-auth-token",JSON.stringify({
@@ -32,6 +40,19 @@ try {
   await m.getByRole("heading",{name:"Ein leichter Start"}).waitFor();
   assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
   await member.close();
-  console.log(name+": landing link hidden, direct URL gated, verified member content visible");
+  const other=await browser.newContext({...opts,locale:"de-DE",reducedMotion:"reduce"});
+  const login=await other.newPage();
+  const external="https://outside-fixture.invalid/";
+  let requestedOutside=false;
+  await other.route(external+"**",route=>{requestedOutside=true;return route.abort();});
+  await login.goto(url+"/login?weiter="+encodeURIComponent(external));
+  await login.locator('input[name="email"]').fill("fixture@bodyquest.invalid");
+  await login.locator('input[name="password"]').fill("fixture_password");
+  await login.getByRole("button",{name:"Anmelden",exact:true}).click();
+  await login.waitForURL(u=>u.origin===url&&u.pathname!=="/login");
+  assert.notEqual(new URL(login.url()).pathname,"/pro-tipps");
+  assert.equal(requestedOutside,false);
+  await other.close();
+  console.log(name+": landing link hidden, direct URL gated, verified member content and fixed login/return paths");
  }
 } finally { await browser.close(); }
