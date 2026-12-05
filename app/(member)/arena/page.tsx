@@ -15,6 +15,7 @@ import { ArenaRestTimer } from "@/components/ArenaRestTimer";
 import { ArenaCardioTimer } from "@/components/ArenaCardioTimer";
 import { ArenaGuideLibrary } from "@/components/ArenaGuideLibrary";
 import { ArenaExerciseTechnique } from "@/components/ArenaExerciseTechnique";
+import { ArenaShareExercise } from "@/components/ArenaShareExercise";
 import { ArenaExerciseDetails } from "@/components/ExerciseAnatomy";
 import { matchesArenaMuscle, muscleFilters, type MuscleFilter } from "@/lib/arenaMuscles.mjs";
 import { useProfile } from "@/lib/useProfile";
@@ -46,7 +47,10 @@ if(requestedExercise!==null&&!active) {
     <Link href="/arena" className="btn-ghost inline-flex min-h-11 items-center">Zur Trainings-Arena</Link>
     {exercise?<article className="card space-y-3" data-arena-direct-exercise={exercise.slug}>
       <p className="text-sm font-bold uppercase tracking-widest text-accent">Übung im Fokus</p>
-      <h1 className="font-display text-3xl font-bold">{exercise.name}</h1>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h1 className="font-display text-3xl font-bold">{exercise.name}</h1>
+        <ArenaShareExercise slug={exercise.slug} name={exercise.name}/>
+      </div>
       <p className="text-xs text-muted">{exercise.muscle} · {exercise.equipment}</p>
       <ArenaExerciseDetails key={exercise.slug} initiallyOpen slug={exercise.slug} label="Technik, Sicherheit & Muskeln" className="text-sm" summaryClassName="cursor-pointer text-accent">
         <ArenaExerciseTechnique slug={exercise.slug} instructions={exercise.instructions} cue={"safety" in exercise ? exercise.safety : exercise.cue}/>
