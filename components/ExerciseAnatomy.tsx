@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ArenaTechniqueClip } from "@/components/ArenaTechniqueClip";
+import { ArenaTechniqueVideo, hasArenaTechniqueVideo } from "@/components/ArenaTechniqueVideo";
 import { getTechniqueClip } from "@/lib/arenaTechniqueClips.mjs";
 import { getArenaMuscles, muscleLabels, type ArenaMuscles, type MuscleZone } from "@/lib/arenaMuscles.mjs";
 
@@ -76,9 +77,13 @@ export function ArenaExerciseDetails({slug,label,children,className,summaryClass
   const [open,setOpen]=useState(false);
   const target=getArenaMuscles(slug);
   const clip=getTechniqueClip(slug);
+  const hasVideo=hasArenaTechniqueVideo(slug);
+  const [failedVideo,setFailedVideo]=useState<string|null>(null);
+  const showVideo=hasVideo&&failedVideo!==slug;
   return <details data-arena-exercise={slug} className={className} onToggle={event=>setOpen(event.currentTarget.open)}>
-    <summary className={summaryClassName}>{label}{clip&&<span className="ml-1.5 inline-block rounded border border-accent/30 px-1.5 text-[0.65rem] font-medium text-accent">Mini-Clip</span>}</summary>
-    {open&&clip&&<ArenaTechniqueClip key={slug} clip={clip}/>}
+    <summary className={summaryClassName}>{label}{(hasVideo||clip)&&<span className="ml-1.5 inline-block rounded border border-accent/30 px-1.5 text-[0.65rem] font-medium text-accent">{showVideo?"Technikvideo":"Mini-Clip"}</span>}</summary>
+    {open&&showVideo&&<ArenaTechniqueVideo key={slug} slug={slug} onError={()=>setFailedVideo(slug)}/>}
+    {open&&clip&&!showVideo&&<ArenaTechniqueClip key={slug} clip={clip}/>}
     <div className="mt-2 flex flex-wrap items-start gap-2">
       <div className="min-w-0 flex-[1_1_10rem]">{children}</div>
       {open&&target&&<MuscleAnatomy targets={target}/>}
