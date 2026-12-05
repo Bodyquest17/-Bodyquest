@@ -1,5 +1,7 @@
-# Übersicht zum Trainingsverlauf
+# BodyQuest: Trainingsverlauf in der Arena
 
-Die Arena fasst die letzten gespeicherten Workouts, Übungen und Arena-XP zusammen. Der 7-Tage-Filter zählt heute und die sechs vorherigen Kalendertage in der Browser-Zeitzone, nur innerhalb der bisherigen maximal zehn geladenen Einträge. Keine Hochrechnung und keine neue XP-Berechnung. Datenbankfehler werden von einem leeren Verlauf unterschieden und können erneut geladen werden. Nach einem erfolgreichen Workout lädt die Übersicht neu.
-
-Geändert: Arena-Seite, Verlaufskomponente, Auswertung und Tests. Gleicher Supabase-Read wie zuvor; keine neuen Tabellen, keine Migrationen. Rollback: Commit zurücknehmen.
+- „Letzte 10“ zeigt bis zu zehn abgeschlossene Workouts.
+- „7 Tage“ fragt heute und die sechs vorherigen lokalen Kalendertage separat ab. Der Tagesstreifen und die Summe berücksichtigen bis zu 100 Workouts; die kompakte Detailliste zeigt höchstens die zehn neuesten. Die Begrenzung wird bei mehr Treffern sichtbar erklärt.
+- Beide Ansichten lesen ausschließlich vier bisherige Anzeigefelder und filtern serverseitig nach dem angemeldeten Konto. Bestehende Row-Level-Security, Tabellen, Workout- und XP-Logik bleiben unverändert.
+- Abfragefehler werden klar von einer leeren Woche unterschieden. Beim Konto-Wechsel lädt die Ansicht neu.
+- Prüfung: Unit-Tests für lokale Kalendertage, Browser-Fixtures für Desktop und 320 px, null Produktionsdaten oder Schreibzugriffe.

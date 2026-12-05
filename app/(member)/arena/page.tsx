@@ -137,5 +137,5 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
 <ArenaGuideLibrary key={profile?.id ?? "anonymous"} userId={profile?.id ?? null} entries={guide}
   visibleCount={guideCount} recovery={recoveryView} onMore={()=>setGuideCount(n=>n+8)} onResetCount={()=>setGuideCount(8)} />
 </>}
-{profile&&<ArenaHistory key={profile.id} refresh={historyRefresh}/>}</div>}
+{profile&&<ArenaHistory key={profile.id} ownerId={profile.id} refresh={historyRefresh}/>}</div>}
 export default function ArenaPage(){return <Suspense fallback={<p className="card">Lade Arena…</p>}><ArenaContent/></Suspense>}
