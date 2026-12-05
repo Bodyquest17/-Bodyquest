@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { arenaExerciseHref } from "@/lib/arenaExerciseLink";
 import { ArenaTechniqueClip } from "@/components/ArenaTechniqueClip";
 import { ArenaTechniqueVideo, hasArenaTechniqueVideo } from "@/components/ArenaTechniqueVideo";
 import { getTechniqueClip } from "@/lib/arenaTechniqueClips.mjs";
@@ -73,14 +75,14 @@ function MuscleAnatomy({targets}: {targets:ArenaMuscles}) {
   </figure>;
 }
 
-export function ArenaExerciseDetails({slug,label,children,className,summaryClassName}: {slug:string; label:string; children:ReactNode;className:string;summaryClassName:string}) {
-  const [open,setOpen]=useState(false);
+export function ArenaExerciseDetails({slug,label,children,className,summaryClassName,initiallyOpen=false,directLink=false}: {slug:string; label:string; children:ReactNode;className:string;summaryClassName:string;initiallyOpen?:boolean;directLink?:boolean}) {
+  const [open,setOpen]=useState(initiallyOpen);
   const target=getArenaMuscles(slug);
   const clip=getTechniqueClip(slug);
   const hasVideo=hasArenaTechniqueVideo(slug);
   const [failedVideo,setFailedVideo]=useState<string|null>(null);
   const showVideo=hasVideo&&failedVideo!==slug;
-  return <details data-arena-exercise={slug} className={className} onToggle={event=>setOpen(event.currentTarget.open)}>
+  return <details data-arena-exercise={slug} className={className} open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary className={summaryClassName}>{label}{(hasVideo||clip)&&<span className="ml-1.5 inline-block rounded border border-accent/30 px-1.5 text-[0.65rem] font-medium text-accent">{showVideo?"Technikvideo":"Mini-Clip"}</span>}</summary>
     {open&&showVideo&&<ArenaTechniqueVideo key={slug} slug={slug} onError={()=>setFailedVideo(slug)}/>}
     {open&&clip&&!showVideo&&<ArenaTechniqueClip key={slug} clip={clip}/>}
@@ -88,5 +90,6 @@ export function ArenaExerciseDetails({slug,label,children,className,summaryClass
       <div className="min-w-0 flex-[1_1_10rem]">{children}</div>
       {open&&target&&<MuscleAnatomy targets={target}/>}
     </div>
+    {open&&directLink&&<Link href={arenaExerciseHref(slug)} className="mt-2 inline-flex min-h-11 items-center text-xs text-accent underline">Übung direkt öffnen</Link>}
   </details>;
 }

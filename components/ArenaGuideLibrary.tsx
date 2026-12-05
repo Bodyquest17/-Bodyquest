@@ -65,7 +65,7 @@ export function ArenaGuideLibrary({userId,entries,visibleCount,recovery,onMore,o
       {shown.slice(0,visibleCount).map(item=>{
         const marked = favorites.includes(item.slug);
         return <article key={item.slug} className="flex min-w-0 items-start gap-1 rounded-xl border border-accent/20">
-          <ArenaExerciseDetails slug={item.slug} label={item.name} className="min-w-0 flex-1 p-3 text-sm" summaryClassName="cursor-pointer break-words font-semibold text-accent">
+          <ArenaExerciseDetails directLink slug={item.slug} label={item.name} className="min-w-0 flex-1 p-3 text-sm" summaryClassName="cursor-pointer break-words font-semibold text-accent">
             <p className="mt-2 text-xs text-muted">{item.category} · {item.muscle} · {item.equipment}</p>
             <div className="mt-2"><ArenaExerciseTechnique slug={item.slug} instructions={item.instructions} cue={item.cue}/></div>
             {item.source&&<a href={item.source} rel="noopener noreferrer" target="_blank" className="mt-2 inline-block text-xs text-accent underline">Fachquelle zur Bewegung</a>}
