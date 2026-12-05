@@ -44,7 +44,8 @@ useEffect(()=>{
   } catch { setDraftStorageOK(false); }
   setChosen(restored?restored.slugs.flatMap(slug=>{
     const item=starterExercises.find(exercise=>exercise.slug===slug);
-    return item?[item]:[];
+    const target=restored.targets[slug];
+    return item?[target?{...item,...target}:item]:[];
   }):[]);
   setDone(restored?.done??{});
   setWeights(restored?.weights??{});
@@ -56,7 +57,7 @@ useEffect(()=>{
 },[ownerId]);
 useEffect(()=>{
   if(!ownerId||draftOwner!==ownerId)return;
-  const snapshot=sanitizeArenaWorkoutDraft({slugs:chosen.map(item=>item.slug),done,weights,started},starterExercises);
+  const snapshot=sanitizeArenaWorkoutDraft({slugs:chosen.map(item=>item.slug),targets:Object.fromEntries(chosen.map(({slug,sets,reps})=>[slug,{sets,reps}])),done,weights,started},starterExercises);
   const serialized=snapshot.slugs.length?JSON.stringify(snapshot):null;
   if(serialized===persistedDraft.current)return;
   try {

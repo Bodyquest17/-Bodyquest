@@ -1,5 +1,5 @@
-export type ArenaWorkoutDraft={slugs:string[];done:Record<string,number>;weights:Record<string,string>;started:boolean};
-type DraftCatalog=ReadonlyArray<{slug:string;category:string}>;
+export type ArenaWorkoutDraft={slugs:string[];done:Record<string,number>;weights:Record<string,string>;targets:Record<string,{sets:number;reps:string}>;started:boolean};
+type DraftCatalog=ReadonlyArray<{slug:string;category:string;sets:number;reps:string}>;
 export function arenaWorkoutDraftKey(ownerId:string):string;
 export function sanitizeArenaWorkoutDraft(input:unknown,catalog:DraftCatalog):ArenaWorkoutDraft;
 export function restoreArenaWorkoutDraft(raw:string|null,catalog:DraftCatalog,now?:number):ArenaWorkoutDraft|null;
