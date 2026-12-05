@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { BodyQuestLanguageSelector } from "@/components/BodyQuestLanguageSelector";
 import { ACCOUNT_COPY, authProblem, type AuthMessage } from "@/lib/account-copy";
+import { accountLoginDestination } from "@/lib/arenaExerciseLink";
 import { HOME_COPY } from "@/lib/home-locale";
 import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 
@@ -45,8 +46,8 @@ export default function LoginPage() {
       const supabase = createClient(url, key);
       const { error: loginError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (loginError) throw loginError;
-      // Only a fixed internal destination is supported; never navigate to URL input.
-      const returnTo = new URLSearchParams(window.location.search).get("weiter") === "tipps" ? "/pro-tipps" : "/";
+      // Select an internal route; never navigate to URL input.
+      const returnTo = accountLoginDestination(new URLSearchParams(window.location.search));
       router.push(returnTo);
       router.refresh();
     } catch (problem) {

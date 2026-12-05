@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase";
+import { arenaExerciseLoginHref, normalizeArenaExerciseSlug } from "@/lib/arenaExerciseLink";
 
 export type Profile = {
   id: string;
@@ -35,7 +36,7 @@ export type Profile = {
   notifications: { daily_reminder?: boolean; weekly_report?: boolean };
 };
 
-export function useProfile(opts: { requireOnboarding?: boolean } = {}) {
+export function useProfile(opts: { requireOnboarding?: boolean; arenaExerciseSlug?: string } = {}) {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
@@ -47,7 +48,11 @@ export function useProfile(opts: { requireOnboarding?: boolean } = {}) {
       const sb = getSupabase();
       const { data: s } = await sb.auth.getSession();
       const u = s.session?.user ?? null;
-      if (!u) { router.replace("/login"); return; }
+      if (!u) {
+        const slug = normalizeArenaExerciseSlug(opts.arenaExerciseSlug ?? null);
+        router.replace(slug ? arenaExerciseLoginHref(slug) : "/login");
+        return;
+      }
       setUser(u);
 
       let { data: p, error: e } = await sb.from("profiles").select("*").eq("id", u.id).maybeSingle();
@@ -66,7 +71,7 @@ export function useProfile(opts: { requireOnboarding?: boolean } = {}) {
     } finally {
       setLoading(false);
     }
-  }, [router, opts.requireOnboarding]);
+  }, [router, opts.requireOnboarding, opts.arenaExerciseSlug]);
 
   useEffect(() => { void load(); }, [load]);
   return { loading, user, profile, error, reload: load };
