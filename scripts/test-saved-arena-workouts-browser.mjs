@@ -70,6 +70,26 @@ async function run(label,device,locked=false){
       assert.equal(await page.getByRole("heading",{name:"Aktives Workout",exact:true}).count(),0);
       await page.getByRole("button",{name:"Workout starten",exact:true}).click();
       await page.getByText("Empfehlung: 4 Sätze · 6–8",{exact:true}).waitFor();
+      const workout=page.locator("section").filter({has:page.getByRole("heading",{name:"Aktives Workout",exact:true})});
+      await workout.getByRole("button",{name:"Schritt für Schritt",exact:true}).click();
+      await workout.getByRole("heading",{name:"Übung 1 von 3",exact:true}).waitFor();
+      assert.equal(await workout.getByRole("button",{name:"Vorherige Übung",exact:true}).isDisabled(),true);
+      assert.equal(await workout.getByRole("button",{name:/^Einen Satz hinzufügen:/}).count(),1);
+      await workout.getByRole("button",{name:"Einen Satz hinzufügen: Wandliegestütze",exact:true}).click();
+      await workout.getByRole("button",{name:"Nächste Übung",exact:true}).click();
+      await workout.getByRole("heading",{name:"Übung 2 von 3",exact:true}).waitFor();
+      assert.equal(await workout.getByRole("button",{name:"Einen Satz hinzufügen: Wandliegestütze",exact:true}).count(),0);
+      assert.equal(await workout.getByRole("button",{name:"Workout abschließen",exact:true}).isEnabled(),true);
+      await workout.getByRole("button",{name:"Nächste Übung",exact:true}).click();
+      await workout.getByRole("heading",{name:"Übung 3 von 3",exact:true}).waitFor();
+      assert.equal(await workout.getByRole("button",{name:"Nächste Übung",exact:true}).isDisabled(),true);
+      await workout.getByRole("button",{name:"Vorherige Übung",exact:true}).click();
+      await workout.getByRole("button",{name:"Vorherige Übung",exact:true}).click();
+      assert.equal(await workout.getByText("1 Satz",{exact:true}).isVisible(),true);
+      await workout.getByRole("button",{name:"Übersicht",exact:true}).click();
+      assert.equal(await workout.getByRole("button",{name:/^Einen Satz hinzufügen:/}).count(),3);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+
       await page.getByRole("button",{name:"Zur Übungsauswahl",exact:true}).click();
     }
     async function account(next){
