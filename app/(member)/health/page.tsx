@@ -12,22 +12,15 @@ import { HydrationReminder } from "@/components/HydrationReminder";
 import { HealthCoach, HealthLexicon } from "@/components/HealthLexicon";
 import { HealthMealIdeas } from "@/components/HealthMealIdeas";
 import { HealthQuickMeal } from "@/components/HealthQuickMeal";
+import { HealthRecentMeals } from "@/components/HealthRecentMeals";
+import { recentMeals, type DiaryMeal, type DiaryMealType } from "@/lib/healthRecentMeals.mjs";
 import { foodCategories, findBasicFoods, parseFoodProducts, readFoodFavorites, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
 import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
 import { healthGroupFor, healthGroups, resolveHealthView, type HealthView } from "@/lib/healthSections.mjs";
 
-type MealType = "Frühstück" | "Mittagessen" | "Abendessen" | "Snacks";
-type Meal = {
-  id: string;
-  type: MealType;
-  name: string;
-  amount: string;
-  kcal: number;
-  protein: number;
-  carbs: number;
-  fat: number;
-};
+type MealType = DiaryMealType;
+type Meal = DiaryMeal;
 type Supplement = {
   id: string;
   name: string;
@@ -380,13 +373,31 @@ export default function HealthPage() {
     if (profile?.onboarding_done && !ready) openDiaryDay(localDate());
   }, [profile?.onboarding_done, ready, openDiaryDay]);
 
-  function save(next: DayData) {
-    setData(next);
+  const ownerId = user?.id ?? "";
+  const today = localDate();
+  const [recent,setRecent] = useState<{owner:string; meals:Meal[]}>({owner:"",meals:[]});
+  useEffect(() => {
+    if (!ready || !ownerId || view!=="health-food") return;
+    const days = Array.from({length:7},(_,i) => {
+      const day=shiftDate(today,-i);
+      try {
+        const raw=JSON.parse(localStorage.getItem(`bodyquest-health:${day}`)||"null");
+        return raw?.meals;
+      } catch { return []; }
+    });
+    setRecent({owner:ownerId,meals:recentMeals(days,ownerId)});
+  },[ownerId,today,ready,data,date,view]);
+
+  function save(next: DayData, onlyIfStored = false) {
+    if(!onlyIfStored) setData(next);
     try {
       localStorage.setItem(`bodyquest-health:${date}`, JSON.stringify(next));
+      if(onlyIfStored) setData(next);
       setMessage("Auf diesem Gerät gespeichert.");
+      return true;
     } catch {
       setMessage("Speichern fehlgeschlagen. Bitte Browser-Speicher prüfen.");
+      return false;
     }
   }
   function saveSteps() {
@@ -418,7 +429,7 @@ export default function HealthPage() {
       return;
     }
     const meal: Meal = {
-      id: crypto.randomUUID(), type: mealType, name: mealName.trim(),
+      id: crypto.randomUUID(), type: mealType, name: mealName.trim(), ownerId: ownerId || undefined,
       amount: mealAmount.trim(), kcal: Number(mealKcal),
       protein: Number(mealProtein), carbs: Number(mealCarbs), fat: Number(mealFat),
     };
@@ -534,9 +545,11 @@ export default function HealthPage() {
             </div>
           ))}
         </div>
+        {ownerId&&<HealthRecentMeals key={ownerId+":"+date} meals={recent.owner===ownerId?recent.meals:[]} date={date} today={today}
+          onSave={meal=>save({...data,meals:[...data.meals,{...meal,id:crypto.randomUUID(),ownerId}]},true)} />}
         <HealthQuickMeal key={date} type={mealType} onType={setMealType} save={(name, totals) => {
           const {grams,...nutrients} = totals;
-          save({...data, meals:[...data.meals,{...nutrients,id:crypto.randomUUID(),type:mealType,name,amount:`ca. ${format(grams)} g`}]});
+          save({...data, meals:[...data.meals,{...nutrients,id:crypto.randomUUID(),type:mealType,ownerId:ownerId || undefined,name,amount:`ca. ${format(grams)} g`}]});
         }} />
         <details className="rounded-xl border border-accent/20 p-3">
           <summary className="cursor-pointer font-semibold">Einzelne Lebensmittel auswählen</summary>
