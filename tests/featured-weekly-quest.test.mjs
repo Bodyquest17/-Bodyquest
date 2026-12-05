@@ -33,6 +33,7 @@ test("honors planned sessions and doesn't turn a rest day into a workout",()=>{
   const constrained=getFeaturedWeeklyQuest({...p,limitations:"geplante Pause"},plan,"2026-11-30");
   assert.equal(constrained.training,false);
   assert.match(constrained.id,/:recovery:/);
+  assert.equal(getFeaturedWeeklyQuest({...p,limitations:"Keine Einschränkungen."},plan,"2026-11-30").training,true);
 });
 test("counts unique days only and rejects stale or future check-ins",()=>{
   const today="2026-12-02", quest=getFeaturedWeeklyQuest(p,undefined,today);
