@@ -59,7 +59,7 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
   return (
     <section id="health-meals" className="card grid gap-3" aria-labelledby="health-meals-title">
       <header className="grid gap-1">
-        <h2 id="health-meals-title" className="flex items-center gap-2 text-lg font-semibold">
+        <h2 id="health-meals-title" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-lg font-semibold">
           <BookOpen size={20} className="shrink-0 text-accent" aria-hidden="true" /> Mahlzeiten & Rezepte
         </h2>
         <p className="text-sm text-muted">Such dir etwas aus. Zutaten und Zubereitung öffnen sich erst beim Tippen.</p>

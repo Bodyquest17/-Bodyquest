@@ -134,8 +134,22 @@ function format(n: number) {
 // Funktioniert auch, wenn der externe Produktdienst nicht erreichbar ist.
 const groupIcons = {overview:LayoutGrid,nutrition:Utensils,daily:HeartPulse,knowledge:BookOpen} as const;
 
+function focusHealthHeading(view:HealthView) {
+  const panel = document.getElementById(view);
+  const heading = panel?.matches("h2") ? panel : panel?.querySelector("h2");
+  if (!(heading instanceof HTMLElement) || heading.closest("[hidden]")) return;
+  heading.focus({preventScroll:true});
+  heading.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+
 export default function HealthPage() {
   const [view,setView] = useState<HealthView>("health-overview");
+  const pendingHeading = useRef<HealthView|null>(null);
+  useEffect(() => {
+    if (pendingHeading.current !== view) return;
+    pendingHeading.current = null;
+    focusHealthHeading(view);
+  },[view]);
   const currentGroup = healthGroupFor(view);
   useEffect(() => {
     const sync = () => setView(resolveHealthView(window.location.hash));
@@ -152,6 +166,11 @@ export default function HealthPage() {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
     if (window.location.hash !== `#${next}`) window.history.pushState(null,"",`#${next}`);
+    if (next === view) {
+      focusHealthHeading(view);
+      return;
+    }
+    pendingHeading.current = next;
     setView(next);
   }
 
@@ -511,7 +530,7 @@ export default function HealthPage() {
       </details>}
       {message && <p role="status" className="text-sm text-accent">{message}</p>}
       <div hidden={view!=="health-overview"}><section id="health-overview" className="card space-y-3" aria-labelledby="health-overview-title">
-        <h2 id="health-overview-title" className="font-display text-xl font-semibold">Dein Tag im Überblick</h2>
+        <h2 id="health-overview-title" tabIndex={-1} className="scroll-m-4 font-display text-xl font-semibold">Dein Tag im Überblick</h2>
         <div className="grid grid-cols-2 gap-2">
           {([
             ["health-food","Kalorien",`${format(eaten)} kcal`,Utensils],
@@ -682,7 +701,7 @@ export default function HealthPage() {
 
       <div hidden={view!=="health-calories"}>
       <section className="card grid gap-3">
-        <h2 id="health-calories" className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Calculator className="text-accent" /> Kaloriencoach</h2>
+        <h2 id="health-calories" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Calculator className="text-accent" /> Kaloriencoach</h2>
         <p className="text-sm text-muted">Dein Tagesbudget aus Profilziel, Mahlzeiten und optional zusätzlichen Schritten.</p>
         {dailyTarget > 0 ? (
           <div className="rounded-xl bg-white/5 p-4">
