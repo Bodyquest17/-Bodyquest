@@ -22,7 +22,7 @@ function CoachButton() {
     <div data-bodyquest-coach-launcher>
       <button ref={trigger} type="button" onClick={show} aria-haspopup="dialog" aria-controls={dialogId} aria-expanded={open}
         aria-label="BodyQuest Health-Coach öffnen" title="Health-Coach öffnen"
-        className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] z-[35] grid h-12 w-12 place-items-center rounded-full border border-accent/70 bg-bg text-accent shadow-lg shadow-black/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-95 hover:bg-surface">
+        className="absolute bottom-[calc(100%+0.75rem)] right-[max(0.75rem,env(safe-area-inset-right))] z-[35] grid h-12 w-12 place-items-center rounded-full border border-accent/70 bg-bg text-accent shadow-lg shadow-black/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:transition motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-95 hover:bg-surface">
         <Bot size={25} aria-hidden="true" />
       </button>
       <dialog ref={panel} id={dialogId} aria-labelledby={`${dialogId}-title`}
