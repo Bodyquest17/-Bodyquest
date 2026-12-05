@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
 import { BODYQUEST_MISSION, BODYQUEST_MOTTO } from "@/lib/bodyquest-brand";
+import { BodyQuestLegalFooter } from "@/components/BodyQuestLegalFooter";
 import "./globals.css";
 
 const body = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-body" });
@@ -24,7 +25,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="de" className={`${body.variable} ${display.variable}`}>
-      <body className="min-h-dvh bg-bg font-sans antialiased">{children}</body>
+      <body className="min-h-dvh bg-bg font-sans antialiased">{children}<BodyQuestLegalFooter /></body>
     </html>
   );
 }

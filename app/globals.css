@@ -20,6 +20,7 @@ body { -webkit-tap-highlight-color: transparent; padding-bottom: env(safe-area-i
 /* Keep the dock in its own grid row, entirely outside the scrolling content.
    No viewport-fixed or backdrop-filter layer needs to be repositioned on iOS. */
 body:has([data-bodyquest-member-shell]) { padding-bottom: 0; overflow: hidden; }
+body:has([data-bodyquest-member-shell]) > [data-bodyquest-legal-footer="public"] { display: none; }
 .member-shell {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;

@@ -1,6 +1,7 @@
 "use client";
 
 import { SocialProfileEditor } from "@/components/SocialProfile";
+import { ProfileLeaderboardRegionEditor } from "@/components/LeaderboardRegion";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -173,6 +174,7 @@ export default function ProfilePage() {
       </section>
 
       <SocialProfileEditor key={profile.id} userId={profile.id} profileShared={profile.is_public && profile.show_in_leaderboard} />
+      <ProfileLeaderboardRegionEditor key={`region:${profile.id}`} profileShared={profile.is_public && profile.show_in_leaderboard} />
 
       <section id="profile-preferences" tabIndex={-1} className="card scroll-m-4 grid gap-3" aria-labelledby="profile-preferences-heading">
         <h2 id="profile-preferences-heading" className="font-display text-2xl font-semibold">Über mich</h2>
