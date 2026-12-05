@@ -1,0 +1,10 @@
+type CatalogItem={slug:string;category:string;reps:string};
+export type WorkoutCopyExercise={slug:string;sets:number;reps:string};
+export type WorkoutCopy={id:string;name:string;place:"home"|"gym";exercises:WorkoutCopyExercise[]};
+export const workoutCopyLimit:number;
+export const workoutExerciseLimit:number;
+export function savedArenaWorkoutsKey(owner:unknown):string|null;
+export function workoutRepGoal(value:unknown,timed:boolean):string|null;
+export function validateWorkoutCopy(value:unknown,catalog:readonly CatalogItem[]):WorkoutCopy|null;
+export function readWorkoutCopies(raw:unknown,catalog:readonly CatalogItem[]):WorkoutCopy[];
+export function resolveWorkoutCopy<T extends CatalogItem>(copy:unknown,catalog:readonly T[]):(T&WorkoutCopyExercise)[];
