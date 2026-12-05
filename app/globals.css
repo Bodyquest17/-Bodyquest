@@ -107,11 +107,11 @@ body:has([data-bodyquest-member-shell]) { padding-bottom: 0; overflow: hidden; }
     @apply relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-0.5 text-center text-[10px] font-medium text-muted transition-colors;
   }
 
-  .member-nav-link[aria-current="page"] {
+  .member-nav-link:is([aria-current="page"], [aria-current="location"]) {
     @apply bg-accent/10 font-semibold text-accent;
   }
 
-  .member-nav-link[aria-current="page"]::before {
+  .member-nav-link:is([aria-current="page"], [aria-current="location"])::before {
     @apply absolute inset-x-1/4 top-0 h-0.5 rounded-full bg-accent;
     content: "";
   }

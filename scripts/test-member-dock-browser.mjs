@@ -10,8 +10,8 @@ const session={access_token:"fixture-token",refresh_token:"fixture-refresh",toke
 const missions=Array.from({length:9},(_,i)=>({id:"nav-fixture-"+i, mission_date:questDay(),title:"Scroll-Fixture "+i,description:"Nur im lokalen Browsertest",category:"kraft",difficulty:1, xp:25,status:"open"}));
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 try{
-  for(const [label,opts] of [["desktop",{viewport:{width:1280,height:840}}],["iPhone-Layout",{...devices["iPhone 14"],viewport:{width:390,height:844}}]]){
-    const context=await browser.newContext({...opts,reducedMotion:"reduce"});
+  for(const [label,opts] of [["desktop",{viewport:{width:1280,height:840}}],["Schmale-Mobilansicht",{...devices["iPhone 14"],viewport:{width:320,height:780}}]]){
+    const context=await browser.newContext({...opts,locale:"de-DE",reducedMotion:"reduce"});
     await context.addInitScript(s=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s)),session);
     await context.route("**/*",route=>{
       const req=route.request(),url=new URL(req.url());
@@ -63,11 +63,57 @@ try{
       await page.waitForURL(/\/quests$/);
       await page.waitForFunction(()=>document.querySelector("[data-bodyquest-member-scroll]")?.scrollTop===0);
       assert.equal(await nav.locator('a[href="/quests"]').getAttribute("aria-current"),"page");
-      assert.equal(await nav.locator("a").count(),6);
+      assert.equal(await nav.locator("a").count(),5);
+      assert.deepEqual(await nav.locator("a").evaluateAll(links=>links.map(a=>a.getAttribute("href"))),
+        ["/dashboard","/quests","/arena","/health","/profil"]);
+      assert.equal(await nav.locator("a").evaluateAll(links=>links.every(a=>{
+        const label=a.querySelector("span");
+        return a.clientWidth>=44 && a.clientHeight>=44 && label.scrollWidth<=label.clientWidth;
+      })),true);
+      const group=page.locator("[data-bodyquest-section-menu]");
+      const summary=group.locator("summary");
+      await summary.click();
+      await group.getByRole("link",{name:"Challenges",exact:true}).click();
+      await page.waitForURL(/\/challenges$/);
+      assert.equal(await nav.locator('a[href="/quests"]').getAttribute("aria-current"),"location");
+      assert.equal(await group.evaluate(el=>el.open),false);
+      await summary.click();
+      await group.getByRole("link",{name:"Rangliste",exact:true}).click();
+      await page.waitForURL(/\/leaderboard$/);
+      assert.equal(await nav.locator('a[href="/quests"]').getAttribute("aria-current"),"location");
+      await page.goBack();
+      await page.waitForURL(/\/challenges$/);
+      await nav.locator('a[href="/arena"]').click();
+      await page.waitForURL(/\/arena$/);
+      await summary.click();
+      await group.getByRole("link",{name:"Übungsbibliothek",exact:true}).click();
+      await page.waitForURL(/#arena-exercise-guide$/);
+      await page.getByRole("heading",{name:"Übungsbibliothek",exact:true}).waitFor();
+      assert.equal(await group.evaluate(el=>el.open),false);
+      await page.goBack();
+      await page.waitForURL(/\/arena$/);
+      await nav.locator('a[href="/profil"]').click();
+      await page.waitForURL(/\/profil$/);
+      await summary.click();
+      assert.deepEqual(await group.getByRole("link").evaluateAll(links=>links.map(a=>a.getAttribute("href"))),
+        ["#profile-preferences","#profile-social","#profile-privacy","#profile-goal","/premium"]);
+      await group.getByRole("link",{name:"Privatsphäre",exact:true}).click();
+      await page.waitForURL(/#profile-privacy$/);
+      await page.getByRole("heading",{name:"Privatsphäre & Benachrichtigungen",exact:true}).waitFor();
+      await nav.locator('a[href="/dashboard"]').click();
+      await page.waitForURL(/\/dashboard$/);
+      await summary.click();
+      await group.getByRole("link",{name:"Mitteilungen",exact:true}).click();
+      await page.waitForURL(/\/mitteilungen$/);
+      assert.equal(await nav.locator('a[href="/dashboard"]').getAttribute("aria-current"),"location");
       await page.goto(origin+"/health#health-food");
       await page.getByRole("heading",{name:"Ernährung",exact:true}).waitFor();
       assert.ok(Math.abs((await snapshot()).bottom-(await snapshot()).height)<3);
-      console.log("Pinned dock "+label+": dashboard scroll both directions, resize, coach position, tab navigation and nutrition deep link.");
+      await summary.click();
+      await group.getByRole("link",{name:"Schritte",exact:true}).click();
+      await page.waitForURL(/#health-steps$/);
+      await page.getByRole("heading",{name:"Schritte",exact:true}).waitFor();
+      console.log("Five section dock "+label+": dashboard scroll both directions, resize, coach position, tab navigation and nutrition deep link.");
     }finally{await context.close();}
   }
 }finally{await browser.close();}
