@@ -117,6 +117,32 @@ async function run(label,device,locked=false){
 
       await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem("bodyquest:arena-draft:v1:11111111-0000-0000-0000-000000000001")||"{}").targets?.["bodyweight-01"]?.sets===4);
       await page.reload();
+      if(label==="mobile") {
+        const resumeLabels = { en:"Resume workout", tr:"Antrenmana devam et", ar:"استئناف التدريب",
+          fr:"Reprendre la séance", es:"Reanudar entrenamiento", it:"Riprendi l’allenamento", pl:"Wznów trening",
+          uk:"Продовжити тренування", ru:"Продолжить тренировку", de:"Workout fortsetzen" };
+        const before=await page.evaluate(()=>sessionStorage.getItem("bodyquest:arena-draft:v1:11111111-0000-0000-0000-000000000001"));
+        for(const [language, name] of Object.entries(resumeLabels)){
+          await page.evaluate(language=>{
+            localStorage.setItem("bodyquest.locale",language);
+            dispatchEvent(new Event("bodyquest:locale"));
+          },language);
+          const resume=page.getByRole("button",{name,exact:true});
+          await resume.waitFor();
+          assert.equal(await resume.getAttribute("lang"),language);
+          assert.equal(await resume.getAttribute("dir"),language==="ar"?"rtl":"ltr");
+          if(language==="ar"){
+            await page.getByRole("button",{name:"التخلص من المسودة",exact:true}).click();
+            const confirm=page.getByRole("group",{name:"تأكيد التخلص من المسودة",exact:true});
+            assert.equal(await confirm.getAttribute("dir"),"rtl");
+            await confirm.getByRole("button",{name:"الاحتفاظ بالمسودة",exact:true}).click();
+            await resume.waitFor();
+            assert.equal(await confirm.count(),0);
+          }
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+        }
+        assert.equal(await page.evaluate(()=>sessionStorage.getItem("bodyquest:arena-draft:v1:11111111-0000-0000-0000-000000000001")),before);
+      }
       await page.getByRole("button",{name:"Workout fortsetzen",exact:true}).click();
       await page.getByText("Empfehlung: 4 Sätze · 6–8",{exact:true}).waitFor();
       assert.equal(await page.getByText("1 Satz",{exact:true}).isVisible(),true);
