@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {getFeaturedWeeklyQuest,mayCheckFeaturedQuest,sanitizeFeaturedQuestProgress} from "../lib/featuredWeeklyQuest.mjs";
+import {getFeaturedWeeklyQuest,mayCheckFeaturedQuest,sanitizeFeaturedQuestProgress,weeklyQuestDates,weeklyQuestOptions} from "../lib/featuredWeeklyQuest.mjs";
 const week=(...kinds)=>Array.from({length:7},(_,i)=>({kind:kinds[i]??"flexible",time:"",sport:""}));
 const p={goal_primary:"kraft",level:16};
 test("uses Monday through Sunday, keeps the same theme that week and rotates next Monday",()=>{
@@ -40,4 +40,24 @@ test("counts unique days only and rejects stale or future check-ins",()=>{
   const days=["2026-12-01","2026-12-01","2026-12-02","2026-12-03","2026-11-29","invalid"];
   assert.deepEqual(sanitizeFeaturedQuestProgress({id:quest.id,days},quest,today),["2026-12-01","2026-12-02"]);
   assert.deepEqual(sanitizeFeaturedQuestProgress({id:"old",days},quest,today),[]);
+});
+test("offers three paths on eligible days, including goal- and level-specific preparation",()=>{
+  const keys=(...args)=>weeklyQuestOptions(...args).map(x=>x.id);
+  const a=getFeaturedWeeklyQuest({goal_primary:"kraft",level:4},undefined,"2026-12-05");
+  const b=getFeaturedWeeklyQuest({goal_primary:"ausdauer",level:8},undefined,"2026-12-05");
+  assert.deepEqual(keys(a,undefined,"ready"),["main","prep","rest"]);
+  assert.match(weeklyQuestOptions(a)[1].title,/Kraft/);
+  assert.doesNotMatch(weeklyQuestOptions(a)[1].detail,/Plan B/);
+  assert.match(weeklyQuestOptions(b)[1].title,/Ausdauer/);
+  assert.match(weeklyQuestOptions(b)[1].detail,/Plan B/);
+});
+test("a planned or selected rest day only offers pause, and mismatched sport never offers main",()=>{
+  const plan=week("strength","recovery","strength","football");
+  const tuesday=getFeaturedWeeklyQuest(p,plan,"2026-12-01");
+  const thursday=getFeaturedWeeklyQuest(p,plan,"2026-12-03");
+  const wednesday=getFeaturedWeeklyQuest(p,plan,"2026-12-02");
+  assert.deepEqual(weeklyQuestOptions(tuesday,plan,"ready").map(x=>x.id),["rest"]);
+  assert.deepEqual(weeklyQuestOptions(wednesday,plan,"rest").map(x=>x.id),["rest"]);
+  assert.deepEqual(weeklyQuestOptions(thursday,plan,"ready").map(x=>x.id),["prep","rest"]);
+  assert.deepEqual(weeklyQuestDates(tuesday),["2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-05","2026-12-06"]);
 });
