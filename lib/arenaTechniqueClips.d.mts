@@ -14,6 +14,7 @@ export type TechniqueClipData = {
   torsoCurve?:readonly [number,number,number];
   handTips?:readonly [ClipPoint,ClipPoint,ClipPoint];
   pedalPlates?:true;
+  recoveryPad?:{kind:"ball"|"roller";at:ClipPoint};
   leverPivots?:readonly [ClipPoint,ClipPoint];
   battleRopeAnchor?:ClipPoint;
   jumpRopeArc?:readonly [number,number,number];

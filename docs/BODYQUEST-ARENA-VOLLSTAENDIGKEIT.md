@@ -54,3 +54,9 @@ Neue exklusive Counts: Zuhause 49, Gym 45, Mobilität 40, Cardio 24, Regeneratio
 16 neue Karten zeigen fünf Geräteabläufe (Stepper, Sitzergometer mit Lehne, Airbike, SkiErg und Treppenmaschine), Trainings- und Springseil, Varianten im Sitzen und im flachen Wasser sowie Fußarbeit, Springen und eine niedrige Plattform. Animierte Pedale, Hebel, Kabel und Seile machen die Geräteabläufe sichtbar; jede Karte hat eine konkrete Ausführung und drei unterscheidbare Phasen. Kleine Sprünge werden nur bei bereits sicherer Sprungtechnik vorgeschlagen und nennen eine Alternative ohne Sprung.
 
 Neue exklusive Counts ohne Mehrfachzählung: Zuhause 49, Gym 45, Mobilität 40, Cardio 40, Regeneration 21 (195 insgesamt). Das zusätzliche Regenerationsziel bleibt offen.
+
+### Regeneration: 40 eigenständige Übungen
+
+19 neue Karten ergänzen leichte Roll- und Ballbewegungen für unterschiedliche Regionen, gezielte Dehn- und Lockerungspositionen im Sitzen, Stehen und Liegen sowie abgestützte, ruhige Bewegungen und Atemabläufe. Die Karten versprechen keine medizinische Wirkung und setzen weder Tempo noch Wiederholungszahlen oder XP voraus. Die Bilder markieren Hände/Finger und Füße/Zehen dort, wo sie tatsächlich der Bewegungsfokus sind. Geräteclips zeigen jeweils, wo Rolle oder Ball Kontakt haben und wann der Druck wieder gelöst wird.
+
+Neue exklusive Counts ohne Mehrfachzählung: Zuhause 49, Gym 45, Mobilität 40, Cardio 40, Regeneration 40 (214 insgesamt).
