@@ -90,6 +90,11 @@ async function run(label,device,locked=false){
       assert.equal(await workout.getByRole("button",{name:/^Einen Satz hinzufügen:/}).count(),3);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
 
+      await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem("bodyquest:arena-draft:v1:11111111-0000-0000-0000-000000000001")||"{}").targets?.["bodyweight-01"]?.sets===4);
+      await page.reload();
+      await page.getByRole("button",{name:"Workout fortsetzen",exact:true}).click();
+      await page.getByText("Empfehlung: 4 Sätze · 6–8",{exact:true}).waitFor();
+      assert.equal(await page.getByText("1 Satz",{exact:true}).isVisible(),true);
       await page.getByRole("button",{name:"Zur Übungsauswahl",exact:true}).click();
     }
     async function account(next){

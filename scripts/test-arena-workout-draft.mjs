@@ -1,15 +1,20 @@
 import assert from "node:assert/strict";
 import {arenaWorkoutDraftKey,restoreArenaWorkoutDraft,sanitizeArenaWorkoutDraft} from "../lib/arenaWorkoutDraft.mjs";
-const cat=[{slug:"home",category:"bodyweight"},{slug:"gym-01",category:"gym"}];
+const cat=[{slug:"home",category:"bodyweight",sets:3,reps:"8–12"},{slug:"gym-01",category:"gym",sets:3,reps:"30 Sekunden"}];
 const now=1_000_000_000;
 const raw=JSON.stringify({v:1,savedAt:now,started:true,slugs:["home","evil","gym-01","home"],done:{home:2,"gym-01":21,evil:3},weights:{home:"45","gym-01":"2.5","evil":"15"}});
-const good={slugs:["home","gym-01"],done:{home:2},weights:{"gym-01":"2.5"},started:true};
+const good={slugs:["home","gym-01"],done:{home:2},weights:{"gym-01":"2.5"},targets:{},started:true};
 assert.deepEqual(restoreArenaWorkoutDraft(raw,cat,now),good);
 assert.equal(restoreArenaWorkoutDraft(raw,cat,now+24*60*60*1000+1),null);
 assert.equal(restoreArenaWorkoutDraft(raw,cat,now-1),null);
 for(const value of [null,"{","null",JSON.stringify({v:2,savedAt:now})," ".repeat(17000)])assert.equal(restoreArenaWorkoutDraft(value,cat,now),null);
 for(const value of ["Infinity","1e3","1000.01","-5","2,3","1.234"])assert.deepEqual(sanitizeArenaWorkoutDraft({slugs:["gym-01"],weights:{"gym-01":value}},cat).weights,{});
 assert.deepEqual(sanitizeArenaWorkoutDraft({slugs:["gym-01"],done:{"gym-01":1.5}},cat).done,{});
-assert.deepEqual(sanitizeArenaWorkoutDraft({slugs:[],started:true},cat),{slugs:[],done:{},weights:{},started:false});
+assert.deepEqual(sanitizeArenaWorkoutDraft({slugs:[],started:true},cat),{slugs:[],done:{},weights:{},targets:{},started:false});
 assert.notEqual(arenaWorkoutDraftKey("profile-a"),arenaWorkoutDraftKey("profile-b"));
 console.log("Workout draft recognized, scoped, sanitized and expired safely.");
+
+const custom={slugs:["home","gym-01"],targets:{home:{sets:4,reps:"6-8"},"gym-01":{sets:2,reps:"45 s"},evil:{sets:4,reps:"20"}}};
+assert.deepEqual(sanitizeArenaWorkoutDraft(custom,cat).targets,{home:{sets:4,reps:"6–8"},"gym-01":{sets:2,reps:"45 Sekunden"}});
+assert.deepEqual(sanitizeArenaWorkoutDraft({slugs:["home","gym-01"],targets:{home:{sets:0,reps:"6–8"},"gym-01":{sets:2,reps:"8"}}},cat).targets,{});
+assert.deepEqual(sanitizeArenaWorkoutDraft({slugs:["home"],targets:{home:{sets:3,reps:"8–12"}}},cat).targets,{});
