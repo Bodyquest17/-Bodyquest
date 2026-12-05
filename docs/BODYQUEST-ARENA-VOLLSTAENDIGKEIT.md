@@ -42,3 +42,9 @@ Neue exklusive Counts: Zuhause 49, Gym 45, Mobilität 25, Cardio 18, Regeneratio
 Weitere 18 Karten mit je drei Phasen, sechs pro Schwerpunkt: Mobilität (Brustkorbrotation, Fußkippen, Schulterblätter, isolierte Hüftrotation, Handgelenk und seitlicher Rumpf), Cardio (Laufband, Armergometer, Wasser, Kreuzschritt, Fersencurls, Richtungsmarsch) und Regeneration (Adduktoren, tiefe Wade, Unterarmstrecker, Sitzvariante fürs Gesäß, Rücken am Stuhl und Brustöffnung am Boden).
 
 Neue exklusive Counts: Zuhause 49, Gym 45, Mobilität 31, Cardio 24, Regeneration 21 (170 insgesamt). Verschiedene Geräte und Ausgangslagen zählen nur als eigene Anleitung, wenn sie einen anderen Bewegungsablauf, Belastungszweck oder einen praktischen Zugänglichkeitsvorteil haben. Die 40 sind für die drei kleineren Bereiche noch nicht erreicht.
+
+### Mobilität: 40 eigenständige Übungen
+
+Neun Ergänzungen für Wirbelsäule, Schulter, Hüfte, Sprunggelenk, Nacken, Ellenbogen und Unterarm: Katze/Kuh, Unterarmdrehung, Armkreisen, Abrollen im Stand, 90‑90-Hüftbeuge, Handtuchhilfe, Brustkorböffnung in Bauchlage, Kinngleiten und aktive Ellenbogenbewegung. Die Clips zur Rückenwölbung und Unterarmdrehung geben in der Darstellung zusätzliche Bewegungshinweise. Alle Karten zeigen konkrete Start-, Bewegungs- und Endanweisungen.
+
+Neue exklusive Counts: Zuhause 49, Gym 45, Mobilität 40, Cardio 24, Regeneration 21 (179 insgesamt). Cardio und Regeneration bleiben getrennte Ausbauziele.

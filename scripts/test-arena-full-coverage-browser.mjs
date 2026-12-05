@@ -15,13 +15,14 @@ const source=readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"u
 const start=source.indexOf("[",source.indexOf(" = ",source.indexOf("export const starterExercises")));
 const workout=JSON.parse(source.slice(start,source.lastIndexOf("]")+1));
 const records=[...workout,...arenaGuide];
-assert.equal(new Set(records.map(e=>e.slug)).size,170);
+assert.equal(new Set(records.map(e=>e.slug)).size,179);
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 const limit=process.env.ARENA_SMOKE==="1"?records.filter(e=>[
-  "gym-06","gym-02","gym-20","gym-21","gym-12","bodyweight-02","bodyweight-05","bodyweight-27","seated-band-row","aqua-walk","stationary-bike","chair-pillow-squeeze","standing-band-pull-apart","seated-hip-rotation-switch","side-lying-external-rotation","wall-tibialis-raise","supine-cross-knee-rotation","recovery-child-pose-reach","low-impact-box-step","standing-dumbbell-shrug","mobility-ankle-knee-to-wall","cardio-seated-side-toe-tap","recovery-cross-body-shoulder","mobility-quadruped-elbow-open","mobility-seated-thoracic-extension","cardio-rowing-ergometer","cardio-step-jack-no-jump","recovery-side-lying-quad","recovery-supported-breathing","mobility-thread-needle","mobility-seated-ankle-tilt","cardio-treadmill-gentle-incline","cardio-seated-arm-ergometer","recovery-seated-butterfly","recovery-wall-calf-bent-knee",
+  "gym-06","gym-02","gym-20","gym-21","gym-12","bodyweight-02","bodyweight-05","bodyweight-27","seated-band-row","aqua-walk","stationary-bike","chair-pillow-squeeze","standing-band-pull-apart","seated-hip-rotation-switch","side-lying-external-rotation","wall-tibialis-raise","supine-cross-knee-rotation","recovery-child-pose-reach","low-impact-box-step","standing-dumbbell-shrug","mobility-ankle-knee-to-wall","cardio-seated-side-toe-tap","recovery-cross-body-shoulder","mobility-quadruped-elbow-open","mobility-seated-thoracic-extension","cardio-rowing-ergometer","cardio-step-jack-no-jump","recovery-side-lying-quad","recovery-supported-breathing","mobility-thread-needle","mobility-seated-ankle-tilt","cardio-treadmill-gentle-incline","cardio-seated-arm-ergometer","recovery-seated-butterfly","recovery-wall-calf-bent-knee","mobility-cat-cow","mobility-seated-palm-turn","mobility-single-arm-circles","mobility-supported-standing-foot-roll","mobility-90-90-hip-hinge","mobility-shoulder-towel-assisted-reach","mobility-prone-forearm-chest-lift","mobility-seated-chin-glide","mobility-seated-elbow-bend-and-open",
 ].includes(e.slug)):records;
 const expectedEffects={
   "gym-06":"data-clip-cable-bar","gym-02":"data-clip-barbell","gym-20":"data-clip-foot-plate","gym-21":"data-clip-ankle-roller",
+  "mobility-cat-cow":"data-clip-spine-curve","mobility-prone-forearm-chest-lift":"data-clip-spine-curve","mobility-seated-palm-turn":"data-clip-palm","mobility-shoulder-towel-assisted-reach":"data-clip-band",
   "seated-band-row":"data-clip-band","standing-band-pull-apart":"data-clip-band","cardio-rowing-ergometer":"data-clip-cable",
 };
 
@@ -63,11 +64,16 @@ async function run(label,device) {
       const figure=clip.getByRole("img",{name:"Schematische Figur: "+expected.title,exact:true});
       await figure.waitFor({timeout:4000});
       const frame=await figure.innerHTML();
+      const marker=expectedEffects[entry.slug]&&figure.locator(`[${expectedEffects[entry.slug]}]`).first();
+      const markerBefore=entry.slug==="mobility-cat-cow"&&marker?await marker.locator("path").first().getAttribute("d"):null;
       for(const i of [1,2]){
         await clip.getByRole("button",{name:`Phase ${i+1}: ${expected.labels[i]}`,exact:true}).click();
         assert.equal(await clip.locator("[data-technique-phase]").getAttribute("data-technique-phase"),String(i),entry.slug);
         assert.equal(await clip.getByText(expected.cues[i],{exact:true}).count()>0|| (await clip.innerText()).includes(expected.cues[i]),true,entry.slug);
-        if(i===1)assert.notEqual(await figure.innerHTML(),frame,entry.slug);
+        if(i===1){
+          assert.notEqual(await figure.innerHTML(),frame,entry.slug);
+          if(markerBefore&&marker) assert.notEqual(await marker.locator("path").first().getAttribute("d"),markerBefore,entry.slug);
+        }
       }
       if(expectedEffects[entry.slug]) assert.ok(await figure.locator(`[${expectedEffects[entry.slug]}]`).count(),entry.slug);
       if(label==="mobile") assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,entry.slug);
@@ -78,5 +84,5 @@ async function run(label,device) {
   } finally { await context.close(); }
 }
 try {
-  await Promise.all([run("desktop",{viewport:{width:1700,height:840}}),run("mobile",{...devices["Pixel 7"],viewport:{width:360,height:800}})]);
+  await Promise.all([run("desktop",{viewport:{width:1790,height:840}}),run("mobile",{...devices["Pixel 7"],viewport:{width:360,height:800}})]);
 } finally { await browser.close(); }
