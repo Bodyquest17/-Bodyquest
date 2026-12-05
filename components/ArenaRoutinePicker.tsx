@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, ListStart } from "lucide-react";
+import { SavedArenaWorkouts } from "@/components/SavedArenaWorkouts";
 import { starterExercises, type Exercise } from "@/lib/arenaExercises";
 import {
   arenaRoutines,filterArenaRoutines,routineEquipment,routineExercises,routineGoals,routinePlaces,routineTimes,
@@ -10,7 +11,7 @@ import {
 
 const timeOptions = ["all","15","25","35"] as const;
 const field = "field min-h-11 w-full min-w-0 text-sm";
-export function ArenaRoutinePicker({ chosen, canAdd, onAdd }: {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void}) {
+export function ArenaRoutinePicker({ chosen, canAdd, onAdd, ownerId }: {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void;ownerId:string|null}) {
   const [picked,setPicked]=useState(arenaRoutines[0].id);
   const [place,setPlace]=useState<RoutinePlace>("all");
   const [goal,setGoal]=useState<RoutineGoal>("all");
@@ -90,6 +91,7 @@ export function ArenaRoutinePicker({ chosen, canAdd, onAdd }: {chosen:Exercise[]
           !additions.length ? "Alle Übungen dieser Vorlage sind bereits ausgewählt." :
           "Deine bisherigen Übungen bleiben ausgewählt. Die Vorlage startet oder speichert nichts automatisch."}</p>
       </>}
+      {ownerId && <SavedArenaWorkouts key={ownerId} ownerId={ownerId} routine={routine} canAdd={canAdd} onAdd={onAdd} chosen={chosen}/>}
     </div>
   </details>;
 }
