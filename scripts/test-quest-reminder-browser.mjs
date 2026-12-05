@@ -31,12 +31,13 @@ try {
       const page=await context.newPage();
       await page.clock.setFixedTime(new Date("2026-12-05T19:00:00+01:00"));
       await page.goto(origin+"/quests");
-      const section=page.getByRole("region",{name:"Quest-Erinnerung",exact:true});
+      const section=page.locator("#quest-reminder");
       const due=section.getByText("Heute sind noch 2 Quests offen.",{exact:true});
       await section.waitFor();
       await page.getByRole("heading",{name:"Quest 0",exact:true}).waitFor();
       assert.equal(await due.count(),0);
-      await section.locator("summary").click();
+      assert.equal(await page.locator("#quest-reminder").count(),1);
+      await page.locator("#quest-reminder > details > summary").click();
       await section.getByRole("checkbox",{name:"An offene Tagesquests erinnern"}).check();
       await section.getByLabel("Erinnerungszeit",{exact:true}).fill("20:00");
       await section.getByRole("button",{name:"Erinnerung speichern"}).click();

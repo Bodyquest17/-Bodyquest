@@ -217,7 +217,7 @@ export default function QuestsPage() {
         </p>
       )}
 
-      {profile && <QuestReminder key={profile.id} owner={profile.id} state={todayState} missions={today} />}
+      {profile && <QuestReminder key={`reminder:${profile.id}`} owner={profile.id} state={todayState} missions={today} />}
 
       <TodayQuestList missions={today} state={todayState} busy={busy} onComplete={openUpload}
         onRetry={() => { setTodayState("loading"); void load(); }} />
