@@ -1,0 +1,12 @@
+export type MicroGroup="vitamins"|"minerals"|"trace"|"other";
+export type MicroKey="a"|"b1"|"b2"|"b3"|"b5"|"b6"|"b7"|"b9"|"b12"|"c"|"d"|"e"|"k"|"calcium"|"magnesium"|"potassium"|"sodium"|"phosphorus"|"chloride"|"iron"|"zinc"|"selenium"|"iodine"|"copper"|"manganese"|"chromium"|"molybdenum"|"fluoride"|"omega3"|"epa"|"dha"|"lutein"|"q10";
+export type MicroAmounts=Partial<Record<MicroKey,number>>;
+export type MicroFields=Partial<Record<MicroKey,string>>;
+export type MicroMeta={label:string;unit:string;group:MicroGroup};
+export const microGroups:Readonly<Record<MicroGroup,string>>;
+export const micronutrients:Readonly<Record<MicroKey,MicroMeta>>;
+export function parseMicroAmounts(raw:unknown):MicroAmounts;
+export function scaleMicroAmounts(raw:unknown,factor:number):MicroAmounts;
+export function totalSupplementMicros(entries:{micros?:MicroAmounts}[]):{totals:MicroAmounts;withLabel:number;withoutLabel:number};
+export function describeMicroAmounts(raw:unknown):(MicroMeta&{id:MicroKey;amount:number})[];
+export function parseManualMicros(raw:unknown):MicroAmounts|null;

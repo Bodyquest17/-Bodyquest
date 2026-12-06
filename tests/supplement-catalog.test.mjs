@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import {catalogSupplementName,catalogSupplementNutrition,searchSupplements,supplementCatalog,supplementCatalogDate} from "../lib/supplement-catalog.mjs";
 import {parseSupplements,netNutrition} from "../lib/health-macros.mjs";
 
-test("verified catalogue covers ten brands with distinct labels, traceable sources, and the full ESN flavour roster",()=>{
-  assert.equal(new Set(supplementCatalog.map(row=>row.brand)).size,10);
+test("verified catalogue covers twelve brands with distinct labels, traceable sources, and the full ESN flavour roster",()=>{
+  assert.equal(new Set(supplementCatalog.map(row=>row.brand)).size,12);
   assert.equal(new Set(supplementCatalog.map(row=>row.id)).size,supplementCatalog.length);
   assert.match(supplementCatalogDate,/^\d{4}-\d{2}-\d{2}$/);
   for(const row of supplementCatalog){
     assert.ok(catalogSupplementName(row).length<=100,row.id);
-    assert.ok(row.per100||row.active||row.family==="esn-isoclear",row.id);
+    assert.ok(row.per100||row.active||row.dose||row.family==="esn-isoclear",row.id);
     assert.equal(new URL(row.source).protocol,"https:");
     if(row.per100)for(const n of Object.values(row.per100))assert.ok(Number.isFinite(n)&&n>=0,row.id);
   }
@@ -48,4 +48,32 @@ test("creatine logs active mass separately; missing macros stay undeclared and d
   assert.equal(entry.macroUnknown,true);
   assert.deepEqual(netNutrition([],[entry]),{kcal:0,protein:0,carbs:0,fat:0});
   assert.equal(parseSupplements([{...entry,creatineGrams:8}])[0].creatineGrams,undefined);
+});
+
+test("standard supplements are searchable by label nutrients and explicit product forms",async()=>{
+  const {catalogSupplementDose}=await import("../lib/supplement-catalog.mjs");
+  const {totalSupplementMicros,parseManualMicros,scaleMicroAmounts}=await import("../lib/supplement-micros.mjs");
+  assert.equal(supplementCatalog.filter(row=>row.dose).length,31);
+  assert.match(searchSupplements("Doppelherz elektrolyte")[0].title,/Recharge/);
+  const a=searchSupplements("esn magnesiumbisglycinat")[0].matches[0];
+  const b=searchSupplements("mivolis a z komplett").flatMap(g=>g.matches).find(x=>x.id==="mivolis-az");
+  assert.equal(catalogSupplementDose(a,"1").micros.magnesium,97);
+  const vitamin=catalogSupplementDose(b,"0,5").micros;
+  const half={id:"half",name:"A-Z",amount:0.5,mode:"portions",portionUnit:"tablet",macroUnknown:true,kcal:0,carbs:0,protein:0,fat:0,micros:vitamin};
+  const magnesium={...half,id:"mg",micros:{magnesium:97,garbage:10,c:-1}};
+  const unknown={...half,id:"unknown",micros:{}};
+  const entries=parseSupplements([half,magnesium,unknown]);
+  const {totals,withLabel,withoutLabel}=totalSupplementMicros(entries);
+  assert.equal(totals.magnesium,147);
+  assert.equal(totals.c,40);
+  assert.equal(totals.b12,1.25);
+  assert.equal(totals.iodine,50);
+  assert.equal(totals.garbage,undefined);
+  assert.equal(withLabel,2);assert.equal(withoutLabel,1);
+  assert.deepEqual(netNutrition([],entries),{kcal:0,carbs:0,protein:0,fat:0});
+  assert.deepEqual(parseManualMicros({d:"2,5",iron:"0",selenium:""}),{d:2.5,iron:0});
+  assert.deepEqual(scaleMicroAmounts({d:30,c:100},0.25),{d:7.5,c:25});
+  assert.equal(parseManualMicros({d:"-2"}),null);
+  assert.equal(catalogSupplementDose(a,"0"),null);
+  assert.ok(!searchSupplements("Doppelherz K2").flatMap(g=>g.matches).some(x=>x.id==="dou-aktiv-a-z-depot"));
 });

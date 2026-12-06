@@ -132,7 +132,7 @@ try {
 
     await page.getByRole("link",{name:"Kalorien",exact:true}).click();
     await page.getByRole("heading",{name:"Kaloriencoach",exact:true}).waitFor();
-    await page.getByText("Ziel 2.000 − erfasst 509,5 + Zusatzschritte 0 kcal",{exact:true}).waitFor();
+    await page.getByText("Tagesziel 2.000 − erfasst 509,5 kcal",{exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>[document.documentElement,document.querySelector("[data-bodyquest-member-scroll]")].every(e=>e.scrollWidth<=e.clientWidth)),true);
     assert.deepEqual(external,[]);
     await context.close();

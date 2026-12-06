@@ -4,7 +4,7 @@ import { healthEntries, findHealthEntries, consultHealthLexicon } from "../lib/h
 
 test("every curated article has an original answer, tip and approved HTTPS reference", () => {
   const domains = ["www.blsdb.de", "www.egetuerk.de", "www.bfr.bund.de", "www.dge.de", "ods.od.nih.gov", "www.who.int", "www.cdc.gov", "www.nhs.uk", "www.newcastle-hospitals.nhs.uk", "acsm.org", "pubmed.ncbi.nlm.nih.gov", "www.ncbi.nlm.nih.gov"];
-  assert.equal(healthEntries.length, 48);
+  assert.equal(healthEntries.length, 60);
   assert.equal(new Set(healthEntries.map(entry => entry.id)).size, healthEntries.length);
   for (const article of healthEntries) {
     assert.ok(article.answer && article.tip && article.sources.length);

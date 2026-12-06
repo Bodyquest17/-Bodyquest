@@ -1,13 +1,15 @@
 "use client";
 import {useState} from "react";
-import {macroNutrients,type MacroKey,type NutritionSupplement} from "@/lib/health-macros.mjs";
-import {catalogSupplementName,catalogSupplementNutrition,searchSupplements,supplementCatalogDate,type CatalogSupplement} from "@/lib/supplement-catalog.mjs";
+import {macroNutrients,zeros,type MacroKey,type NutritionSupplement,type SupplementMode} from "@/lib/health-macros.mjs";
+import {catalogSupplementDose,catalogSupplementName,catalogSupplementNutrition,searchSupplements,supplementCatalogDate,type CatalogSupplement} from "@/lib/supplement-catalog.mjs";
+
+import {labelledPortion,MicroRows,portionWords} from "@/components/HealthSupplementMicros";
 
 const fields="field min-h-11 w-full min-w-0 text-sm";
 const fmt=(n:number)=>n.toLocaleString("de-DE",{maximumFractionDigits:2});
 const names:Record<MacroKey,string>={kcal:"",protein:"Eiweiß ",carbs:"Kohlenhydrate ",fat:"Fett "};
 
-export function HealthSupplementCatalog({ready,onAdd,onManual}:{ready:boolean;onAdd:(entry:NutritionSupplement)=>boolean;onManual:(name:string)=>void}){
+export function HealthSupplementCatalog({ready,onAdd,onManual}:{ready:boolean;onAdd:(entry:NutritionSupplement)=>boolean;onManual:(name:string,mode?:SupplementMode)=>void}){
   const [query,setQuery]=useState("");
   const [family,setFamily]=useState("");
   const [variant,setVariant]=useState("");
@@ -18,7 +20,7 @@ export function HealthSupplementCatalog({ready,onAdd,onManual}:{ready:boolean;on
   const selected=group?.variants.find(v=>v.id===variant)??(group?.matches.length===1?group.matches[0]:null);
   return <section className="mt-2 grid min-w-0 gap-2" aria-label="Supplement-Suche" data-bodyquest-supplement-catalog>
     <label className="grid gap-1 text-xs font-semibold">Supplement suchen
-      <input type="search" autoComplete="off" maxLength={100} className={fields} placeholder="z. B. Isoclear, Kreatin, ESN"
+      <input type="search" autoComplete="off" maxLength={100} className={fields} placeholder="z. B. Magnesium, Vitamin D3, Isoclear"
         value={query} onChange={event=>{setQuery(event.target.value);setFamily("");setVariant("");setStatus("");setShowAll(false);}} />
     </label>
     {!group&&groups.length>0&&<div className="grid gap-1" aria-label="Passende Produkte">
@@ -26,7 +28,7 @@ export function HealthSupplementCatalog({ready,onAdd,onManual}:{ready:boolean;on
         key={g.id} onClick={()=>{setFamily(g.id);setVariant("");setStatus("");}}>{g.title} <span className="text-xs text-muted">· {g.matches.length} Varianten</span></button>)}
       {!showAll&&groups.length>8&&<button type="button" className="btn-ghost min-h-11 text-xs" onClick={()=>setShowAll(true)}>Alle Treffer anzeigen ({groups.length})</button>}
     </div>}
-    {!group&&!groups.length&&query.trim()&&<p role="status" className="text-xs text-muted">Kein Treffer. Anderen Geschmack suchen oder Etikett manuell eintragen.</p>}
+    {!group&&!groups.length&&query.trim()&&<p role="status" className="text-xs text-muted">Kein Treffer. Suche nach Produkt, Marke oder Nährstoff oder trage das Etikett manuell ein.</p>}
     {group&&<div className="grid min-w-0 gap-2 rounded-lg bg-white/5 p-2.5">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <p className="font-semibold">{group.title}</p>
@@ -35,9 +37,9 @@ export function HealthSupplementCatalog({ready,onAdd,onManual}:{ready:boolean;on
       {(group.variants.length>1||!selected)&&<label className="grid min-w-0 gap-1 text-xs">Geschmack oder Packung
         <select aria-label="Geschmack oder Packung" className={fields} value={selected?.id??""} onChange={event=>{setVariant(event.target.value);setStatus("");}}>
           <option value="" disabled>Variante auswählen</option>
-          {group.matches.map(row=><option key={row.id} value={row.id}>{row.flavor}{!row.per100&&!row.active?" · manuell":""}</option>)}
+          {group.matches.map(row=><option key={row.id} value={row.id}>{row.flavor}{!row.per100&&!row.active&&!row.dose?" · manuell":""}</option>)}
           {group.matches.length<group.variants.length&&<optgroup label="Weitere Geschmacksrichtungen">
-            {group.variants.filter(row=>!group.matches.includes(row)).map(row=><option key={row.id} value={row.id}>{row.flavor}{!row.per100&&!row.active?" · manuell":""}</option>)}
+            {group.variants.filter(row=>!group.matches.includes(row)).map(row=><option key={row.id} value={row.id}>{row.flavor}{!row.per100&&!row.active&&!row.dose?" · manuell":""}</option>)}
           </optgroup>}
         </select>
       </label>}
@@ -51,7 +53,7 @@ export function HealthSupplementCatalog({ready,onAdd,onManual}:{ready:boolean;on
   </section>;
 }
 
-function CatalogAmount({item,ready,onManual,onAdd}:{item:CatalogSupplement;ready:boolean;onManual:(name:string)=>void;onAdd:(entry:NutritionSupplement)=>boolean}){
+function PowderAmount({item,ready,onManual,onAdd}:{item:CatalogSupplement;ready:boolean;onManual:(name:string,mode?:SupplementMode)=>void;onAdd:(entry:NutritionSupplement)=>boolean}){
   const [unit,setUnit]=useState<"grams"|"scoops">("grams");
   const [amount,setAmount]=useState("");
   const [scoop,setScoop]=useState(item.scoop?String(item.scoop):"");
@@ -96,4 +98,42 @@ function CatalogAmount({item,ready,onManual,onAdd}:{item:CatalogSupplement;ready
     </div>
     <p className="text-xs text-muted">Stand: {supplementCatalogDate.split("-").reverse().join(".")}. Vergleiche bei abweichenden Packungen das Etikett. Milch und weitere Zusätze separat eintragen.</p>
   </div>;
+}
+
+type AmountProps={item:CatalogSupplement;ready:boolean;onManual:(name:string,mode?:SupplementMode)=>void;onAdd:(entry:NutritionSupplement)=>boolean};
+
+function CatalogAmount(props:AmountProps){
+  return props.item.dose ? <LabelAmount {...props}/> : <PowderAmount {...props}/>;
+}
+
+function LabelAmount({item,ready,onManual,onAdd}:AmountProps){
+  const [amount,setAmount]=useState("");
+  const dose=item.dose!;
+  const name=catalogSupplementName(item);
+  const preview=catalogSupplementDose(item,amount);
+  return <form className="grid min-w-0 gap-2" onSubmit={event=>{
+    event.preventDefault();
+    if(!ready||!preview)return;
+    const saved=onAdd({id:crypto.randomUUID(),name:name.slice(0,100),mode:"portions",portionUnit:dose.unit,
+      amount:preview.amount,...zeros(),macroUnknown:true,micros:preview.micros});
+    if(saved)setAmount("");
+  }}>
+    <p className="text-xs text-muted">Etikettbasis: {labelledPortion(dose.count,dose.unit)}. Nur die tatsächlich eingenommene Menge erfassen.</p>
+    <label className="grid gap-1 text-xs">{dose.unit==="ml"?"Eingenommene Menge (ml)":`Anzahl eingenommener ${portionWords[dose.unit][1]}`}
+      <input className={fields} autoComplete="off" inputMode="decimal" maxLength={9} value={amount} onChange={event=>setAmount(event.target.value)} />
+    </label>
+    <details className="rounded-lg border border-accent/20 p-2">
+      <summary className="min-h-10 cursor-pointer py-2 text-xs">Deklarierte Mengen für {labelledPortion(dose.count,dose.unit)}</summary>
+      <MicroRows amounts={dose.values}/>
+    </details>
+    {preview&&<div className="grid gap-1" data-bodyquest-micro-preview>
+      <p className="text-xs font-semibold text-accent">Für deine Menge: {labelledPortion(preview.amount,dose.unit)}</p>
+      <MicroRows amounts={preview.micros}/>
+    </div>}
+    <button type="submit" className="btn-primary min-h-11 text-sm" disabled={!ready||!preview}>Zum Ernährungstagebuch hinzufügen</button>
+    <div className="flex flex-wrap items-center gap-2 text-xs">
+      <a href={item.source} rel="noreferrer noopener" target="_blank" className="text-accent underline underline-offset-2">Herstellerangaben</a>
+      <button type="button" onClick={()=>onManual(name,"portions")} className="btn-ghost min-h-11 px-2 text-xs">Anderes Etikett? Manuell eintragen</button>
+    </div>
+  </form>;
 }

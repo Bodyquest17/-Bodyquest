@@ -8,10 +8,14 @@ import {
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
+import { HealthDrinkDiary, useDrinkDiary } from "@/components/HealthDrinkDiary";
 import { HydrationReminder } from "@/components/HydrationReminder";
 import { HealthCoach, HealthLexicon } from "@/components/HealthLexicon";
+import { HealthSupplementMicroDay } from "@/components/HealthSupplementMicros";
+import { HealthActivityTargets, HealthDailyMacroTargets, useActivityTarget, useDailyMacroTarget } from "@/components/HealthActivityTargets";
+import { activityBudget } from "@/lib/health-activity-targets.mjs";
 import { HealthNutritionMacros, HealthNutritionSupplements, useNutritionMacros } from "@/components/HealthNutritionMacros";
-import { netNutrition, supplementLimit } from "@/lib/health-macros.mjs";
+import { netNutrition, resolveMacroGoals, supplementLimit } from "@/lib/health-macros.mjs";
 import { HealthMealIdeas } from "@/components/HealthMealIdeas";
 import { HealthQuickMeal } from "@/components/HealthQuickMeal";
 import { HealthRecentMeals } from "@/components/HealthRecentMeals";
@@ -391,13 +395,26 @@ export default function HealthPage() {
   const suggested = maintenance + (goalMode === "lose" ? -400 : goalMode === "gain" ? 250 : 0);
   const savedTarget = Number(profile?.calorie_target) > 0 ? Number(profile?.calorie_target) : 0;
   const dailyTarget = customTarget ?? savedTarget;
-  // Only steps above the baseline are eligible, and only when explicitly enabled.
-  const stepBonus = creditSteps ? Math.round(Math.max(0, data.steps - 6000) * 0.04) : 0;
   const ownerId = user?.id ?? "";
+  const dayActivity = useActivityTarget(ownerId,date);
+  const activeBudget = activityBudget(dailyTarget,data.steps,creditSteps,dayActivity.value);
   const {goals:macroGoalStore,supplements:nutritionSupplementStore}=useNutritionMacros(ownerId,date);
-  const nutritionTotals = netNutrition(data.meals.filter(meal=>!meal.ownerId||meal.ownerId===ownerId), nutritionSupplementStore.value);
+  const renderSupplementDiary=()=> (<HealthNutritionSupplements key={"food-supplements:"+ownerId+":"+date} entries={nutritionSupplementStore.value}
+          ready={nutritionSupplementStore.ready}
+          onAdd={entry=>nutritionSupplementStore.value.length< supplementLimit &&
+            nutritionSupplementStore.write(last=>last.length>=supplementLimit?last:[...last,entry])}
+          onRemove={id=>nutritionSupplementStore.write(last=>last.filter(entry=>entry.id!==id))} />);
+  const drinkDiary=useDrinkDiary(ownerId,date);
+  const drinkNutrition=drinkDiary.entries.flatMap(entry=>entry.nutrition?[entry.nutrition]:[]);
+  const drinkTotals=netNutrition(drinkNutrition,[]);
+  const hydrationMl=data.waterMl+drinkDiary.entries.reduce((sum,entry)=>sum+entry.ml,0);
+  const nutritionTotals = netNutrition(
+    [...data.meals.filter(meal=>!meal.ownerId||meal.ownerId===ownerId),...drinkNutrition], nutritionSupplementStore.value,
+  );
+  const dayMacros = useDailyMacroTarget(ownerId,date);
+  const usualMacroTargets = resolveMacroGoals(macroGoalStore.value,activeBudget.macroBase);
   const eaten = nutritionTotals.kcal;
-  const remaining = dailyTarget + stepBonus - eaten;
+  const remaining = activeBudget.budget - eaten;
 
 
   const openDiaryDay = useCallback((nextDay: string) => {
@@ -570,7 +587,7 @@ export default function HealthPage() {
         <div className="grid grid-cols-2 gap-2">
           {([
             ["health-food",navigation.views["health-calories"],`${fraction.format(eaten)} kcal`,Utensils],
-            ["health-water",navigation.views["health-water"],`${fraction.format(data.waterMl/1000)} L`,Droplets],
+            ["health-water",navigation.views["health-water"],`${new Intl.NumberFormat(language,{maximumFractionDigits:3}).format(hydrationMl/1000)} L`,Droplets],
             ["health-steps",navigation.views["health-steps"],wholeNumber.format(data.steps),Footprints],
             ["health-sleep",navigation.views["health-sleep"],`${wholeNumber.format(Math.floor(data.sleepMinutes/60))} h ${wholeNumber.format(data.sleepMinutes%60)} min`,Moon],
           ] as const).map(([id,label,value,Icon]) => <a key={id} href={`#${id}`} onClick={event=>chooseView(event,id)} className="min-w-0 rounded-xl border border-accent/20 bg-accent/5 p-2.5 hover:border-accent/60 focus-visible:outline focus-visible:outline-accent">
@@ -588,15 +605,19 @@ export default function HealthPage() {
           Pro-Tipp: Mimouns Geheimtipps
         </Link>
         <HealthNutritionMacros key={"macros:"+ownerId} total={nutritionTotals} goals={macroGoalStore.value}
-          baseCalories={dailyTarget} calorieTarget={dailyTarget>0?dailyTarget+stepBonus:0} age={age}
+          baseCalories={activeBudget.macroBase} calorieTarget={activeBudget.budget} age={age} dayTargets={dayMacros.value??{}}
           ready={macroGoalStore.ready} onSaveGoals={next=>macroGoalStore.write(()=>next)} />
+        {drinkDiary.entries.length>0&&<a href="#health-water" onClick={event=>chooseView(event,"health-water")}
+          className="min-h-11 content-center text-sm text-accent underline underline-offset-4">
+          {drinkNutrition.length>0
+            ? `Getränke: ${format(drinkTotals.kcal)} kcal aus bekannten Nährwerten sind bereits eingerechnet.`
+            : "Getränke erfasst, aber keine Getränkenährwerte bekannt."}
+        </a>}
+        {dailyTarget>0&&<a href="#health-calories" onClick={event=>chooseView(event,"health-calories")} className="min-h-11 content-center text-sm text-accent underline underline-offset-4">Kalorienziel für diesen Tag anpassen</a>}
         {dailyTarget<=0&&<a href="#health-calories" onClick={event=>chooseView(event,"health-calories")}
           className="min-h-11 content-center text-sm text-accent underline underline-offset-4">Kalorienziel im Kaloriencoach festlegen</a>}
-        <HealthNutritionSupplements key={"food-supplements:"+ownerId+":"+date} entries={nutritionSupplementStore.value}
-          ready={nutritionSupplementStore.ready}
-          onAdd={entry=>nutritionSupplementStore.value.length< supplementLimit &&
-            nutritionSupplementStore.write(last=>last.length>=supplementLimit?last:[...last,entry])}
-          onRemove={id=>nutritionSupplementStore.write(last=>last.filter(entry=>entry.id!==id))} />
+        <HealthSupplementMicroDay entries={nutritionSupplementStore.value} ready={nutritionSupplementStore.ready}/>
+        {view==="health-food"&&renderSupplementDiary()}
         {ownerId&&<HealthRecentMeals key={"recent-meals:"+ownerId+":"+date} meals={recent.owner===ownerId?recent.meals:[]} date={date} today={today}
           onSave={meal=>save({...data,meals:[...data.meals,{...meal,id:crypto.randomUUID(),ownerId}]},true)} />}
         <HealthQuickMeal key={date} type={mealType} onType={setMealType} save={(name, totals) => {
@@ -738,12 +759,12 @@ export default function HealthPage() {
       <div hidden={view!=="health-calories"}>
       <section className="card grid gap-3">
         <h2 id="health-calories" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Calculator className="text-accent" /> Kaloriencoach</h2>
-        <p className="text-sm text-muted">Dein Tagesbudget aus Profilziel, Mahlzeiten, erfassten Supplementportionen und optional zusätzlichen Schritten.</p>
+        <p className="text-sm text-muted">Tagesziel und erfasste Kalorien bleiben getrennt. Bewegung ändert auf Wunsch nur das Ziel.</p>
         {dailyTarget > 0 ? (
           <div className="rounded-xl bg-white/5 p-4">
-            <p className="text-sm text-muted">Noch verfügbar</p>
-            <p className={`text-3xl font-bold ${remaining < 0 ? "text-red-400" : "text-accent"}`}>{format(remaining)} kcal</p>
-            <p className="text-sm text-muted">Ziel {format(dailyTarget)} − erfasst {format(eaten)} + Zusatzschritte {format(stepBonus)} kcal</p>
+            <p className="text-sm text-muted">{remaining<0?"Über Tagesziel":"Noch verfügbar"}</p>
+            <p className={`text-3xl font-bold ${remaining < 0 ? "text-red-400" : "text-accent"}`}>{format(Math.abs(remaining))} kcal</p>
+            <p className="text-sm text-muted">Tagesziel {format(activeBudget.budget)} − erfasst {format(eaten)} kcal</p>
           </div>
         ) : <p className="text-sm text-yellow-300">Noch kein Kalorienziel gespeichert. Nutze den Rechner unten.</p>}
         <label className="flex items-center gap-2 text-sm">
@@ -751,6 +772,11 @@ export default function HealthPage() {
           Zusätzliche Schritte über 6.000 pro Tag anrechnen (Schätzung)
         </label>
         <p className="text-xs text-muted">0,04 kcal je zusätzlichem Schritt als grobe Schätzung. Standardmäßig aus, um Bewegung nicht doppelt zu zählen.</p>
+        <HealthActivityTargets key={ownerId+":"+date} base={dailyTarget} summary={activeBudget} value={dayActivity.value}
+          ready={dayActivity.ready} onSave={dayActivity.save} />
+        <HealthDailyMacroTargets key={"macros:"+ownerId+":"+date} value={dayMacros.value} baseline={usualMacroTargets}
+          ready={dayMacros.ready&&macroGoalStore.ready} onSave={dayMacros.save} />
+        <a href="#health-food" onClick={event=>chooseView(event,"health-food")} className="min-h-11 content-center text-sm text-accent underline underline-offset-4">Zu den Makrozielen</a>
         <details className="rounded-xl border border-white/10 p-3">
           <summary className="cursor-pointer font-semibold">Persönlichen Kalorienbedarf berechnen</summary>
           <div className="mt-3 grid gap-3">
@@ -810,17 +836,16 @@ export default function HealthPage() {
 
       <div hidden={view!=="health-water"}>
       <section className="card grid gap-3">
-        <h2 id="health-water" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Droplets className="text-accent" /> Wasser</h2>
-        <p className="text-2xl font-bold">{format(data.waterMl / 1000)} L <span className="text-sm font-normal text-muted">/ {format(WATER_GOAL / 1000)} L</span></p>
-        <ProgressBar value={data.waterMl} goal={WATER_GOAL} label="Trinkziel" />
-        <div className="flex flex-wrap gap-2">
-          {[150, 250, 500].map(ml => (
-            <button key={ml} type="button" className="btn-ghost"
-              onClick={() => save({ ...data, waterMl: Math.min(100000, data.waterMl + ml) })}>+{ml} ml</button>
-          ))}
-          <button type="button" className="btn-ghost" disabled={data.waterMl === 0}
-            onClick={() => save({ ...data, waterMl: Math.max(0, data.waterMl - 250) })}>−250 ml</button>
-        </div>
+        <h2 id="health-water" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Droplets className="text-accent" /> Getränke</h2>
+        <p className="text-2xl font-bold" data-bodyquest-hydration-total>{new Intl.NumberFormat("de-DE",{maximumFractionDigits:3}).format(hydrationMl / 1000)} L <span className="text-sm font-normal text-muted">/ {format(WATER_GOAL / 1000)} L</span></p>
+        <ProgressBar value={hydrationMl} goal={WATER_GOAL} label="Trinkziel" />
+        <p className="text-sm text-muted">Getränke zählen zum Trinkziel. Bekannte Kalorien und Makros fließen direkt in Ernährung ein; bitte nicht zusätzlich als Mahlzeit buchen.</p>
+        <HealthDrinkDiary key={ownerId+":"+date} diary={drinkDiary} />
+        {data.waterMl>0&&<div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <span>Früher erfasstes Wasser: {format(data.waterMl)} ml</span>
+          <button type="button" className="btn-ghost min-h-11 px-2 text-xs"
+            onClick={() => save({ ...data, waterMl: Math.max(0, data.waterMl - 250) })}>−250 ml vom früheren Wasserstand</button>
+        </div>}
         {user && <HydrationReminder key={user.id} userId={user.id} />}
       </section>
       </div>
@@ -845,6 +870,11 @@ export default function HealthPage() {
       <div hidden={view!=="health-supplements"}>
       <section className="card grid gap-3">
         <h2 id="health-supplements" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Pill className="text-accent" /> Supplements</h2>
+        <HealthSupplementMicroDay entries={nutritionSupplementStore.value} ready={nutritionSupplementStore.ready}/>
+        {view==="health-supplements"&&renderSupplementDiary()}
+        <details className="rounded-xl border border-accent/20 p-3">
+        <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Einnahme-Checkliste ohne Nährwerte</summary>
+        <p className="text-xs text-muted">Nur als Notiz. Wenn die Einnahme in der Tagesübersicht zählen soll, nutze oben „Supplement eintragen“.</p>
         {data.supplements.length === 0 && <p className="text-sm text-muted">Noch keine Supplements für diesen Tag.</p>}
         {data.supplements.map(s => (
           <div key={s.id} className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
@@ -895,6 +925,7 @@ export default function HealthPage() {
           <button type="button" className="btn-primary" onClick={addSupplement}>Supplement hinzufügen</button>
         </div>
         <p className="text-xs text-muted">Nur Dokumentation deiner Einnahme, keine Dosierungsempfehlung.</p>
+        </details>
       </section>
       </div>
 

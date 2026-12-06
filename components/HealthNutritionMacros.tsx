@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import {HealthSupplementCatalog} from "@/components/HealthSupplementCatalog";
+import {labelledPortion,ManualMicroFields,MicroRows} from "@/components/HealthSupplementMicros";
+import {parseManualMicros,scaleMicroAmounts,type MicroFields} from "@/lib/supplement-micros.mjs";
 import { Trash2 } from "lucide-react";
 import {
   allocateMacroCalories, exampleMacroGoals, exampleMacroSplit, macroCalorieEstimate, macroGrams, macroNutrients,
   macroSplitTotal, nutrientBalance, nutritionStorageKey, parseMacroGoals, parseMacroSplitFields, resolveMacroGoals,
-  parseNutritionNumber, parseSupplements, supplementLimit, supplementNutrition,
+  parseNutritionNumber, parseSupplements, supplementLimit, supplementNutrition, zeros,
   type GramKey, type MacroGoals, type MacroKey, type NutritionSupplement, type NutritionValues, type SupplementMode,
 } from "@/lib/health-macros.mjs";
 
@@ -48,9 +50,9 @@ export function useNutritionMacros(ownerId:string,date:string) {
   return {goals,supplements};
 }
 
-export function HealthNutritionMacros({total,goals,calorieTarget,baseCalories,age,onSaveGoals,ready}:{
+export function HealthNutritionMacros({total,goals,calorieTarget,baseCalories,age,onSaveGoals,ready,dayTargets={}}:{
   total:NutritionValues;goals:MacroGoals;calorieTarget:number;baseCalories:number;age:number;
-  onSaveGoals:(next:MacroGoals)=>boolean;ready:boolean;
+  onSaveGoals:(next:MacroGoals)=>boolean;ready:boolean;dayTargets?:Partial<Record<GramKey,number>>;
 }) {
   const [fields,setFields]=useState<Record<GramKey,string>|null>(null);
   const [splitFields,setSplitFields]=useState<Record<GramKey,string>|null>(null);
@@ -75,7 +77,7 @@ export function HealthNutritionMacros({total,goals,calorieTarget,baseCalories,ag
   return <section className="grid gap-2" aria-label="Makros im Überblick" data-bodyquest-macro-overview>
     <div className="grid grid-cols-2 gap-2">
       {macroNutrients.map(key=>{
-        const target=key==="kcal"?calorieTarget:targets[key];
+        const target=key==="kcal"?calorieTarget:(dayTargets[key]??targets[key]);
         const diff=nutrientBalance(total[key],target);
         return <div key={key} className="grid min-w-0 gap-0.5 rounded-xl bg-white/5 px-2.5 py-2" data-bodyquest-nutrient={key}>
           <p className="break-words text-xs text-muted">{names[key]}</p>
@@ -87,6 +89,7 @@ export function HealthNutritionMacros({total,goals,calorieTarget,baseCalories,ag
         </div>;
       })}
     </div>
+    {Object.keys(dayTargets).length>0&&<p className="text-xs text-muted">Für diesen Tag gelten teilweise eigene Makroziele. Hier bearbeitest du die regulären Ziele.</p>}
     <details className="rounded-xl border border-accent/20 p-2.5">
       <summary className="min-h-9 cursor-pointer py-1 text-sm font-semibold">Makroziele bearbeiten</summary>
       <form className="mt-2 grid gap-2" noValidate onSubmit={event=>{
@@ -112,7 +115,7 @@ export function HealthNutritionMacros({total,goals,calorieTarget,baseCalories,ag
           {validGrams&&Object.keys(grams).length>0&&<p className="text-xs text-accent" role="status">Aus den Grammzielen: ca. {print("kcal",macroCalorieEstimate(grams))}. Dein Kalorienziel bleibt unverändert.</p>}
         </>:<>
           <p className="text-xs text-muted">{baseCalories>0
-            ?`Grundlage: dein Kalorienziel von ${print("kcal",baseCalories)} ohne Zusatzschritte. Verteile bis zu 100 %. Null oder leer bedeutet: kein Ziel für dieses Makro.`
+            ?`Grundlage: dein Kalorienziel von ${print("kcal",baseCalories)} für die Makroverteilung. Verteile bis zu 100 %. Null oder leer bedeutet: kein Ziel für dieses Makro.`
             :"Lege zuerst dein Kalorienziel im Kaloriencoach fest. Dann werden deine Anteile in Gramm und Kalorien umgerechnet."}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {macroGrams.map(key=><label key={key} className="grid content-start min-w-0 gap-1 break-words text-xs">
@@ -154,13 +157,19 @@ export function HealthNutritionSupplements({entries,ready,onAdd,onRemove}:{
   const [amount,setAmount]=useState("");
   const [label,setLabel]=useState(blank);
   const [status,setStatus]=useState("");
+  const [microFields,setMicroFields]=useState<MicroFields>({});
+  const enteredAmount=parseNutritionNumber(amount,mode==="grams"?5000:100);
+  const labelMicros=parseManualMicros(microFields);
+  const microValues=labelMicros&&enteredAmount ? scaleMicroAmounts(labelMicros,mode==="grams"?enteredAmount/100:enteredAmount) : {};
+  const hasMicros=Object.keys(microValues).length>0;
+  const hasMacroFields=macroNutrients.some(key=>label[key].trim());
   const preview=supplementNutrition(mode,amount,label);
   const hint=(x:NutritionValues,upper:readonly MacroKey[]=[])=>macroNutrients.map(k=>
     (k==="kcal"?"":names[k]+" ")+(upper.includes(k)?"≤ ":"")+x[k].toLocaleString("de-DE",{maximumFractionDigits:2})+" "+unit(k)).join(" · ");
   return <details className="rounded-xl border border-accent/20 p-2.5" data-bodyquest-food-supplements>
     <summary className="min-h-9 cursor-pointer py-1 text-sm font-semibold">Supplement eintragen{entries.length?` · ${entries.length}`:""}</summary>
-    <HealthSupplementCatalog ready={ready&&entries.length<supplementLimit} onAdd={onAdd} onManual={value=>{
-      setName(value.slice(0,100));setAmount("");setMode("grams");setLabel(blank());setStatus("");
+    <HealthSupplementCatalog ready={ready&&entries.length<supplementLimit} onAdd={onAdd} onManual={(value,manualMode="grams")=>{
+      setName(value.slice(0,100));setAmount("");setMode(manualMode);setLabel(blank());setMicroFields({});setStatus("");
       if(manual.current)manual.current.open=true;
       manualName.current?.focus();
     }}/>
@@ -169,9 +178,12 @@ export function HealthNutritionSupplements({entries,ready,onAdd,onRemove}:{
       <form className="mt-2 grid gap-2" noValidate onSubmit={event=>{
       event.preventDefault();
       const n=parseNutritionNumber(amount,mode==="grams"?5000:100);
-      if(!preview||!name.trim()||n===null||n===0){setStatus("Bitte Produktname, Menge und alle Etikettwerte eingeben. Null ist ein gültiger Etikettwert.");return;}
-      if(onAdd({id:crypto.randomUUID(),name:name.trim(),mode,amount:n,...preview})){
-        setName("");setAmount("");setLabel(blank());setStatus("Supplement eingetragen. Tageswerte aktualisiert.");
+      if(!name.trim()||n===null||n===0||labelMicros===null||(hasMacroFields&&!preview)||(!preview&&!hasMicros)){
+        setStatus("Bitte Name, Menge und mindestens einen Mikronährstoff oder alle vier Makrowerte angeben. Null ist ein gültiger Etikettwert.");return;
+      }
+      if(onAdd({id:crypto.randomUUID(),name:name.trim(),mode,amount:n,...(preview??zeros()),
+        ...(preview?{}:{macroUnknown:true}),...(hasMicros?{micros:microValues}:{})})){
+        setName("");setAmount("");setLabel(blank());setMicroFields({});setStatus("Supplement eingetragen. Tageswerte aktualisiert.");
       }else setStatus("Supplement konnte nicht gespeichert werden.");
     }}>
       <p className="text-xs text-muted">Nimm die Werte von deinem Etikett, z. B. für Whey, IsoClear oder einen Shake. Erfasst wird nur die getrunkene oder gegessene Menge. Milch oder Extras bitte separat eintragen.</p>
@@ -180,7 +192,7 @@ export function HealthNutritionSupplements({entries,ready,onAdd,onRemove}:{
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="grid min-w-0 gap-1 text-xs">Werte vom Etikett
-          <select className={field} value={mode} onChange={event=>{setMode(event.target.value as SupplementMode);setAmount("");setLabel(blank());setStatus("");}}>
+          <select aria-label="Werte vom Etikett" className={field} value={mode} onChange={event=>{setMode(event.target.value as SupplementMode);setAmount("");setLabel(blank());setMicroFields({});setStatus("");}}>
             <option value="grams">Pro 100 g</option><option value="portions">Pro Portion</option>
           </select>
         </label>
@@ -193,7 +205,9 @@ export function HealthNutritionSupplements({entries,ready,onAdd,onRemove}:{
           <input className={field} inputMode="decimal" maxLength={9} value={label[key]} onChange={event=>setLabel({...label,[key]:event.target.value})} />
         </label>)}
       </div>
+      <ManualMicroFields values={microFields} onChange={setMicroFields}/>
       {preview&&<p className="text-xs text-accent" role="status">Für deine Menge: {hint(preview)}</p>}
+      {hasMicros&&<MicroRows amounts={microValues}/>}
       <button type="submit" className="btn-primary min-h-11 text-sm" disabled={!ready||entries.length>=supplementLimit}>Zum Ernährungstagebuch hinzufügen</button>
       {status&&<p role="status" className="text-xs text-muted">{status}</p>}
       </form>
@@ -203,8 +217,9 @@ export function HealthNutritionSupplements({entries,ready,onAdd,onRemove}:{
     {entries.length>0&&<ul className="mt-2 grid gap-2" aria-label="Eingetragene Supplements">
       {entries.map(entry=><li key={entry.id} className="flex items-start gap-2 rounded-lg bg-white/5 px-2 py-1.5">
         <div className="min-w-0 flex-1 break-words">
-          <p className="text-sm font-semibold">{entry.name} · {fmt(entry.amount)} {entry.mode==="grams"?"g":entry.amount===1?"Portion":"Portionen"}</p>
+          <p className="text-sm font-semibold">{entry.name} · {entry.portionUnit?labelledPortion(entry.amount,entry.portionUnit):`${fmt(entry.amount)} ${entry.mode==="grams"?"g":entry.amount===1?"Portion":"Portionen"}`}</p>
           <p className="text-xs text-muted">{entry.macroUnknown?"Keine Kalorien oder Makros deklariert":hint(entry,entry.macroUpper)}</p>
+          {entry.micros&&<details className="pt-1"><summary className="min-h-9 cursor-pointer py-1 text-xs">Deklarierte Mikronährstoffe</summary><MicroRows amounts={entry.micros}/></details>}
           {entry.creatineGrams!==undefined&&<p className="text-xs text-muted">Davon Kreatin: {entry.creatineGrams.toLocaleString("de-DE",{maximumFractionDigits:2})} g</p>}
         </div>
         <button type="button" className="btn-ghost grid min-h-11 min-w-11 place-items-center" aria-label={`${entry.name} aus Ernährung löschen`}

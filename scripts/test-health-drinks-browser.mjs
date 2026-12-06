@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+const {chromium,devices}=await import(process.env.PLAYWRIGHT_TEST_MODULE??"playwright");
+const origin=process.env.BODYQUEST_TEST_ORIGIN??"http://127.0.0.1:3019";
+const fixture="https://bq-fixture.invalid";
+const uid="11111111-0000-0000-0000-000000000001";
+const profile={id:uid,username:"Fixture",onboarding_done:true,goals_secondary:[],total_xp:0,level:2,weight_kg:80,height_cm:180,age:28,notifications:{},calorie_target:2000};
+const authUser={id:uid,aud:"authenticated",role:"authenticated",app_metadata:{},user_metadata:{},created_at:"2026-01-01"};
+const session={access_token:"fixture-token",refresh_token:"fixture-refresh",token_type:"bearer",expires_at:Math.floor(Date.now()/1000)+3600,user:authUser};
+const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
+try {
+  for (const [mode,device] of [["desktop",{}],["mobile",{...devices["Pixel 7"],viewport:{width:320,height:680}}]]) {
+    const context=await browser.newContext({...device,locale:"de-DE"});
+    const external=[];
+    await context.addInitScript(s=>{
+      if(!localStorage.getItem("sb-bq-fixture-auth-token"))localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s));
+    },session);
+    await context.route("**/*",route=>{
+      const req=route.request(), url=new URL(req.url());
+      if(url.origin===origin) return route.continue();
+      if(url.origin!==fixture){external.push(url.origin);return route.abort();}
+      const headers={"access-control-allow-origin":origin,"access-control-allow-methods":"*","access-control-allow-headers":"*"};
+      if(req.method()==="OPTIONS") return route.fulfill({status:204,headers});
+      assert.equal(req.method(),"GET");
+      return route.fulfill({status:200,headers,json:url.pathname==="/rest/v1/profiles"?{...profile,id:url.searchParams.get("id")?.replace(/^eq\./,"")??uid}:[]});
+    });
+    const page=await context.newPage();
+    await page.goto(origin+"/health#health-water");
+    const diary=page.getByRole("region",{name:"Getränketagebuch"});
+    const volume=diary.getByLabel("Getrunkene Menge (ml)");
+    const add=diary.getByRole("button",{name:"Getränk hinzufügen"});
+    const hydration=page.locator("[data-bodyquest-hydration-total]");
+    await diary.getByRole("button",{name:"+250 ml Wasser",exact:true}).click();
+    assert.match(await hydration.innerText(),/^0,25 L/);
+    await diary.getByText("Anderes Getränk eintragen",{exact:true}).click();
+    await diary.getByLabel("Getränk suchen").fill("coca cola original");
+    await diary.getByLabel("Getränk auswählen").selectOption("Coca-Cola Original Taste");
+    assert.equal(await diary.getByLabel("Gewicht der Portion (g)").count(),0);
+    await volume.fill("250");
+    await diary.getByText(/Für deine Portion: 105 kcal.*26,5 g/).waitFor();
+    await add.click();
+    assert.match(await hydration.innerText(),/^0,5 L/);
+    await diary.getByLabel("Getränk suchen").fill("Hafermilch");
+    await diary.getByLabel("Getränk auswählen").selectOption("Haferdrink ungesüßt");
+    await volume.fill("200");
+    assert.equal(await add.isDisabled(),true);
+    await diary.getByLabel("Gewicht der Portion (g)").fill("200");
+    await diary.getByText(/Für deine Portion: 58 kcal/).waitFor();
+    await add.click();
+    await diary.getByLabel("Nährwerte",{exact:true}).selectOption("unknown");
+    await diary.getByLabel("Getränkename").fill("Unbekannter Saft");
+    await volume.fill("100");
+    await add.click();
+    assert.match(await hydration.innerText(),/^0,8 L/);
+    await diary.getByText(/Getränke am gewählten Tag/).click();
+    await diary.getByText("Nährwerte nicht erfasst",{exact:true}).waitFor();
+    await page.goto(origin+"/health#health-food");
+    await page.getByText(/Getränke: 163 kcal/).waitFor();
+    await page.locator('[data-bodyquest-nutrient="kcal"]').getByText("163 kcal",{exact:true}).waitFor();
+    await page.reload();
+    await page.getByText(/Getränke: 163 kcal/).waitFor();
+    await page.getByText(/Getränke: 163 kcal/).click();
+    await hydration.waitFor();
+    assert.match(await hydration.innerText(),/^0,8 L/);
+    await page.locator("[data-bodyquest-health-diary] summary").click();
+    await page.getByRole("button",{name:"Vorheriger Tag"}).click();
+    assert.match(await hydration.innerText(),/^0 L/);
+    await page.getByRole("button",{name:"Zu heute"}).click();
+    await diary.getByText(/Getränke am gewählten Tag/).click();
+    await diary.getByRole("button",{name:"Coca-Cola Original Taste aus Getränketagebuch entfernen"}).click();
+    assert.match(await hydration.innerText(),/^0,55 L/);
+    await page.goto(origin+"/health#health-food");
+    await page.getByText(/Getränke: 58 kcal/).waitFor();
+    await page.locator('[data-bodyquest-nutrient="kcal"]').getByText("58 kcal",{exact:true}).waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
+    const other={...session,user:{...authUser,id:"11111111-0000-0000-0000-000000000002"}};
+    await page.evaluate(s=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s)),other);
+    await page.goto(origin+"/health#health-water");
+    await page.reload();
+    await hydration.waitFor();
+    assert.match(await hydration.innerText(),/^0 L/);
+    await page.goto(origin+"/health#health-food");
+    await page.locator('[data-bodyquest-nutrient="kcal"]').getByText("0 kcal",{exact:true}).waitFor();
+    assert.equal(await page.getByText(/Getränke: 58 kcal/).count(),0);
+    assert.deepEqual(external,[]);
+    await context.close();
+    console.log(`Drink diary fixture ${mode}: hydration, exact ml labels, grams guard, unknown values, day/reload/delete, single nutrition entry, no external traffic.`);
+  }
+} finally { await browser.close(); }
