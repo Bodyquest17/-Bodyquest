@@ -9,8 +9,8 @@ const authUser={id:uid,aud:"authenticated",role:"authenticated",app_metadata:{},
 const session={access_token:"fixture-token",refresh_token:"fixture-refresh",token_type:"bearer",expires_at:Math.floor(Date.now()/1000)+3600,user:authUser};
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 
-async function run(label,device,locked=false){
-  const context=await browser.newContext({...device,reducedMotion:"reduce"});
+async function run(label,device,locked=false,checkLocales=false){
+  const context=await browser.newContext({...device,locale:"de-DE",reducedMotion:"reduce"});
   const writes=[];
   try {
     await context.addInitScript(s=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s)),session);
@@ -83,6 +83,38 @@ async function run(label,device,locked=false){
     await guide.getByRole("button",{name:"Zur Planauswahl",exact:true}).click();
     await page.getByRole("group",{name:"Arena-Kategorien"}).getByRole("button",{name:"Bodyweight",exact:true}).click();
     if (!locked) await page.getByRole("heading",{name:"Mein Workout (3 Übungen)",exact:true}).waitFor();
+    if(checkLocales){
+      const samples={
+        en:["Workout templates","Recovery","Start plan","Step"],
+        tr:["Antrenman şablonları","Toparlanma","Planı başlat","adım"],
+        ar:["قوالب التمارين","التعافي","ابدأ الخطة","الخطوة"],
+        fr:["Modèles d’entraînement","Récupération","Démarrer le programme","Étape"],
+        es:["Plantillas de entrenamiento","Recuperación","Iniciar el plan","Paso"],
+        it:["Modelli di allenamento","Recupero","Avvia il programma","Passaggio"],
+        pl:["Szablony treningowe","Regeneracja","Rozpocznij plan","Krok"],
+        uk:["Шаблони тренувань","Відновлення","Розпочати план","Крок"],
+        ru:["Шаблоны тренировок","Восстановление","Начать план","Шаг"],
+        de:["Workout-Vorlagen","Regeneration","Plan starten","Schritt"],
+      };
+      for(const [language,[summary,recovery,start,label]] of Object.entries(samples)){
+        await page.evaluate(language=>{
+          localStorage.setItem("bodyquest.locale",language);
+          window.dispatchEvent(new Event("bodyquest:locale"));
+        },language);
+        await picker.locator(":scope > summary").filter({hasText:summary}).waitFor();
+        assert.equal(await picker.getAttribute("lang"),language);
+        assert.equal(await picker.getAttribute("dir"),language==="ar"?"rtl":"ltr");
+        await picker.getByRole("button",{name:recovery,exact:true}).click();
+        const guide=picker.locator('[data-arena-guide-plans="regeneration"]');
+        assert.equal(await guide.getByRole("combobox").locator("option").count(),10);
+        await guide.getByRole("button",{name:start,exact:true}).click();
+        await guide.getByText(new RegExp(label)).first().waitFor();
+        if(language==="ar") await guide.getByText(/الخطوة ١ من ٣/).waitFor();
+        assert.equal(await page.evaluate(()=>[document.documentElement,document.querySelector("[data-bodyquest-member-scroll]")].every(e=>e.scrollWidth<=e.clientWidth)),true);
+        await picker.locator('[role="group"]').getByRole("button").first().click();
+      }
+      console.log("Workout picker: 10 live locale switches, RTL, Arabic step digits, no overflow.");
+    }
     assert.deepEqual(writes,[]);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     console.log("Workout template picker passed:",label);
@@ -91,6 +123,6 @@ async function run(label,device,locked=false){
 
 try{
   await run("desktop",{viewport:{width:1280,height:840}});
-  await run("mobile",{...devices["Pixel 7"],viewport:{width:320,height:800}});
+  await run("mobile",{...devices["Pixel 7"],viewport:{width:320,height:800}},false,true);
   await run("locked access",{viewport:{width:1280,height:840}},true);
 }finally{await browser.close();}

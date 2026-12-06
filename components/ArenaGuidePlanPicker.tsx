@@ -3,18 +3,20 @@
 import { useRef, useState } from "react";
 import { ArenaExerciseDetails } from "@/components/ExerciseAnatomy";
 import { ArenaExerciseTechnique } from "@/components/ArenaExerciseTechnique";
+import { ARENA_PLAN_COPY, arenaPlanDuration, arenaPlanNumber } from "@/lib/arena-plan-locale";
+import { localizeBodyQuestText } from "@/lib/bodyquest-locale-format";
+import type { HomeLanguage } from "@/lib/home-locale";
 import { arenaGuide } from "@/lib/arenaGuide.mjs";
 import { cardioPhases, guidePlanGroups, guidePlanMinutes, type GuidePlanCategory } from "@/lib/arenaGuidePlans.mjs";
 
 const index = new Map(arenaGuide.map(exercise => [exercise.slug, exercise]));
 
-function duration(seconds: number) {
-  if (seconds < 60) return `${seconds} Sek.`;
-  const min = Math.floor(seconds/60), rest = seconds%60;
-  return rest ? `${min} Min. ${rest} Sek.` : `${min} Min.`;
-}
-
-export function ArenaGuidePlanPicker({category}: {category: GuidePlanCategory}) {
+export function ArenaGuidePlanPicker({category,language}: {category: GuidePlanCategory;language:HomeLanguage}) {
+  const [,,,,,,,,choose,list,start,done,back,stepText,previous,next,finish,unavailable,count,practice,completeNote,timingNote]=ARENA_PLAN_COPY[language];
+  const duration=(seconds:number)=>arenaPlanDuration(seconds,language);
+  const numbers=arenaPlanNumber(language);
+  const template=(text:string,values:Record<string,string|number>)=>localizeBodyQuestText(language,text,
+    Object.fromEntries(Object.entries(values).map(([key,value])=>[key,typeof value==="number"?numbers.format(value):value])));
   const plans = guidePlanGroups[category];
   const [picked,setPicked] = useState(plans[0].id);
   const [step,setStep] = useState<number|null>(null);
@@ -22,7 +24,7 @@ export function ArenaGuidePlanPicker({category}: {category: GuidePlanCategory}) 
   const selector = useRef<HTMLSelectElement>(null);
   const selected = plans.find(plan=>plan.id===picked) ?? plans[0];
   const entries = selected.steps.map(entry=>({ ...entry, exercise:index.get(entry.slug) }));
-  if (entries.some(entry=>!entry.exercise)) return <p role="status">Dieser Plan ist gerade nicht verfügbar.</p>;
+  if (entries.some(entry=>!entry.exercise)) return <p role="status">{unavailable}</p>;
   const active = step === null ? null : entries[step];
   const complete = step === entries.length;
   const phase = (i: number) => category==="cardio"
@@ -32,43 +34,43 @@ export function ArenaGuidePlanPicker({category}: {category: GuidePlanCategory}) 
     requestAnimationFrame(() => (next===null ? selector.current : heading.current)?.focus());
   }
   return <div className="grid gap-2.5" data-arena-guide-plans={category}>
-    <p className="text-xs text-muted">{plans.length} fertige Pläne · Du bestimmst das Tempo.</p>
-    <label className="grid min-w-0 gap-1 text-sm font-semibold">Vorlage wählen
-      <select ref={selector} aria-label="Vorlage wählen" className="field min-h-11 w-full min-w-0 text-sm" disabled={step!==null}
+    <p className="text-xs text-muted">{template(count,{count:plans.length})}</p>
+    <label className="grid min-w-0 gap-1 text-sm font-semibold">{choose}
+      <select ref={selector} aria-label={choose} className="field min-h-11 w-full min-w-0 text-sm" disabled={step!==null}
         value={selected.id} onChange={event=>setPicked(event.target.value)}>
-        {plans.map(plan=><option key={plan.id} value={plan.id}>{plan.label}</option>)}
+        {plans.map(plan=><option key={plan.id} value={plan.id} lang="de" dir="auto">{plan.label}</option>)}
       </select>
     </label>
     {step===null ? <>
-      <div className="rounded-lg border border-accent/20 bg-accent/5 p-2.5">
+      <div className="rounded-lg border border-accent/20 bg-accent/5 p-2.5" lang="de" dir="ltr">
         <p className="font-semibold">{selected.label}</p>
         <p className="text-xs text-accent">Ca. {guidePlanMinutes(selected)} Min. Bewegung · {selected.level}</p>
         <p className="mt-1 text-xs text-muted">Benötigt: {selected.gear}</p>
       </div>
-      <ol className="grid list-decimal gap-1 pl-6 text-sm" aria-label="Übungen dieser Vorlage">
+      <ol className="grid list-decimal gap-1 ps-6 text-sm" aria-label={list}>
         {entries.map(({exercise,seconds},i)=><li className="break-words" key={i}>
-          {exercise!.name} · {duration(seconds)}{phase(i) ? ` · ${phase(i)}` : ""}
+          <bdi lang="de">{exercise!.name}</bdi> · {duration(seconds)}{phase(i)&&<> · <bdi lang="de">{phase(i)}</bdi></>}
         </li>)}
       </ol>
-      <button type="button" className="btn-primary min-h-11 w-full text-sm" onClick={()=>go(0)}>Plan starten</button>
-      <p className="text-xs text-muted">Die Zeiten sind Vorschläge. Der Plan speichert nichts und vergibt keine XP.</p>
+      <button type="button" className="btn-primary min-h-11 w-full text-sm" onClick={()=>go(0)}>{start}</button>
+      <p className="text-xs text-muted">{timingNote}</p>
     </> : complete ? <div className="grid gap-2 rounded-xl border border-accent/25 p-3">
-      <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold">Plan beendet</h3>
-      <p className="text-sm text-muted">Kein Trainingseintrag und keine XP. Dein eigener Workout-Entwurf bleibt unverändert.</p>
-      <button type="button" className="btn-primary min-h-11 w-full text-sm" onClick={()=>go(null)}>Zur Planauswahl</button>
+      <h3 ref={heading} tabIndex={-1} className="text-lg font-semibold">{done}</h3>
+      <p className="text-sm text-muted">{completeNote}</p>
+      <button type="button" className="btn-primary min-h-11 w-full text-sm" onClick={()=>go(null)}>{back}</button>
     </div> : active && <div className="grid gap-2 rounded-xl border border-accent/25 p-3">
-      <p className="text-xs font-semibold text-accent">Schritt {step+1} von {entries.length} · {duration(active.seconds)} als Richtwert</p>
-      <h3 ref={heading} tabIndex={-1} className="scroll-m-4 break-words text-lg font-semibold">{active.exercise!.name}</h3>
-      {phase(step)&&<p className="text-sm font-semibold">{phase(step)}</p>}
-      <p className="text-xs text-muted">Arbeite kontrolliert und nur so weit, wie es angenehm bleibt. Pausen sind jederzeit möglich.</p>
-      <ArenaExerciseDetails key={step} initiallyOpen slug={active.slug} label="Ausführung & Hinweise" className="text-sm" summaryClassName="cursor-pointer text-accent">
+      <p className="text-xs font-semibold text-accent">{template(stepText,{step:step+1,total:entries.length,time:duration(active.seconds)})}</p>
+      <h3 ref={heading} tabIndex={-1} className="scroll-m-4 break-words text-lg font-semibold" lang="de" dir="auto">{active.exercise!.name}</h3>
+      {phase(step)&&<p className="text-sm font-semibold" lang="de" dir="auto">{phase(step)}</p>}
+      <p className="text-xs text-muted">{practice}</p>
+      <div lang="de" dir="ltr"><ArenaExerciseDetails key={step} initiallyOpen slug={active.slug} label="Ausführung & Hinweise" className="text-sm" summaryClassName="cursor-pointer text-accent">
         <ArenaExerciseTechnique slug={active.slug} instructions={active.exercise!.instructions} cue={active.exercise!.cue}/>
-      </ArenaExerciseDetails>
+      </ArenaExerciseDetails></div>
       <div className="grid gap-2 sm:grid-cols-2">
-        <button type="button" className="btn-ghost min-h-11 text-sm" disabled={!step} onClick={()=>go(step-1)}>Vorherige Übung</button>
-        <button type="button" className="btn-primary min-h-11 text-sm" onClick={()=>go(step+1)}>{step===entries.length-1?"Plan beenden":"Nächste Übung"}</button>
+        <button type="button" className="btn-ghost min-h-11 text-sm" disabled={!step} onClick={()=>go(step-1)}>{previous}</button>
+        <button type="button" className="btn-primary min-h-11 text-sm" onClick={()=>go(step+1)}>{step===entries.length-1?finish:next}</button>
       </div>
-      <button type="button" className="btn-ghost min-h-11 text-sm" onClick={()=>go(null)}>Zur Planauswahl</button>
+      <button type="button" className="btn-ghost min-h-11 text-sm" onClick={()=>go(null)}>{back}</button>
     </div>}
   </div>;
 }
