@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 const {chromium,devices}=await import(process.env.PLAYWRIGHT_TEST_MODULE??"playwright");
-const origin="http://127.0.0.1:3014",fixture="https://bq-fixture.invalid";
+const origin=process.env.BODYQUEST_TEST_ORIGIN??"http://127.0.0.1:3014",fixture="https://bq-fixture.invalid";
 const account=n=>`11111111-0000-0000-0000-${String(n).padStart(12,"0")}`;
 const missionId=n=>`22222222-0000-0000-0000-${String(n).padStart(12,"0")}`;
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
@@ -50,6 +50,34 @@ try {
     await page.getByRole("heading",{name:"Mitteilungen",exact:true}).waitFor();
     await page.getByRole("button",{name:"Ungelesen (2)",exact:true}).waitFor();
     await page.getByRole("link",{name:/Nachweis in Prüfung/}).waitFor();
+    const switchLocale=language=>page.evaluate(language=>{
+      localStorage.setItem("bodyquest.locale",language);
+      window.dispatchEvent(new Event("bodyquest:locale"));
+    },language);
+    const inbox=page.locator("[data-bodyquest-inbox-locale]");
+    await page.getByLabel("Nach Missionsstatus filtern").selectOption("pending");
+    const localized={
+      en:["Notifications","Submission under review"],tr:["Bildirimler","Kanıt inceleniyor"],ar:["الإشعارات","الإثبات قيد المراجعة"],
+      fr:["Notifications","Justificatif en cours de vérification"],es:["Notificaciones","Prueba en revisión"],
+      it:["Notifiche","Prova in revisione"],pl:["Powiadomienia","Potwierdzenie w trakcie weryfikacji"],
+      uk:["Сповіщення","Підтвердження на перевірці"],ru:["Уведомления","Подтверждение на проверке"],de:["Mitteilungen","Nachweis in Prüfung"],
+    };
+    for(const [language,[heading,label]] of Object.entries(localized)){
+      await switchLocale(language);
+      await inbox.getByRole("heading",{name:heading,exact:true}).waitFor();
+      assert.equal(await inbox.getAttribute("lang"),language);
+      assert.equal(await inbox.getAttribute("dir"),language==="ar"?"rtl":"ltr");
+      assert.equal(await inbox.locator("select").inputValue(),"pending");
+      await inbox.getByRole("list").getByText(label,{exact:true}).waitFor();
+      assert.equal(await inbox.getByText("Abgeschlossene Testmission",{exact:true}).count(),0);
+      assert.equal(await inbox.getByText("Erste Testmission",{exact:true}).isVisible(),true);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true);
+      if(language==="ar"){
+        await inbox.getByRole("button",{name:"غير مقروءة (١)",exact:true}).waitFor();
+        assert.match(await inbox.locator("time").textContent(),/٢٠٢٦/);
+      }
+    }
+
     const filter=page.getByLabel("Nach Missionsstatus filtern");
     await filter.selectOption("pending");
     await page.getByRole("button",{name:"Ungelesen (1)",exact:true}).waitFor();
