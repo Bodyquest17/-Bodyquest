@@ -12,7 +12,7 @@ const fixtureDiary = {
 };
 const browser = await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}), args:["--no-sandbox"]});
 try {
-  for (const [mode,device] of [["desktop", {viewport:{width:1280,height:840}}],["mobile", {...devices["Pixel 7"],viewport:{width:360,height:800}}]]) {
+  for (const [mode,device] of [["desktop", {viewport:{width:1280,height:840}}],["mobile", {...devices["Pixel 7"],viewport:{width:320,height:800}}]]) {
     const context = await browser.newContext(device);
     const requests=[];
     await context.addInitScript(({session,fixtureDiary}) => {
@@ -33,12 +33,22 @@ try {
     });
     const page=await context.newPage();
     await page.goto(origin+"/health");
-    await page.getByRole("link",{name:/^Ernährung/}).click();
-    await page.getByRole("heading",{name:"Ernährung",exact:true}).waitFor();
+    const foodLink=page.getByRole("link",{name:/^Ernährung/});
+    if(mode==="desktop") {
+      await foodLink.focus();
+      await page.keyboard.press("Enter");
+    } else await foodLink.tap();
+    await page.waitForFunction(()=>document.activeElement?.id==="health-food");
     await page.getByRole("link",{name:"Rezepte",exact:true}).click();
     assert.equal(new URL(page.url()).hash,"#health-meals");
     const recipe=page.getByRole("region",{name:"Mahlzeiten & Rezepte"});
     await recipe.waitFor();
+    await page.waitForFunction(()=>document.activeElement?.id==="health-meals-title");
+    const recipeHeading=recipe.getByRole("heading",{name:"Mahlzeiten & Rezepte",exact:true});
+    assert.equal(await recipeHeading.evaluate(heading=>{
+      const rect=heading.getBoundingClientRect();
+      return rect.top>=0&&rect.bottom<=innerHeight;
+    }),true);
     assert.equal(await recipe.getByRole("status").innerText(),"34 Rezepte");
     assert.equal(await recipe.getByRole("heading",{level:3}).count(),4);
     assert.equal(await page.getByRole("heading",{name:"Ernährung",exact:true}).isVisible(),false);
