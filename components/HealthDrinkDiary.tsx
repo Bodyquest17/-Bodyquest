@@ -166,7 +166,7 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
               </select>
             </div>
           </details>
-          <p className="text-xs text-muted">{brandedDrinkCount} Markengetränke mit Herstelleretikett im lokalen Katalog</p>
+          <p className="text-xs text-muted">{brandedDrinkCount} Markengetränke mit geprüften Packungsangaben im lokalen Katalog</p>
           {foods.length>0&&<label className="grid gap-1 text-xs">Getränk auswählen
             <select aria-label="Getränk auswählen" className={fields} value={choice} onChange={event=>{setChoice(event.target.value);setOnline(null);setGrams("");}}>
               <option value="">Bitte auswählen</option>

@@ -52,3 +52,37 @@ test("barcode lookup validates the check digit and only normalizes matched Germa
   assert.equal(parsePublicBarcodeProduct({...payload,product:{...payload.product,categories_tags:["en:dietary-supplements"]}},code).products.length,0);
   assert.equal(parsePublicBarcodeProduct({...payload,product:{...payload.product,nutrition_data_per:"serving"}},code).products[0].drink,null);
 });
+
+test("label upper bounds remain conservative for search, barcode, and portion",async()=>{
+  const {parsePublicBarcodeProduct}=await import("../lib/public-product-search.mjs");
+  const {computeDrinkNutrition}=await import("../lib/healthDrinks.mjs");
+  const code="4008287943344";
+  const item={...good,code,nutriments:{...good.nutriments,proteins_100g:0.1,proteins_modifier:"<",
+    sugars_100g:0.1,sugars_modifier:"<",salt_100g:0.01,salt_modifier:"~"}};
+  const fromSearch=parsePublicProductResults({hits:[item]},"drinks").products[0];
+  const fromBarcode=parsePublicBarcodeProduct({status:1,product:{...item,countries_tags:item.countries,categories_tags:item.categories}},code).products[0];
+  for(const entry of [fromSearch,fromBarcode]){
+    assert.deepEqual(entry.modifiers,{protein:"<",sugar:"<",salt:"≈"});
+    assert.deepEqual(entry.drink.upper,["protein","sugar"]);
+    assert.deepEqual(entry.drink.extra,{sugar:0.1});
+    assert.equal(computeDrinkNutrition("per100ml","333","",entry.drink).protein,0.34);
+  }
+});
+
+test("qualified core values and conflicting volume-pack basis require manual entry",async()=>{
+  const {parsePublicBarcodeProduct}=await import("../lib/public-product-search.mjs");
+  for(const modifier of ["~",">","≥","-","__proto__","unknown"]){
+    const row={...good,nutriments:{...good.nutriments,"energy-kcal_modifier":modifier}};
+    assert.equal(parsePublicProductResults({hits:[row]},"drinks").products[0].drink,null);
+  }
+  // German manufacturer label is per 100 ml, while the multi-market online record reports per 100 g.
+  const code="5449000000996";
+  const item={...good,code,quantity:"330 ml",nutrition_data_per:"100g",countries_tags:["en:germany","en:spain"],categories_tags:["en:beverages"]};
+  const coke=parsePublicBarcodeProduct({status:1,product:item},code).products[0];
+  assert.equal(coke.basis,"per100g");
+  assert.equal(coke.volumeConflict,true);
+  assert.equal(coke.drink,null);
+  const local=parsePublicBarcodeProduct({status:1,product:{...item,nutrition_data_per:"100ml"}},code).products[0];
+  assert.equal(local.volumeConflict,false);
+  assert.equal(local.drink.basis,"per100ml");
+});

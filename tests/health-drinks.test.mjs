@@ -103,3 +103,17 @@ test("repeat suggestions are bounded to today's and earlier account keys and ret
   assert.deepEqual(list.map(({recencyKey,...x})=>x),[newer,unknown]);
   assert.equal(recentDrinkPortions([Array.from({length:8},(_,i)=>({...unknown,id:String(i),name:String(i)}))]).length,5);
 });
+
+test("three exact 1.25-litre Pepsi Zero packages show the retailer source and retain their stated values",()=>{
+  const results=searchDiaryDrinks("Pepsi Zero",{brand:"Pepsi",group:"cola"}).filter(row=>row.name.endsWith("(1,25 l)"));
+  assert.equal(results.length,3);
+  for(const [query,salt,article] of [["pepsi max",0.01,"7537010"],["pepsi zero kirsche",0.04,"7591599"],["pepsi zero zitrone",0.04,"9074005"]]){
+    const row=searchDiaryDrinks(query)[0];
+    assert.ok(row.name.endsWith("(1,25 l)"));
+    assert.deepEqual(computeDrinkNutrition(row.basis,"330","",row),{kcal:1.65,carbs:0,protein:0,fat:0});
+    assert.equal(row.extra.salt,salt);
+    assert.equal(row.extra.sugar,0);
+    assert.ok(row.source.href.endsWith("/"+article));
+    assert.equal(row.source.label,"REWE-Packungsangabe pro 100 ml");
+  }
+});

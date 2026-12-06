@@ -1,18 +1,18 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {normalizeProductBarcode,parsePublicBarcodeProduct,parsePublicProductResults,publicProductBarcodeUrl,publicProductSearchUrl,type ProductScope,type PublicProduct,type LabelExtras} from "@/lib/public-product-search.mjs";
+import {normalizeProductBarcode,parsePublicBarcodeProduct,parsePublicProductResults,publicProductBarcodeUrl,publicProductSearchUrl,type ProductScope,type PublicProduct,type LabelExtras,type LabelModifiers} from "@/lib/public-product-search.mjs";
 
 const fmt=new Intl.NumberFormat("de-DE",{maximumFractionDigits:4});
 const names={kcal:"Kalorien",protein:"Eiweiß",carbs:"Kohlenhydrate",fat:"Fett"};
 export const extraNames:Record<keyof LabelExtras,string>={sugar:"davon Zucker",saturated:"davon gesättigte Fettsäuren",salt:"Salz",fiber:"Ballaststoffe"};
-export function DrinkLabelExtras({extra,upper=[],factor=1}:{extra?:LabelExtras;upper?:readonly string[];factor?:number}){
+export function DrinkLabelExtras({extra,upper=[],factor=1,modifiers}:{extra?:LabelExtras;upper?:readonly string[];factor?:number;modifiers?:LabelModifiers}){
   if(!extra)return null;
   const rows=(Object.keys(extraNames) as (keyof LabelExtras)[]).filter(key=>typeof extra[key]==="number");
   if(!rows.length)return null;
   return <dl className="grid gap-1 text-xs text-muted">
     {rows.map(key=><div key={key} className="flex items-start justify-between gap-2">
       <dt className="min-w-0 break-words">{extraNames[key]}</dt>
-      <dd className="shrink-0 text-end tabular-nums">{upper.includes(key)?"≤ ":""}{fmt.format(upper.includes(key)?Math.ceil(extra[key]!*factor*10000-1e-10)/10000:extra[key]!*factor)} g</dd>
+      <dd className="shrink-0 text-end tabular-nums">{modifiers?.[key]?`${modifiers[key]} `:upper.includes(key)?"≤ ":""}{fmt.format(upper.includes(key)?Math.ceil(extra[key]!*factor*10000-1e-10)/10000:extra[key]!*factor)} g</dd>
     </div>)}
   </dl>;
 }
@@ -95,13 +95,16 @@ export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScop
         <p className="break-words font-semibold">{product.title} · {product.code}</p>
         <a href={product.link} target="_blank" rel="noreferrer" className="min-h-11 content-center text-accent underline">Produkt und Etikett bei Open Food Facts ansehen</a>
         {!!product.basis&&Object.keys(product.partial).length>0&&<p className="text-muted">
-          Pro {product.basis==="per100ml"?"100 ml":"100 g"}: {(Object.entries(product.partial) as [keyof typeof names,number][]).map(([key,n])=>`${names[key]} ${fmt.format(n)} ${key==="kcal"?"kcal":"g"}`).join(" · ")}
+          Pro {product.basis==="per100ml"?"100 ml":"100 g"}: {(Object.entries(product.partial) as [keyof typeof names,number][]).map(([key,n])=>`${names[key]} ${product.modifiers[key]?product.modifiers[key]+" ":""}${fmt.format(n)} ${key==="kcal"?"kcal":"g"}`).join(" · ")}
         </p>}
-        <DrinkLabelExtras extra={product.extra}/>
+        <DrinkLabelExtras extra={product.extra} modifiers={product.modifiers}/>
+        {scope==="drinks"&&product.volumeConflict&&<p data-bodyquest-drink-basis-conflict className="text-muted">Online stehen Werte pro 100 g, die Packungsgröße ist aber in ml angegeben. Prüfe die Einheit auf deiner Packung. Es wird nichts umgerechnet oder übernommen.</p>}
+        {scope==="drinks"&&Object.values(product.modifiers).some(value=>value==="<"||value==="≤")&&<p className="text-muted">Übernehmbare Obergrenzen bleiben bei Portion und Tageswerten als „höchstens“ markiert.</p>}
+        {scope==="drinks"&&Object.values(product.modifiers).some(value=>value==="≈"||value===">"||value==="≥"||value==="?")&&<p className="text-muted">Ungefähre Werte, Mindestwerte oder unklare Angaben werden nicht automatisch übernommen.</p>}
         {scope==="drinks"&&product.drink?<label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/>
-          Ich habe Sorte, Einheit und die vier Werte mit meiner Packung abgeglichen.
-        </label>:<p className="text-muted">{scope==="supplements"?"Bei Supplements kann die Portion je Packung abweichen. Übernimm die Mikronährstoffe aus deinem Etikett.":"Es fehlen vollständige Nährwerte oder eine eindeutige Bezugsmenge. Du kannst dein Etikett oder nur die Trinkmenge eintragen."}</p>}
+          Ich habe Sorte, Einheit und die angezeigten Werte mit meiner Packung abgeglichen.
+        </label>:<p className="text-muted">{scope==="supplements"?"Bei Supplements kann die Portion je Packung abweichen. Übernimm die Mikronährstoffe aus deinem Etikett.":"Diese Online-Angaben lassen sich nicht sicher übernehmen. Du kannst dein Etikett oder nur die Trinkmenge eintragen."}</p>}
         <button type="button" className="btn-ghost min-h-11 text-sm" disabled={!!product.drink&&!confirmed} onClick={()=>onUse(product)}>
           {product.drink?"Geprüfte Angaben übernehmen":"Produktname zur manuellen Eingabe übernehmen"}
         </button>

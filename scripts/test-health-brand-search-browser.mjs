@@ -57,6 +57,19 @@ try {
     await diary.getByText("Zucker, Salz und weitere Etikettwerte",{exact:true}).click();
     await diary.getByText("davon Zucker",{exact:true}).waitFor();
     assert.equal(publicQueries.length,0);
+    for (const [pattern,name,article] of [
+      ["Pepsi Max","Pepsi Zero Zucker (1,25 l)","7537010"],
+      ["Pepsi Zero Kirsche","Pepsi Zero Zucker Cherry (1,25 l)","7591599"],
+      ["Pepsi Zero Zitrone","Pepsi Zero Zucker Lemon (1,25 l)","9074005"],
+    ]){
+      await query.fill(pattern);
+      await diary.getByLabel("Getränk auswählen",{exact:true}).selectOption(name);
+      const source=await diary.getByRole("link",{name:"REWE-Packungsangabe pro 100 ml",exact:true}).getAttribute("href");
+      assert.ok(source.endsWith("/"+article));
+      await diary.getByLabel("Getrunkene Menge (ml)",{exact:true}).fill("330");
+      await diary.getByText(/Für deine Portion: 1,65 kcal/).waitFor();
+    }
+    assert.equal(publicQueries.length,0);
     await query.fill("Test Fassbrause");
     const online=diary.locator('[data-bodyquest-product-web-search="drinks"]');
     await online.locator(":scope > summary").click();
@@ -64,7 +77,7 @@ try {
     await online.getByRole("button",{name:"Mit aktuellem Suchbegriff online suchen"}).click();
     const select=online.getByLabel("Online-Ergebnis auswählen",{exact:true});
     await select.selectOption("1234567890124");
-    await online.getByText(/Es fehlen vollständige Nährwerte/).waitFor();
+    await online.getByText(/Diese Online-Angaben lassen sich nicht sicher übernehmen/).waitFor();
     await select.selectOption("1234567890123");
     const transfer=online.getByRole("button",{name:"Geprüfte Angaben übernehmen"});
     assert.equal(await transfer.isDisabled(),true);
