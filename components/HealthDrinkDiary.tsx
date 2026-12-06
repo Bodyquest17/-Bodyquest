@@ -1,8 +1,7 @@
 "use client";
 
 import {useEffect,useMemo,useRef,useState} from "react";
-import {HealthPortionMicroLabel} from "@/components/HealthPortionMicroLabel";
-import type {MicroFields} from "@/lib/supplement-micros.mjs";
+import {HealthPortionMicroLabel,emptyPortionMicroDraft,type PortionMicroDraft} from "@/components/HealthPortionMicroLabel";
 import {foodMicrosForPortion,mergePortionMicroLabel} from "@/lib/daily-micros.mjs";
 import { drinkStorageKey,drinkLimit,brandedDrinkCount,drinkBrands,drinkGroups,drinkGroupNames,parseDrinkVolume,parseDrinkEntries,computeDrinkNutrition,searchDiaryDrinks,recentDrinkPortions,recentDrinkStorageKeys,type DrinkChoice,type DrinkEntry,type RecentDrinkPortion } from "@/lib/healthDrinks.mjs";
 import {DrinkLabelExtras,HealthPublicProductSearch} from "@/components/HealthPublicProductSearch";
@@ -90,11 +89,11 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
     :selected&&kind==="catalog"?computeDrinkNutrition(selected.basis,ml,grams,selected):null;
   const validVolume=parseDrinkVolume(ml);
   const title=kind==="catalog"?selected?.name:name.trim();
-  const [microDraft,setMicroDraft]=useState<{key:string;fields:MicroFields}|null>(null);
+  const [microDraft,setMicroDraft]=useState<{key:string;draft:PortionMicroDraft}|null>(null);
   const microKey=JSON.stringify([kind,title,validVolume,selected?.source?.href,kind==="catalog"&&selected?.basis==="per100g"?grams:null]);
-  const microFields=microDraft?.key===microKey?microDraft.fields:{};
+  const microLabel=microDraft?.key===microKey?microDraft.draft:emptyPortionMicroDraft;
   const drinkReference=kind==="catalog"&&preview&&selected?.basis==="per100g"?foodMicrosForPortion(selected,parseDrinkVolume(grams)??undefined):{};
-  const mergedMicros=mergePortionMicroLabel([drinkReference],microFields);
+  const mergedMicros=mergePortionMicroLabel([drinkReference],microLabel.fields,microLabel.basis,validVolume);
   const canAdd=mergedMicros!==null&&diary.ready&&diary.entries.length<drinkLimit&&validVolume!==null&&!!title&&(kind==="unknown"||preview!==null);
   function applyOnline(result:PublicProduct){
     setGrams("");setChoice("");setLabel({});setMicroDraft(null);
@@ -212,8 +211,8 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
           <DrinkLabelExtras extra={selected.extra} upper={selected.upper} factor={preview?(selected.basis==="per100g"?Number(grams.replace(",","."))/100:Number(ml.replace(",","."))/100):1}/>
         </details>}
         {kind==="catalog"&&coreUpper.length>0&&<p className="text-xs text-muted">≤ bedeutet: Für Tageswerte wird die Obergrenze des Etiketts verwendet.</p>}
-        {!!title&&validVolume!==null&&<HealthPortionMicroLabel key={microKey} value={microFields} valid={mergedMicros!==null}
-          onChange={fields=>setMicroDraft({key:microKey,fields})}/>}
+        {!!title&&validVolume!==null&&<HealthPortionMicroLabel key={microKey} draft={microLabel} quantity={validVolume} unit="ml" valid={mergedMicros!==null}
+          onChange={draft=>setMicroDraft({key:microKey,draft})}/>}
         <button type="submit" className="btn-primary min-h-11" disabled={!canAdd}>Getränk hinzufügen</button>
       </form>
     </details>

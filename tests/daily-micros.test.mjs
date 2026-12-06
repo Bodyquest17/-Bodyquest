@@ -55,3 +55,14 @@ test("confirmed label micro amounts override rather than double-count, and unkno
   assert.equal(rows.find(r=>r.id==="b12").total,.625);
   assert.equal(rows.find(r=>r.id==="c").total,null);
 });
+test("an explicit per-100 label converts once with the measured basis and never treats missing amounts as zero",async()=>{
+  const {portionMicroLabel,mergePortionMicroLabel}=await import("../lib/daily-micros.mjs");
+  const values={magnesium:"8,5",zinc:"",iron:"0",b12:"0.001"};
+  assert.deepEqual(portionMicroLabel(values,"per100",300),{magnesium:25.5,iron:0,b12:.003});
+  assert.deepEqual(portionMicroLabel(values,"per100",1),{magnesium:.085,iron:0,b12:.00001});
+  assert.deepEqual(portionMicroLabel(values,"portion",null),{magnesium:8.5,iron:0,b12:.001});
+  for(const qty of [null,NaN,0,-1,Infinity,60001])assert.equal(portionMicroLabel(values,"per100",qty),null);
+  assert.equal(portionMicroLabel({magnesium:"99999"},"per100",60000),null);
+  assert.equal(portionMicroLabel({magnesium:"≤8"},"per100",250),null);
+  assert.deepEqual(mergePortionMicroLabel([{magnesium:96,zinc:.7}],{magnesium:"8,5"},"per100",300),[{magnesium:25.5,zinc:.7}]);
+});

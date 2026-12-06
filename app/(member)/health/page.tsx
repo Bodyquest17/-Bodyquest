@@ -19,15 +19,15 @@ import { activityBudget } from "@/lib/health-activity-targets.mjs";
 import { HealthNutritionMacros, HealthNutritionSupplements, useNutritionMacros } from "@/components/HealthNutritionMacros";
 import { netNutrition, resolveMacroGoals, supplementLimit } from "@/lib/health-macros.mjs";
 import { HealthDailyMicros } from "@/components/HealthDailyMicros";
-import {HealthPortionMicroLabel} from "@/components/HealthPortionMicroLabel";
+import {HealthPortionMicroLabel,emptyPortionMicroDraft,type PortionMicroDraft} from "@/components/HealthPortionMicroLabel";
 import {foodMicrosForPortion,mealMicrosFingerprint,normalizeFoodMicroParts,mergePortionMicroLabel} from "@/lib/daily-micros.mjs";
-import type {MicroAmounts,MicroFields} from "@/lib/supplement-micros.mjs";
+import type {MicroAmounts} from "@/lib/supplement-micros.mjs";
 import { HealthFoodPortionDetails } from "@/components/HealthFoodPortionDetails";
 import { HealthPublicProductSearch } from "@/components/HealthPublicProductSearch";
 import { HealthMealIdeas } from "@/components/HealthMealIdeas";
 import { HealthQuickMeal } from "@/components/HealthQuickMeal";
 import { HealthRecentMeals } from "@/components/HealthRecentMeals";
-import { recentMeals, type DiaryMeal, type DiaryMealType } from "@/lib/healthRecentMeals.mjs";
+import {recentMealGrams, recentMeals, type DiaryMeal, type DiaryMealType } from "@/lib/healthRecentMeals.mjs";
 import { foodCategories, findBasicFoods, readFoodFavorites, type BasicFood, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
 import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
@@ -355,7 +355,7 @@ export default function HealthPage() {
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
   const [mealType, setMealType] = useState<MealType>("Frühstück");
-  const [mealLabelDraft,setMealLabelDraft]=useState<{key:string;fields:MicroFields}|null>(null);
+  const [mealLabelDraft,setMealLabelDraft]=useState<{key:string;draft:PortionMicroDraft}|null>(null);
   const [mealMicroDraft, setMealMicroDraft] = useState<{key:string;signature:string;parts:MicroAmounts[]}|null>(null);
   const [mealName, setMealName] = useState("");
   const [mealAmount, setMealAmount] = useState("");
@@ -478,8 +478,9 @@ export default function HealthPage() {
     name:mealName,amount:mealAmount,kcal:mealKcal,protein:mealProtein,carbs:mealCarbs,fat:mealFat,
   })?mealMicroDraft.parts:undefined;
   const mealLabelKey=JSON.stringify([ownerId,date,mealName.trim(),mealAmount.trim()]);
-  const mealLabelFields=mealLabelDraft?.key===mealLabelKey?mealLabelDraft.fields:{};
-  const mergedMealMicros=mergePortionMicroLabel(unchangedMealMicros,mealLabelFields);
+  const mealLabel=mealLabelDraft?.key===mealLabelKey?mealLabelDraft.draft:emptyPortionMicroDraft;
+  const mealLabelGrams=/^ca\./i.test(mealAmount.trim())?null:recentMealGrams(mealAmount);
+  const mergedMealMicros=mergePortionMicroLabel(unchangedMealMicros,mealLabel.fields,mealLabel.basis,mealLabelGrams);
   function addMeal() {
     if (!mealName.trim()) {
       setMessage("Bitte ein Lebensmittel oder Gericht eingeben.");
@@ -727,8 +728,8 @@ export default function HealthPage() {
           </div>
           {unchangedMealMicros&&<p className="text-xs text-muted">Bekannte Mikronährstoffe aus der gewählten Portion werden mitgespeichert.</p>}
           {mealMicroDraft&&!unchangedMealMicros&&<p className="text-xs text-muted">Der Eintrag wurde geändert. Automatische Mikronährstoffe werden nur für unveränderte Katalogportionen übernommen.</p>}
-          {!!mealName.trim()&&(unchangedMealMicros?.length??0)<2&&<HealthPortionMicroLabel key={mealLabelKey} value={mealLabelFields}
-            valid={mergedMealMicros!==null} onChange={fields=>setMealLabelDraft({key:mealLabelKey,fields})}/>}
+          {!!mealName.trim()&&(unchangedMealMicros?.length??0)<2&&<HealthPortionMicroLabel key={mealLabelKey} draft={mealLabel} quantity={mealLabelGrams} unit="g"
+            valid={mergedMealMicros!==null} onChange={draft=>setMealLabelDraft({key:mealLabelKey,draft})}/>}
           <button type="button" className="btn-primary" disabled={mergedMealMicros===null} onClick={addMeal}>Mahlzeit speichern</button>
           </div>
         </details>
