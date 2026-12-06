@@ -53,6 +53,13 @@ try {
     assert.equal(await page.locator("#health-meal-name").inputValue(), "Sucuk, Egemen (Egetürk)");
     await page.goBack();
     await page.getByRole("heading",{name:"Health-Lexikon",exact:true}).waitFor();
+    await page.getByPlaceholder("Kreatin, Wasser, Schlaf …").fill("Hafermilch");
+    const drink = page.getByRole("region", {name: /Lebensmittel/}).getByRole("link", {name: "Haferdrink ungesüßt", exact: true});
+    await drink.click();
+    assert.equal(new URL(page.url()).hash,"#health-food");
+    await page.getByText("(C660000)",{exact:false}).waitFor();
+    await page.getByLabel("Menge (g)").fill("200");
+    await page.getByText(/58 kcal · Protein 1,5 g · KH 8 g · Fett 2 g/).waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
     assert.deepEqual(external,[]);
     await context.close();

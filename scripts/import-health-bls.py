@@ -22,6 +22,12 @@ GROUPS = {
     "condiment": ("RSXQ", 2, "tomatenketchup|senf|sojasauce|sriracha|tabasco|mayonnaise|remoulade|salatdressing|tomatensoße|tomatensauce|pesto|ajvar|harissa|sambal|tahin|tzatziki|guacamole|apfelessig|balsamessig|essig|gemüsebrühe|hühnerbrühe|rinderkraftbrühe"),
     "other": ("DS", 2, "honig|ahornsirup|agavensirup|dattelsirup|schokolade|kakaopulver|marmelade|konfitüre|popcorn|kartoffelchips|salzstangen|haferkekse|butterkekse|brownies|käsekuchen|apfelkuchen|croissant|waffel"),
 }
+# These plain drinks have C/H/M codes instead of the N beverage group. Use exact
+# codes, not a wider prefix that would classify cereals and dairy as beverages.
+DIRECT_DRINK_CODES = (
+    "C660000", "C660200", "C660300", "C650000", "C650200",
+    "H800000", "H800100", "H800200", "H841100", "H841400", "H842400", "M2S8300",
+)
 EXCLUDED = re.compile(r"säugling|kleinkind|diätetisch|intramuskul|fettgewebe|hinterhaxe|rückenfett|verschnitt|nach stoffwechsel|spezialprodukt|lebensmittelzusatz", re.I)
 
 def key(text):
@@ -53,6 +59,18 @@ def select(input_rows, legacy):
                     seen_names.add(name_key)
                     out.append([code, group, label, *values])
                     break
+    by_code = {code: (label, values) for code, label, values in input_rows}
+    for code in DIRECT_DRINK_CODES:
+        if code not in by_code:
+            raise ValueError(f"Expected BLS beverage missing or incomplete: {code}")
+        label, values = by_code[code]
+        if code in seen_codes:
+            existing = next(row for row in out if row[0] == code)
+            existing[1] = "drink"
+        elif key(label) not in seen_names:
+            seen_codes.add(code)
+            seen_names.add(key(label))
+            out.append([code, "drink", label, *values])
     return out
 
 def load_xlsx(path):

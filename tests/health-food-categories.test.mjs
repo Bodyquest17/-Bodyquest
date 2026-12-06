@@ -81,3 +81,18 @@ test("official reference rows cover every category, cite BLS codes and separate 
   assert.equal(findBasicFoods("grain", "bulgur gekocht")[0].kcal, 152);
   assert.equal(findBasicFoods("meat", "sujuk")[0].source.kind, "label");
 });
+
+test("everyday plant drinks and Ayran are distinct beverages with sourced values", () => {
+  for (const [query, code, kcal] of [
+    ["Haferdrink", "C660000", 29], ["Hafermilch", "C660000", 29],
+    ["Mandelmilch", "H800000", 24], ["Reismilch", "C650000", 59],
+    ["Sojamilch", "H841100", 30], ["Ayran", "M2S8300", 39],
+    ["Hafermilch gesuesst", "C660300", 41], ["Sojamilch gesüßt", "H842400", 58],
+  ]) {
+    const row = findBasicFoods("all", query)[0];
+    assert.deepEqual([row.category, row.source.code, row.kcal], ["drink", code, kcal], query);
+    assert.deepEqual(findBasicFoods("grain", query), []);
+  }
+  assert.equal(findBasicFoods("drink", "Hafermilch Calcium")[0].source.code, "C660200");
+  assert.ok(findBasicFoods("drink", "Haferdrink").some(row => /Kaffee/.test(row.name)));
+});
