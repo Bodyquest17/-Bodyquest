@@ -78,10 +78,10 @@ try {
     await mealDetails.evaluate(s=>{if(!s.parentElement.open)s.click();});
     await page.getByRole("textbox",{name:"Lebensmittel",exact:true}).fill("Fixture Müsliriegel");
     await page.getByRole("textbox",{name:"Menge",exact:true}).fill("40 g");
-    for(const [label,value] of [["Kalorien (kcal)","120"],["Protein (g)","5"],["Kohlenhydrate (g)","15"],["Fett (g)","4"]]) await page.getByLabel(label,{exact:true}).fill(value);
+    for(const [label,value] of [["Kalorien (kcal)","120"],["Protein (g)","5"],["Kohlenhydrate (g)","15"],["Fett (g)","4"]]) await page.getByRole("spinbutton",{name:label,exact:true}).fill(value);
     async function addLabel(section,id,field,value){
       await section.locator(":scope > summary").evaluate(s=>{if(!s.parentElement.open)s.click();});
-      await section.getByLabel("Nährstoff vom Etikett",{exact:true}).selectOption(id);
+      await section.getByLabel(/Nährstoff vom Etikett/).selectOption(id);
       await section.getByRole("button",{name:"Wert ergänzen",exact:true}).click();
       await section.getByLabel(field,{exact:true}).fill(value);
     }
