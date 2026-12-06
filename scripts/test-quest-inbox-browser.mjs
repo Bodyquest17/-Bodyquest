@@ -5,8 +5,8 @@ const account=n=>`11111111-0000-0000-0000-${String(n).padStart(12,"0")}`;
 const missionId=n=>`22222222-0000-0000-0000-${String(n).padStart(12,"0")}`;
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 try {
-  for (const [mode,device] of [["desktop",{}],["mobile",devices["Pixel 7"]]]) {
-    const context=await browser.newContext(device);
+  for (const [mode,device] of [["desktop",{}],["mobile",{...devices["Pixel 7"],viewport:{width:320,height:680}}]]) {
+    const context=await browser.newContext({...device,locale:"de-DE"});
     const sessionFor=id=>({access_token:"fixture-token",refresh_token:"fixture-refresh",token_type:"bearer",
       expires_at:Math.floor(Date.now()/1000)+3600,user:{id,aud:"authenticated",role:"authenticated",app_metadata:{},user_metadata:{}}});
     const owner=account(1), other=account(2);
@@ -49,11 +49,21 @@ try {
     await page.getByRole("link",{name:"Mitteilungen öffnen"}).click();
     await page.getByRole("heading",{name:"Mitteilungen",exact:true}).waitFor();
     await page.getByRole("button",{name:"Ungelesen (2)",exact:true}).waitFor();
-    await page.getByText("Nachweis in Prüfung",{exact:true}).waitFor();
+    await page.getByRole("link",{name:/Nachweis in Prüfung/}).waitFor();
+    const filter=page.getByLabel("Nach Missionsstatus filtern");
+    await filter.selectOption("pending");
+    await page.getByRole("button",{name:"Ungelesen (1)",exact:true}).waitFor();
+    assert.equal(await page.getByText("Abgeschlossene Testmission",{exact:true}).count(),0);
+    await page.getByRole("button",{name:"Ungelesen (1)",exact:true}).click();
+    await page.getByRole("button",{name:"Auswahl als gelesen markieren"}).click();
+    await page.getByText("Keine ungelesenen Mitteilungen für diesen Status.").waitFor();
+    assert.equal(await page.locator(":focus").innerText(),"Ungelesen (0)");
+    await filter.selectOption("all");
+    await page.getByRole("button",{name:"Ungelesen (1)",exact:true}).waitFor();
+    await page.getByText("Abgeschlossene Testmission",{exact:true}).waitFor();
     assert.equal(await page.getByText("Offene Testmission",{exact:true}).count(),0);
     assert.equal(await page.getByRole("link",{name:"Trink-Erinnerung einstellen"}).getAttribute("href"),"/health#health-water-reminder");
     await page.getByRole("button",{name:"Alle als gelesen markieren"}).click();
-    await page.getByRole("button",{name:"Ungelesen (0)",exact:true}).click();
     await page.getByText("Keine ungelesenen Mitteilungen.").waitFor();
     await page.reload();
     await page.getByRole("button",{name:"Ungelesen (0)",exact:true}).waitFor();
