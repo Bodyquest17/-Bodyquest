@@ -1,7 +1,7 @@
 "use client";
 
 import {useEffect,useMemo,useRef,useState} from "react";
-import { drinkStorageKey,drinkLimit,brandedDrinkCount,drinkBrands,drinkGroups,drinkGroupNames,parseDrinkVolume,parseDrinkEntries,computeDrinkNutrition,searchDiaryDrinks,type DrinkChoice,type DrinkEntry } from "@/lib/healthDrinks.mjs";
+import { drinkStorageKey,drinkLimit,brandedDrinkCount,drinkBrands,drinkGroups,drinkGroupNames,parseDrinkVolume,parseDrinkEntries,computeDrinkNutrition,searchDiaryDrinks,recentDrinkPortions,recentDrinkStorageKeys,type DrinkChoice,type DrinkEntry,type RecentDrinkPortion } from "@/lib/healthDrinks.mjs";
 import {DrinkLabelExtras,HealthPublicProductSearch} from "@/components/HealthPublicProductSearch";
 import type {PublicProduct} from "@/lib/public-product-search.mjs";
 import type { NutritionValues } from "@/lib/health-macros.mjs";
@@ -15,20 +15,29 @@ const describe=(n:NutritionValues,upper:readonly string[]=[])=>{
   return `${val("kcal")} kcal · Eiweiß ${val("protein")} g · KH ${val("carbs")} g · Fett ${val("fat")} g`;
 };
 
-export function useDrinkDiary(owner:string,date:string) {
+function readRecent(current:DrinkEntry[],olderKeys:string[]){
+  return recentDrinkPortions([current,...olderKeys.map(key=>{
+    try{return JSON.parse(localStorage.getItem(key)??"null");}catch{return null;}
+  })]);
+}
+
+export function useDrinkDiary(owner:string,date:string,includeRecent=false) {
   const key=drinkStorageKey(owner,date);
-  const [snapshot,setSnapshot]=useState<{key:string;entries:DrinkEntry[];ready:boolean}|null>(null);
+  const olderKeys=useMemo(()=>includeRecent?recentDrinkStorageKeys(owner,date).slice(1):[],[owner,date,includeRecent]);
+  const [snapshot,setSnapshot]=useState<{key:string;entries:DrinkEntry[];recent:RecentDrinkPortion[];ready:boolean}|null>(null);
   useEffect(()=>{
     if(!key)return;
     const sync=()=>{
-      try{setSnapshot({key,entries:parseDrinkEntries(JSON.parse(localStorage.getItem(key)??"null")),ready:true});}
-      catch{setSnapshot({key,entries:[],ready:false});}
+      try{
+        const entries=parseDrinkEntries(JSON.parse(localStorage.getItem(key)??"null"));
+        setSnapshot({key,entries,recent:includeRecent?readRecent(entries,olderKeys):[],ready:true});
+      }catch{setSnapshot({key,entries:[],recent:[],ready:false});}
     };
     sync();
-    const listener=(e:StorageEvent)=>{if(e.key===key||e.key===null)sync();};
+    const listener=(e:StorageEvent)=>{if(e.key===key||e.key===null||olderKeys.includes(e.key))sync();};
     window.addEventListener("storage",listener);
     return()=>window.removeEventListener("storage",listener);
-  },[key]);
+  },[key,olderKeys,includeRecent]);
   function write(update:(entries:DrinkEntry[])=>DrinkEntry[]|null) {
     if(!key||snapshot?.key!==key||!snapshot.ready)return false;
     try{
@@ -36,12 +45,13 @@ export function useDrinkDiary(owner:string,date:string) {
       const entries=update(latest);
       if(!entries)return false;
       localStorage.setItem(key,JSON.stringify(entries));
-      setSnapshot({key,entries,ready:true});
+      setSnapshot({key,entries,recent:includeRecent?readRecent(entries,olderKeys):[],ready:true});
       return true;
     } catch {return false;}
   }
   const entries=snapshot?.key===key?snapshot.entries:[];
-  return {entries,ready:snapshot?.key===key&&snapshot.ready,
+  const recent=snapshot?.key===key&&includeRecent?snapshot.recent:[];
+  return {entries,recent,ready:snapshot?.key===key&&snapshot.ready,
     add:(record:Omit<DrinkEntry,"id">)=>write(list=>list.length<drinkLimit?[...list,{...record,id:crypto.randomUUID()}]:null),
     remove:(id:string)=>write(list=>list.filter(record=>record.id!==id)),
   };
@@ -66,6 +76,9 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
   const [name,setName]=useState("");
   const [label,setLabel]=useState<Partial<Record<keyof NutritionValues,string>>>({});
   const [status,setStatus]=useState("");
+  const [repeatKey,setRepeatKey]=useState<string|null>(null);
+  const repeatButtons=useRef(new Map<string,HTMLButtonElement>());
+  const repeat=diary.recent.find(item=>item.recencyKey===repeatKey);
   const foods=useMemo(()=>searchDiaryDrinks(query,{brand,group}),[query,brand,group]);
   const selected:DrinkChoice|undefined=online??foods.find(food=>food.name===choice);
   const coreUpper=keys.filter(key=>selected?.upper?.includes(key));
@@ -97,6 +110,32 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
         aria-label={`+${volume} ml Wasser`} disabled={!diary.ready||diary.entries.length>=drinkLimit}
         onClick={()=>add({name:"Wasser",ml:volume,nutrition:{kcal:0,protein:0,carbs:0,fat:0}})}>+{volume} ml</button>)}
     </div>
+    {diary.recent.length>0&&<details className="rounded-xl border border-accent/20 p-3" data-bodyquest-recent-drinks>
+      <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Zuletzt getrunken</summary>
+      <p className="pb-2 text-xs text-muted">Bis zu fünf Getränke aus den sieben Tagen bis zum gewählten Datum. Die zuletzt erfasste Portion wird unverändert übernommen.</p>
+      <div className="grid gap-1">
+        {diary.recent.map(item=><button type="button" className="btn-ghost min-h-11 min-w-0 break-words text-start text-sm"
+          key={item.recencyKey} disabled={!diary.ready||diary.entries.length>=drinkLimit}
+          ref={node=>{if(node)repeatButtons.current.set(item.recencyKey,node);else repeatButtons.current.delete(item.recencyKey);}}
+          aria-pressed={repeatKey===item.recencyKey} onClick={()=>setRepeatKey(item.recencyKey)}>
+          {item.name} · {fmt(item.ml)} ml
+        </button>)}
+      </div>
+      {repeat&&<div className="mt-2 grid gap-2 rounded-lg bg-white/5 p-2.5">
+        <p className="break-words text-sm font-semibold">{repeat.name} · {fmt(repeat.ml)} ml</p>
+        <p className="text-xs text-muted">{repeat.nutrition?describe(repeat.nutrition,repeat.upper):"Nur Trinkmenge; Nährwerte nicht erfasst."}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-primary min-h-11 text-xs" disabled={!diary.ready||diary.entries.length>=drinkLimit} onClick={()=>{
+            const {name,ml,nutrition,upper,sourceCode}=repeat;
+            if(add({name,ml,nutrition,...(upper?{upper}:{}),...(sourceCode?{sourceCode}:{})})){
+              repeatButtons.current.get(repeat.recencyKey)?.focus();
+              setRepeatKey(null);
+            }
+          }}>Dieselbe Portion eintragen</button>
+          <button type="button" className="btn-ghost min-h-11 text-xs" onClick={()=>{repeatButtons.current.get(repeat.recencyKey)?.focus();setRepeatKey(null);}}>Abbrechen</button>
+        </div>
+      </div>}
+    </details>}
     <details open={initialProduct?true:undefined} className="rounded-xl border border-accent/20 p-3">
       <summary className="min-h-9 cursor-pointer py-1 text-sm font-semibold">Anderes Getränk eintragen</summary>
       <form className="mt-2 grid min-w-0 gap-2" onSubmit={event=>{
