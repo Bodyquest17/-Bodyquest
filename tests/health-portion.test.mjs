@@ -16,3 +16,15 @@ test("rejects incomplete or invalid values without showing zero calories", () =>
   assert.equal(computeHealthPortion({...food, protein: null}, "100"), null);
   assert.equal(computeHealthPortion({...food, protein: 0}, "100").protein, 0);
 });
+
+test("individual reference nutrients scale with edible grams without inventing missing values",async()=>{
+  const {scaleFoodReferenceValue}=await import("../lib/healthPortion.mjs");
+  assert.equal(scaleFoodReferenceValue(64,150),96);
+  assert.equal(scaleFoodReferenceValue(64,75.5),48.32);
+  assert.equal(scaleFoodReferenceValue(0,200),0);
+  assert.equal(scaleFoodReferenceValue(0.0001,1),0.0000010000000000000002);
+  for(const amount of [undefined,0,5001,Number.NaN,Number.POSITIVE_INFINITY])
+    assert.equal(scaleFoodReferenceValue(64,amount),null);
+  for(const missing of [null,undefined,-1,Number.NaN,Number.POSITIVE_INFINITY])
+    assert.equal(scaleFoodReferenceValue(missing,150),null);
+});

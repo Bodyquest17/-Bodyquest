@@ -18,12 +18,13 @@ import { HealthActivityTargets, HealthDailyMacroTargets, useActivityTarget, useD
 import { activityBudget } from "@/lib/health-activity-targets.mjs";
 import { HealthNutritionMacros, HealthNutritionSupplements, useNutritionMacros } from "@/components/HealthNutritionMacros";
 import { netNutrition, resolveMacroGoals, supplementLimit } from "@/lib/health-macros.mjs";
+import { HealthFoodPortionDetails } from "@/components/HealthFoodPortionDetails";
 import { HealthPublicProductSearch } from "@/components/HealthPublicProductSearch";
 import { HealthMealIdeas } from "@/components/HealthMealIdeas";
 import { HealthQuickMeal } from "@/components/HealthQuickMeal";
 import { HealthRecentMeals } from "@/components/HealthRecentMeals";
 import { recentMeals, type DiaryMeal, type DiaryMealType } from "@/lib/healthRecentMeals.mjs";
-import { foodCategories, foodDetailNutrients, findBasicFoods, readFoodFavorites, type BasicFood, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
+import { foodCategories, findBasicFoods, readFoodFavorites, type BasicFood, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
 import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
 import { healthGroupFor, healthGroups, resolveHealthView, type HealthView } from "@/lib/healthSections.mjs";
@@ -663,25 +664,13 @@ export default function HealthPage() {
                 <a className="underline" href={chosenFood.source.href} target="_blank" rel="noreferrer">{chosenFood.source.label}</a>{chosenFood.source.code ? ` (${chosenFood.source.code})` : ""}
               </> : "category" in chosenFood ? "Integrierter Richtwert, kein Markenwert." : "Open Food Facts: Werte bitte mit der Packung abgleichen."}</p>
             </div>
-            {chosenFood.details?.some(value=>value!==null) && <details className="rounded-lg border border-accent/20 p-2.5" data-bodyquest-food-pro-details>
-              <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Weitere Nährwerte pro 100 g</summary>
-              <dl className="grid gap-1 pb-1 text-xs text-muted">
-                {foodDetailNutrients.map(([name,unit], i) => {
-                  const value=chosenFood.details?.[i];
-                  return typeof value==="number" ? <div key={name} className="flex items-start justify-between gap-2">
-                    <dt className="min-w-0 break-words">{name}</dt>
-                    <dd className="shrink-0 tabular-nums">{value.toLocaleString("de-DE",{maximumFractionDigits:4})} {unit}</dd>
-                  </div> : null;
-                })}
-              </dl>
-              <p className="text-xs text-muted">Bezugsmenge: 100 g essbarer Anteil. Fehlende Angaben sind keine Nullwerte.</p>
-            </details>}
             <label className="grid gap-1 text-sm">Menge (g)
               <input className={fieldClass} type="text" inputMode="decimal" maxLength={9} value={foodGrams} onChange={e => setFoodGrams(e.target.value)} />
             </label>
             <p className="text-sm text-muted" role="status">{portion
               ? `${format(portion.kcal)} kcal · Protein ${format(portion.protein)} g · KH ${format(portion.carbs)} g · Fett ${format(portion.fat)} g`
               : "Gib eine Menge von 1 bis 5.000 g ein."}</p>
+            {chosenFood.details&&<HealthFoodPortionDetails values={chosenFood.details} grams={portion?.grams} />}
             <button type="button" className="btn-primary px-2.5 text-sm" disabled={!portion} onClick={useFood}>Nährwerte übernehmen</button>
           </>}
         </div>
