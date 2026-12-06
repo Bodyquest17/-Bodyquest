@@ -40,6 +40,25 @@ async function run(label,device,locked=false,checkLocales=false){
       assert.equal(await area.getAttribute("aria-pressed"),"true");
       assert.equal(await picker.getByLabel("Vorlage wählen",{exact:true}).locator("option").count(),10);
     }
+    const starter=picker.getByRole("checkbox",{name:"Nur Einstieg und sanfte Pläne",exact:true});
+    await starter.check();
+    await picker.getByText("5 passende Vorlagen",{exact:true}).waitFor();
+    await nav.getByRole("button",{name:"Gym",exact:true}).click();
+    assert.equal(await starter.isChecked(),true);
+    assert.deepEqual(await picker.getByLabel("Vorlage wählen",{exact:true}).locator("option").evaluateAll(options=>options.map(option=>option.value)),["gym-full-machines","gym-upper-start"]);
+    await nav.getByRole("button",{name:"Mobilität",exact:true}).click();
+    const beginnerMobility=picker.locator('[data-arena-guide-plans="mobility"]');
+    assert.equal(await beginnerMobility.getByRole("combobox").locator("option").count(),9);
+    assert.equal(await beginnerMobility.getByRole("combobox").locator('option[value="mobility-hip-rotation"]').count(),0);
+    await nav.getByRole("button",{name:"Regeneration",exact:true}).click();
+    assert.equal(await picker.locator('[data-arena-guide-plans="regeneration"]').getByRole("combobox").locator("option").count(),9);
+    await nav.getByRole("button",{name:"Cardio",exact:true}).click();
+    assert.equal(await picker.locator('[data-arena-guide-plans="cardio"]').getByRole("combobox").locator("option").count(),8);
+    await picker.getByRole("combobox",{name:"Ungefähre Dauer",exact:true}).selectOption("10");
+    assert.equal(await picker.locator('[data-arena-guide-plans="cardio"]').getByRole("combobox").locator("option").count(),4);
+    await starter.uncheck();
+    await picker.getByRole("combobox",{name:"Ungefähre Dauer",exact:true}).selectOption("all");
+    await nav.getByRole("button",{name:"Zuhause",exact:true}).click();
     const planSearch=picker.getByRole("searchbox",{name:"Trainingspläne suchen",exact:true});
     const time=picker.getByRole("combobox",{name:"Ungefähre Dauer",exact:true});
     await time.selectOption("10");
@@ -141,6 +160,7 @@ async function run(label,device,locked=false,checkLocales=false){
         if(language==="ar"){
           await guide.getByText(/الخطوة ١ من ٣/).waitFor();
           assert.match(await picker.locator('[data-bodyquest-plan-duration] option[value="10"]').textContent(),/١٠/);
+          assert.equal(await picker.getByRole("checkbox",{name:"خطط المبتدئين والخطط الخفيفة فقط",exact:true}).count(),1);
         }
         assert.equal(await page.evaluate(()=>[document.documentElement,document.querySelector("[data-bodyquest-member-scroll]")].every(e=>e.scrollWidth<=e.clientWidth)),true);
         await picker.locator('[role="group"]').getByRole("button").first().click();

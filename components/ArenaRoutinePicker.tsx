@@ -2,12 +2,12 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Check, ListStart } from "lucide-react";
-import { ARENA_PLAN_COPY, ARENA_PLAN_DURATION_COPY, ARENA_PLAN_SEARCH_COPY, ARENA_PLAN_SECTIONS, arenaPlanDuration, arenaPlanNumber, type ArenaPlanSection } from "@/lib/arena-plan-locale";
+import { ARENA_PLAN_COPY, ARENA_PLAN_DURATION_COPY, ARENA_PLAN_SEARCH_COPY, ARENA_PLAN_SECTIONS, ARENA_STARTER_FILTER_COPY, arenaPlanDuration, arenaPlanNumber, type ArenaPlanSection } from "@/lib/arena-plan-locale";
 import { homeDirection, type HomeLanguage } from "@/lib/home-locale";
 import { ArenaGuidePlanPicker } from "@/components/ArenaGuidePlanPicker";
 import {guidePlanGroups,guidePlanMinutes,type GuidePlanCategory} from "@/lib/arenaGuidePlans.mjs";
 import {arenaGuide} from "@/lib/arenaGuide.mjs";
-import {makeArenaPlanSearchIndex,searchArenaPlans} from "@/lib/arenaPlanSearch.mjs";
+import {makeArenaPlanSearchIndex,searchArenaPlans,isArenaStarterPlan} from "@/lib/arenaPlanSearch.mjs";
 import { SavedArenaWorkouts } from "@/components/SavedArenaWorkouts";
 import { starterExercises, type Exercise } from "@/lib/arenaExercises";
 import {
@@ -40,17 +40,20 @@ export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{
   const strength = section==="home"||section==="gym";
   const [query,setQuery]=useState("");
   const [maxMinutes,setMaxMinutes]=useState<PlanTime>("all");
+  const [starterOnly,setStarterOnly]=useState(false);
   const input=useRef<HTMLInputElement>(null);
   const [searchLabel,searchHint,clearLabel]=ARENA_PLAN_SEARCH_COPY[language];
   const numbers=arenaPlanNumber(language);
   const [durationLabel,allTimes,upTo,timeHint]=ARENA_PLAN_DURATION_COPY[language];
-  const filteredView=!!query.trim()||maxMinutes!=="all";
+  const [starterLabel,starterHint]=ARENA_STARTER_FILTER_COPY[language];
+  const filteredView=!!query.trim()||maxMinutes!=="all"||starterOnly;
   const filtered=useMemo(()=>{
     const fits=(minutes:number)=>maxMinutes==="all"||minutes<=Number(maxMinutes);
-    const routines=searchArenaPlans(strengthIndex,query).filter(item=>fits(item.minutes[1]));
-    const guides=(category:GuidePlanCategory)=>searchArenaPlans(guideIndexes[category],query).filter(item=>fits(guidePlanMinutes(item)));
+    const fitsLevel=(item:{level:string})=>!starterOnly||isArenaStarterPlan(item);
+    const routines=searchArenaPlans(strengthIndex,query).filter(item=>fits(item.minutes[1])&&fitsLevel(item));
+    const guides=(category:GuidePlanCategory)=>searchArenaPlans(guideIndexes[category],query).filter(item=>fits(guidePlanMinutes(item))&&fitsLevel(item));
     return {routines,mobility:guides("mobility"),cardio:guides("cardio"),regeneration:guides("regeneration")};
-  },[query,maxMinutes]);
+  },[query,maxMinutes,starterOnly]);
   return <details id="arena-workout-templates" lang={language} dir={homeDirection(language)} className="card scroll-m-4">
     <summary className="min-h-11 cursor-pointer py-2 font-semibold text-accent"><ListStart size={18} aria-hidden="true" className="me-2 inline"/> {summary}</summary>
     <div className="mt-2 grid gap-2.5">
@@ -72,6 +75,14 @@ export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{
         </select>
       </label>
       <p className="text-xs text-muted" id="arena-plan-duration-hint">{timeHint}</p>
+      <div className="grid gap-1">
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" className="size-5 shrink-0" checked={starterOnly} aria-describedby="arena-plan-starter-hint"
+            onChange={event=>setStarterOnly(event.target.checked)} data-bodyquest-plan-starter/>
+          {starterLabel}
+        </label>
+        <p id="arena-plan-starter-hint" className="text-xs text-muted">{starterHint}</p>
+      </div>
       <div role="group" aria-label={group} className="flex flex-wrap gap-1.5">
         {ARENA_PLAN_SECTIONS.map((id,i)=>{
           const n=id==="home"||id==="gym"?filtered.routines.filter(item=>item.place===id).length:filtered[id].length;
@@ -79,7 +90,7 @@ export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{
             className={`${section===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-sm`}>{labels[i]}{filteredView&&<span aria-hidden="true"> · {numbers.format(n)}</span>}</button>;
         })}
       </div>
-      {strength ? <div dir="ltr" lang="de"><StrengthPlans {...props} searchMatches={filtered.routines} clearSearch={()=>{setQuery("");setMaxMinutes("all");}} place={section} key={section}/></div> :
+      {strength ? <div dir="ltr" lang="de"><StrengthPlans {...props} searchMatches={filtered.routines} clearSearch={()=>{setQuery("");setMaxMinutes("all");setStarterOnly(false);}} place={section} key={section}/></div> :
         <ArenaGuidePlanPicker category={section as GuidePlanCategory} visiblePlans={filtered[section as GuidePlanCategory]} language={language} key={section}/>}
     </div>
   </details>;
