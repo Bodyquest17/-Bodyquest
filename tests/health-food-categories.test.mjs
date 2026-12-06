@@ -94,5 +94,6 @@ test("everyday plant drinks and Ayran are distinct beverages with sourced values
     assert.deepEqual(findBasicFoods("grain", query), []);
   }
   assert.equal(findBasicFoods("drink", "Hafermilch Calcium")[0].source.code, "C660200");
+  assert.equal(findBasicFoods("drink", "Sojamilch gesüßt")[0].carbs, 5.69);
   assert.ok(findBasicFoods("drink", "Haferdrink").some(row => /Kaffee/.test(row.name)));
 });
