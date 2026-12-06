@@ -40,6 +40,13 @@ async function run(label,device,locked=false,checkLocales=false){
       assert.equal(await area.getAttribute("aria-pressed"),"true");
       assert.equal(await picker.getByLabel("Vorlage wählen",{exact:true}).locator("option").count(),10);
     }
+    const planSearch=picker.getByRole("searchbox",{name:"Trainingspläne suchen",exact:true});
+    await planSearch.fill("kurzhantel drucktag");
+    assert.equal(await picker.getByText("0 passende Vorlagen").isVisible(),true);
+    await nav.getByRole("button",{name:"Gym",exact:true}).click();
+    assert.equal(await picker.getByLabel("Vorlage wählen",{exact:true}).inputValue(),"gym-push-free");
+    await picker.getByRole("button",{name:"Suche löschen",exact:true}).click();
+    await nav.getByRole("button",{name:"Zuhause",exact:true}).click();
     await picker.getByLabel("Trainingsziel",{exact:true}).selectOption("cardio");
     await picker.locator("summary",{hasText:"Zeit & Geräte filtern"}).click();
     await picker.getByLabel("Ungefähre Dauer",{exact:true}).selectOption("15");
@@ -68,11 +75,16 @@ async function run(label,device,locked=false,checkLocales=false){
     await page.getByRole("group",{name:"Arena-Kategorien"}).getByRole("button",{name:"Regeneration",exact:true}).click();
     assert.equal(await nav.getByRole("button",{name:"Regeneration",exact:true}).getAttribute("aria-pressed"),"true");
     const guide=picker.locator('[data-arena-guide-plans="regeneration"]');
+    await planSearch.fill("abendroutine");
+    assert.equal(await guide.getByLabel("Vorlage wählen",{exact:true}).locator("option").count(),1);
     await guide.getByLabel("Vorlage wählen",{exact:true}).selectOption("recovery-evening");
     assert.equal(await guide.getByRole("list",{name:"Übungen dieser Vorlage"}).locator("li").count(),3);
     await guide.getByRole("button",{name:"Plan starten",exact:true}).click();
     await guide.getByText(/Schritt 1 von 3/).waitFor();
     await page.waitForFunction(()=>document.activeElement?.tagName==="H3");
+    await planSearch.fill("keine passende vorlage 12345");
+    await guide.getByText(/Schritt 1 von 3/).waitFor();
+    await picker.getByRole("button",{name:"Suche löschen",exact:true}).click();
     await guide.getByRole("button",{name:"Nächste Übung",exact:true}).click();
     await guide.getByText(/Schritt 2 von 3/).waitFor();
     await guide.getByRole("button",{name:"Vorherige Übung",exact:true}).click();

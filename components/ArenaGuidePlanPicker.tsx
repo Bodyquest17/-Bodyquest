@@ -7,40 +7,44 @@ import { ARENA_PLAN_COPY, arenaPlanDuration, arenaPlanNumber } from "@/lib/arena
 import { localizeBodyQuestText } from "@/lib/bodyquest-locale-format";
 import type { HomeLanguage } from "@/lib/home-locale";
 import { arenaGuide } from "@/lib/arenaGuide.mjs";
-import { cardioPhases, guidePlanGroups, guidePlanMinutes, type GuidePlanCategory } from "@/lib/arenaGuidePlans.mjs";
+import { cardioPhases, guidePlanGroups, guidePlanMinutes, type GuidePlan, type GuidePlanCategory } from "@/lib/arenaGuidePlans.mjs";
 
 const index = new Map(arenaGuide.map(exercise => [exercise.slug, exercise]));
 
-export function ArenaGuidePlanPicker({category,language}: {category: GuidePlanCategory;language:HomeLanguage}) {
+export function ArenaGuidePlanPicker({category,language,visiblePlans}: {category: GuidePlanCategory;language:HomeLanguage;visiblePlans:GuidePlan[]}) {
   const [,,,,,,,,choose,list,start,done,back,stepText,previous,next,finish,unavailable,count,practice,completeNote,timingNote]=ARENA_PLAN_COPY[language];
   const duration=(seconds:number)=>arenaPlanDuration(seconds,language);
   const numbers=arenaPlanNumber(language);
   const template=(text:string,values:Record<string,string|number>)=>localizeBodyQuestText(language,text,
     Object.fromEntries(Object.entries(values).map(([key,value])=>[key,typeof value==="number"?numbers.format(value):value])));
-  const plans = guidePlanGroups[category];
-  const [picked,setPicked] = useState(plans[0].id);
+  const plans=visiblePlans;
+  const [picked,setPicked] = useState(guidePlanGroups[category][0].id);
+  const [running,setRunning] = useState<GuidePlan|null>(null);
   const [step,setStep] = useState<number|null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const selector = useRef<HTMLSelectElement>(null);
-  const selected = plans.find(plan=>plan.id===picked) ?? plans[0];
-  const entries = selected.steps.map(entry=>({ ...entry, exercise:index.get(entry.slug) }));
+  const selected = running ?? plans.find(plan=>plan.id===picked) ?? plans[0];
+  const entries = (selected?.steps??[]).map(entry=>({ ...entry, exercise:index.get(entry.slug) }));
   if (entries.some(entry=>!entry.exercise)) return <p role="status">{unavailable}</p>;
   const active = step === null ? null : entries[step];
   const complete = step === entries.length;
   const phase = (i: number) => category==="cardio"
     ? cardioPhases[i===0?0:i===entries.length-1?2:1] : null;
   function go(next:number|null) {
+    if(next===null)setRunning(null);
+    if(next===0&&step===null&&selected)setRunning(selected);
     setStep(next);
-    requestAnimationFrame(() => (next===null ? selector.current : heading.current)?.focus());
+    requestAnimationFrame(() => (next===null ? selector.current??document.getElementById("arena-plan-search") : heading.current)?.focus());
   }
+  if(!selected)return <p role="status" data-arena-guide-plans={category}>{template(count,{count:0})}</p>;
   return <div className="grid gap-2.5" data-arena-guide-plans={category}>
-    <p className="text-xs text-muted">{template(count,{count:plans.length})}</p>
-    <label className="grid min-w-0 gap-1 text-sm font-semibold">{choose}
+    {step===null&&<p className="text-xs text-muted" role="status">{template(count,{count:plans.length})}</p>}
+    {step===null&&<label className="grid min-w-0 gap-1 text-sm font-semibold">{choose}
       <select ref={selector} aria-label={choose} className="field min-h-11 w-full min-w-0 text-sm" disabled={step!==null}
         value={selected.id} onChange={event=>setPicked(event.target.value)}>
         {plans.map(plan=><option key={plan.id} value={plan.id} lang="de" dir="auto">{plan.label}</option>)}
       </select>
-    </label>
+    </label>}
     {step===null ? <>
       <div className="rounded-lg border border-accent/20 bg-accent/5 p-2.5" lang="de" dir="ltr">
         <p className="font-semibold">{selected.label}</p>
