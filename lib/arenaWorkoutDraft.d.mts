@@ -1,5 +1,6 @@
-export type ArenaWorkoutDraft={slugs:string[];done:Record<string,number>;weights:Record<string,string>;times?:Record<string,number>;targets:Record<string,{sets:number;reps:string}>;started:boolean};
+import type { RestTimer } from "./restTimer.mjs";
+export type ArenaWorkoutDraft={slugs:string[];done:Record<string,number>;weights:Record<string,string>;times?:Record<string,number>;targets:Record<string,{sets:number;reps:string}>;started:boolean;rest?:RestTimer};
 type DraftCatalog=ReadonlyArray<{slug:string;category:string;sets:number;reps:string}>;
 export function arenaWorkoutDraftKey(ownerId:string):string;
-export function sanitizeArenaWorkoutDraft(input:unknown,catalog:DraftCatalog):ArenaWorkoutDraft;
+export function sanitizeArenaWorkoutDraft(input:unknown,catalog:DraftCatalog,now?:number):ArenaWorkoutDraft;
 export function restoreArenaWorkoutDraft(raw:string|null,catalog:DraftCatalog,now?:number):ArenaWorkoutDraft|null;
