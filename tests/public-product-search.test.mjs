@@ -35,3 +35,20 @@ test("German beverage rows require scoping; unknown basis and missing values sta
   const sup=parsePublicProductResults({hits:[{...good,categories:["en:dietary-supplements"]}]},"supplements").products[0];
   assert.equal(sup.drink,null);
 });
+
+test("barcode lookup validates the check digit and only normalizes matched German beverage results",async()=>{
+  const {normalizeProductBarcode,publicProductBarcodeUrl,parsePublicBarcodeProduct}=await import("../lib/public-product-search.mjs");
+  const code="4008287943344";
+  assert.equal(normalizeProductBarcode("4 008287 943344"),code);
+  assert.equal(normalizeProductBarcode("4008287943345"),null);
+  assert.equal(normalizeProductBarcode("00000000"),null);
+  assert.equal(normalizeProductBarcode("URL/4008287943344"),null);
+  assert.equal(new URL(publicProductBarcodeUrl(code)).pathname,"/api/v2/product/"+code);
+  const payload={status:1,code,product:{...good,code,product_name_de:"Fassbrause Zitrone",brands:"Beispiel",
+    countries_tags:["en:germany"],categories_tags:["en:beverages"]}};
+  assert.equal(parsePublicBarcodeProduct(payload,code).products[0].drink.kcal,32);
+  assert.equal(parsePublicBarcodeProduct(payload,"5449000000996").products.length,0);
+  assert.equal(parsePublicBarcodeProduct({...payload,product:{...payload.product,countries_tags:["en:france"]}},code).products.length,0);
+  assert.equal(parsePublicBarcodeProduct({...payload,product:{...payload.product,categories_tags:["en:dietary-supplements"]}},code).products.length,0);
+  assert.equal(parsePublicBarcodeProduct({...payload,product:{...payload.product,nutrition_data_per:"serving"}},code).products[0].drink,null);
+});

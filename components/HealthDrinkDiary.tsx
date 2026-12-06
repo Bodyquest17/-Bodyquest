@@ -136,7 +136,7 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
           </label>}
           {foods.length>limit&&<button type="button" className="btn-ghost min-h-11 text-xs" onClick={()=>setLimit(n=>n+30)}>Weitere lokale Treffer ({foods.length-limit})</button>}
           {!foods.length&&(query.trim().length>=2||brand||group)&&!online&&<p className="text-xs text-muted">Kein lokaler Treffer. Online suchen oder Etikett eintragen.</p>}
-          {query.trim().length>=2&&<HealthPublicProductSearch scope="drinks" query={query} onUse={applyOnline}/>}
+          <HealthPublicProductSearch scope="drinks" query={query} onUse={applyOnline}/>
           {online&&<p className="text-sm font-semibold">Übernommen: {online.name}</p>}
         </>:<label className="grid gap-1 text-xs">Getränkename
           <input ref={nameInput} className={fields} value={name} maxLength={120} onChange={event=>setName(event.target.value)} />

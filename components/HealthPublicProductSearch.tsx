@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {parsePublicProductResults,publicProductSearchUrl,type ProductScope,type PublicProduct,type LabelExtras} from "@/lib/public-product-search.mjs";
+import {normalizeProductBarcode,parsePublicBarcodeProduct,parsePublicProductResults,publicProductBarcodeUrl,publicProductSearchUrl,type ProductScope,type PublicProduct,type LabelExtras} from "@/lib/public-product-search.mjs";
 
 const fmt=new Intl.NumberFormat("de-DE",{maximumFractionDigits:4});
 const names={kcal:"Kalorien",protein:"Eiweiß",carbs:"Kohlenhydrate",fat:"Fett"};
@@ -18,6 +18,7 @@ export function DrinkLabelExtras({extra,upper=[],factor=1}:{extra?:LabelExtras;u
 }
 
 export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScope;query:string;onUse:(result:PublicProduct)=>void}){
+  const [barcode,setBarcode]=useState("");
   const [results,setResults]=useState<PublicProduct[]>([]);
   const [selected,setSelected]=useState("");
   const [confirmed,setConfirmed]=useState(false);
@@ -28,27 +29,30 @@ export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScop
   const request=useRef<AbortController|null>(null);
   const lastSearch=useRef(0);
   const product=results.find(item=>item.code===selected);
+  const validCode=normalizeProductBarcode(barcode);
   useEffect(()=>{
     request.current?.abort();request.current=null;
     setResults([]);setPage(0);setMore(false);setSelected("");setConfirmed(false);setLoading(false);setMessage("");
     return ()=>request.current?.abort();
   },[query,scope]);
 
-  async function search(targetPage:number){
-    const href=publicProductSearchUrl(scope,query,targetPage);
+  async function search(targetPage:number,code?:string){
+    const href=code?publicProductBarcodeUrl(code):publicProductSearchUrl(scope,query,targetPage);
     if(!href||request.current)return;
     if(Date.now()-lastSearch.current<6100){setMessage("Bitte warte einen Moment bis zur nächsten Suche.");return;}
     const controller=new AbortController();
     request.current=controller;lastSearch.current=Date.now();
-    setResults([]);setSelected("");setConfirmed(false);setLoading(true);setMessage("");
+    setResults([]);setSelected("");setPage(0);setMore(false);setConfirmed(false);setLoading(true);setMessage("");
     const timeout=setTimeout(()=>controller.abort(),7500);
     try{
       const response=await fetch(href,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"});
-      if(!response.ok)throw Error("search unavailable");
-      const data=parsePublicProductResults(await response.json(),scope);
+      if(!response.ok&&!(code&&response.status===404))throw Error("search unavailable");
+      const raw=response.status===404?null:await response.json();
+      const data=code?parsePublicBarcodeProduct(raw,code):parsePublicProductResults(raw,scope);
       if(request.current!==controller||controller.signal.aborted)return;
-      setResults(data.products);setMore(data.more);setPage(targetPage);
-      if(!data.products.length)setMessage("Auf dieser Seite gibt es keine passenden Produkte. Prüfe Marke und Sorte.");
+      setResults(data.products);setMore(data.more);setPage(code?0:targetPage);
+      if(code&&data.products.length===1)setSelected(data.products[0].code);
+      if(!data.products.length)setMessage(code?"Zu diesem Code wurde kein Getränk für Deutschland gefunden. Etikett manuell eintragen oder nach dem Namen suchen.":"Auf dieser Seite gibt es keine passenden Produkte. Prüfe Marke und Sorte.");
     }catch{
       if(request.current===controller)setMessage("Online-Suche gerade nicht erreichbar. Die lokale Suche und eigene Etiketten funktionieren weiter.");
     }finally{
@@ -60,9 +64,21 @@ export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScop
   return <details className="rounded-lg border border-accent/20 p-2.5" data-bodyquest-product-web-search={scope}>
     <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Weitere Marken und Sorten online suchen</summary>
     <div className="grid gap-2">
-      <p className="text-xs text-muted">Nur dein Suchbegriff wird an <a className="underline" href="https://world.openfoodfacts.org/" target="_blank" rel="noreferrer">Open Food Facts</a> gesendet. Keine Mengen, Profile oder Tagebuchdaten. Die Daten stammen aus einer offenen Datenbank. Prüfe sie an deiner Packung.</p>
+      <p className="text-xs text-muted">Nur dein Suchbegriff{scope==="drinks"?" oder Strichcode":""} wird an <a className="underline" href="https://world.openfoodfacts.org/" target="_blank" rel="noreferrer">Open Food Facts</a> gesendet. Keine Mengen, Profile oder Tagebuchdaten. Die Daten stammen aus einer offenen Datenbank. Prüfe sie an deiner Packung.</p>
       <button type="button" className="btn-ghost min-h-11 text-sm" disabled={loading||!publicProductSearchUrl(scope,query)}
         onClick={()=>void search(1)}>{loading?"Online-Suche läuft …":"Mit aktuellem Suchbegriff online suchen"}</button>
+      {scope==="drinks"&&<div className="grid gap-1 border-t border-accent/20 pt-2" data-bodyquest-drink-barcode>
+        <label className="grid min-w-0 gap-1 text-xs font-semibold">Strichcode (EAN/GTIN)
+          <input type="text" inputMode="numeric" autoComplete="off" maxLength={32} placeholder="Ziffern unter dem Strichcode"
+            className="field min-h-11 w-full min-w-0 text-sm" value={barcode} onChange={event=>{
+              if(request.current){request.current.abort();request.current=null;setLoading(false);}
+              setBarcode(event.target.value);setResults([]);setMessage("");setSelected("");setConfirmed(false);setPage(0);setMore(false);
+            }}/>
+        </label>
+        {barcode.trim()&&!validCode&&<p className="text-xs text-muted">Der Code muss 8, 12, 13 oder 14 Ziffern und eine gültige Prüfziffer haben.</p>}
+        <button type="button" className="btn-ghost min-h-11 text-sm" disabled={loading||!validCode}
+          onClick={()=>{if(validCode)void search(1,validCode);}}>Getränk per Strichcode suchen</button>
+      </div>}
       {message&&<p role="status" className="text-xs text-muted">{message}</p>}
       {results.length>0&&<label className="grid min-w-0 gap-1 text-xs">Online-Ergebnis auswählen
         <select aria-label="Online-Ergebnis auswählen" className="field min-h-11 w-full min-w-0 text-sm" value={selected}
