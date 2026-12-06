@@ -17,8 +17,8 @@ test("verified catalogue covers at least twelve brands with distinct labels, tra
   assert.equal(g.variants.length,41);
   assert.equal(g.variants.filter(row=>!row.per100).length,3);
   assert.equal(searchSupplements("isoclear fresh cherry")[0].matches.length,2);
-  assert.equal(searchSupplements("kreatin").length,3);
-  assert.equal(searchSupplements("Kréatïn").length,3);
+  assert.equal(searchSupplements("kreatin").length,4);
+  assert.equal(searchSupplements("Kréatïn").length,4);
   assert.deepEqual(searchSupplements(""),[]);
   assert.deepEqual(searchSupplements("kein-produkt-mit-diesem-namen"),[]);
 });

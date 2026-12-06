@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a narrow offline catalog from the official German BLS 4.0 XLSX (requires openpyxl)."""
+"""Build an offline catalog from the official German BLS 4.0 XLSX (requires openpyxl)."""
 import argparse
 import json
 import re
@@ -34,6 +34,25 @@ def key(text):
     text = text.lower().replace("ß", "ss")
     text = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
     return " ".join(re.sub(r"[^a-z0-9]+", " ", text).split())
+
+PREFIX_CATEGORY = dict(
+    **dict.fromkeys("BCK", "grain"), D="other", E="grain", F="fruit", G="veg",
+    H="legumes", M="dairy", N="drink", P="drink", Q="fat", R="condiment",
+    S="other", T="fish", U="meat", V="meat", W="meat", X="dish", Y="dish",
+)
+DETAILS = (
+    ("FIBT", "g", 100), ("SUGAR", "g", 100), ("FASAT", "g", 100),
+    ("K", "mg", 100_000), ("CA", "mg", 100_000), ("MG", "mg", 100_000),
+    ("FE", "mg", 100_000), ("ZN", "mg", 100_000), ("VITC", "mg", 100_000),
+)
+def fallback_group(code, label):
+    if code[0] in "CHM" and re.search(r"\b\w*drink\b|\bayran\b", label, re.I):
+        return "drink"
+    if code.startswith("E1"):
+        return "dairy"
+    if code.startswith("N") and re.search(r"pulver|trockenprodukt|instant.*(granulat|körnchen)", label, re.I):
+        return "other"
+    return PREFIX_CATEGORY[code[0]]
 
 def select(input_rows, legacy):
     seen_names, seen_codes = {key(name) for name in legacy}, set()
@@ -71,18 +90,32 @@ def select(input_rows, legacy):
             seen_codes.add(code)
             seen_names.add(key(label))
             out.append([code, "drink", label, *values])
-    return out
+    # Preserve all previously curated choices and aliases, then add all remaining
+    # eligible, uniquely named rows without relabeling package-specific values.
+    curated_count = len(out)
+    for code, label, values in sorted(input_rows):
+        if code in seen_codes or key(label) in seen_names or code[0] not in PREFIX_CATEGORY:
+            continue
+        seen_names.add(key(label))
+        seen_codes.add(code)
+        out.append([code, fallback_group(code, label), label, *values])
+    return out, curated_count
 
 def load_xlsx(path):
     from openpyxl import load_workbook
     sheet = load_workbook(path, read_only=True, data_only=True).active
-    rows = sheet.iter_rows(max_col=25, values_only=True)
+    rows = sheet.iter_rows(max_col=250, values_only=True)
     header = next(rows)
     indices = [
         next(i for i, value in enumerate(header) if str(value).startswith(field + " ") and "["
              in str(value)) for field in ("ENERCC", "PROT625", "CHO", "FAT")
     ]
     assert [header[i].rsplit(" ", 1)[-1] for i in indices] == ["[kcal/100g]", "[g/100g]", "[g/100g]", "[g/100g]"]
+    detail_indices = [
+        next(i for i, value in enumerate(header) if str(value).startswith(field + " ")
+             and str(value).endswith(f"[{unit}/100g]"))
+        for field, unit, _ in DETAILS
+    ]
     for row in rows:
         code, name = row[:2]
         if not isinstance(code, str) or not re.fullmatch(r"[A-Z][A-Z0-9]{6}", code):
@@ -95,7 +128,9 @@ def load_xlsx(path):
             continue
         if sum(values[1:]) > 101:
             continue
-        yield code, name, [round(v, 3) for v in values]
+        extras = [round(row[i], 4) if not isinstance(row[i], bool) and isinstance(row[i], (int, float))
+                  and 0 <= row[i] <= cap else None for i, (_, _, cap) in zip(detail_indices, DETAILS)]
+        yield code, name, [*[round(v, 3) for v in values], extras]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -103,14 +138,27 @@ def main():
     parser.add_argument("legacy_names", type=Path, help="JSON array with names to keep from the existing catalog")
     parser.add_argument("out", type=Path)
     args = parser.parse_args()
-    rows = select(list(load_xlsx(args.xlsx)), json.loads(args.legacy_names.read_text()))
+    rows, curated_count = select(list(load_xlsx(args.xlsx)), json.loads(args.legacy_names.read_text()))
+    print("Curated", curated_count)
     print(dict(Counter(row[1] for row in rows)), len(rows))
-    content = "// Max Rubner-Institut (2025) · BLS 4.0 · CC BY 4.0 · DOI 10.25826/Data20251217-134202-0\n"
-    content += "// Selected rows. Each row is [BLS code, app category, label, kcal, protein, carbs, fat] per 100 g.\n"
-    content += "export const blsRows = [\n" + "\n".join(
-        "  " + json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "," for row in rows
-    ) + "\n];\n"
-    args.out.write_text(content, encoding="utf-8")
+    header = "// Max Rubner-Institut (2025) · BLS 4.0 · CC BY 4.0 · DOI 10.25826/Data20251217-134202-0\n"
+    directory = args.out.parent / "bls-data"
+    directory.mkdir(exist_ok=True)
+    by_part = range(0, len(rows), 440)
+    index = header
+    symbols = []
+    for i, start in enumerate(by_part):
+        symbol = f"part{i:02}"
+        filename = f"{symbol}.mjs"
+        symbols.append(symbol)
+        index += f'import {{ {symbol} }} from "./bls-data/{filename}";\n'
+        part = "\n".join("  " + json.dumps(row, ensure_ascii=False, separators=(",", ":")) + ","
+                           for row in rows[start:start+440])
+        (directory / filename).write_text(header + f"export const {symbol} = [\n" + part + "\n];\n", encoding="utf-8")
+    index += f"export const blsCuratedCount = {curated_count};\n"
+    index += "// [code, category, label, kcal, protein, carbs, fat, additional values] per 100 g.\n"
+    index += f"export const blsRows = [{','.join('...' + symbol for symbol in symbols)}];\n"
+    args.out.write_text(index, encoding="utf-8")
 
 if __name__ == "__main__":
     main()

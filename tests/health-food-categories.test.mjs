@@ -97,3 +97,17 @@ test("everyday plant drinks and Ayran are distinct beverages with sourced values
   assert.equal(findBasicFoods("drink", "Sojamilch gesüßt")[0].carbs, 5.69);
   assert.ok(findBasicFoods("drink", "Haferdrink").some(row => /Kaffee/.test(row.name)));
 });
+
+test("the expanded BLS reference includes 7,000 distinct records and keeps optional nutrient data",()=>{
+  const references=basicFoods.filter(food=>food.source?.kind==="reference");
+  assert.ok(references.length>=7000);
+  const tofu=findBasicFoods("legumes","Seidentofu")[0];
+  assert.equal(tofu.source.code,"H861100");
+  assert.equal(tofu.details.length,9);
+  assert.ok(tofu.details.some(n=>typeof n==="number"&&n>0));
+  assert.ok(references.some(food=>food.details.some(value=>value===null)));
+  assert.ok(references.every(food=>food.details.every(value=>value===null||Number.isFinite(value)&&value>=0)));
+  const prepared=findBasicFoods("dish","curry");
+  assert.ok(prepared.length>=2);
+  assert.ok(new Set(prepared.map(food=>food.kcal)).size>=2);
+});

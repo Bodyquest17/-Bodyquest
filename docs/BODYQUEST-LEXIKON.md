@@ -18,4 +18,6 @@ python scripts/import-health-bls.py /pfad/zur/BLS_4_0_Daten_2025_DE.xlsx /tmp/bo
 node --test tests/health-food-*.test.mjs tests/health-lexicon.test.mjs
 ```
 
-Der Import wählt Alltagseinträge aus zwölf Kategorien und filtert nach Namensfamilien, um sehr ähnliche Varianten nicht unbegrenzt zu vervielfachen. Quellcode, Auswahlregeln und BLS-Code ermöglichen eine Prüfung pro Eintrag.
+Der Import behält zuerst die bisherigen kuratierten Einträge in ihrer Rangfolge. Danach kommen die übrigen zulässigen Einträge mit unterscheidbaren Namen, vollständigen Makros und stabilen BLS-Codes hinzu. Roh, gegart und Rezeptvarianten bleiben getrennt. Detailwerte sind FIBT, SUGAR, FASAT, K, CA, MG, FE, ZN und VITC pro 100 g; fehlende Werte bleiben leer. Die App berechnet daraus aktuell keine vollständige Mikronährstoff-Tagesbilanz für Lebensmittel. Die öffentliche Markensuche ist separat; bei Basis pro 100 ml, Grenzwerten oder unklaren Makros führt sie zur manuellen Etiketteneingabe.
+
+Veröffentlichte Eingabedatei: `BLS_4_0_Daten_2025_DE.xlsx`, SHA-256 `524bbefe25b691f5cb3de7a9f3e27fa2967aebfeabf217d99414ba7806e78c60`. Der Import erzeugt 16 kleine Quellmodule im Ordner `lib/bls-data`; die Tabelle und ihre Quelldatei werden nicht mit Benutzerdaten verbunden. Die offizielle 4.0-Download-Datei wurde am 06.12.2026 erneut mit der verwendeten Kopie abgeglichen.

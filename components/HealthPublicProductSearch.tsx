@@ -30,6 +30,8 @@ export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScop
   const lastSearch=useRef(0);
   const product=results.find(item=>item.code===selected);
   const validCode=normalizeProductBarcode(barcode);
+  const canBarcode=scope!=="supplements";
+  const transferable=product?.food??product?.drink;
   useEffect(()=>{
     request.current?.abort();request.current=null;
     setResults([]);setPage(0);setMore(false);setSelected("");setConfirmed(false);setLoading(false);setMessage("");
@@ -48,11 +50,11 @@ export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScop
       const response=await fetch(href,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"});
       if(!response.ok&&!(code&&response.status===404))throw Error("search unavailable");
       const raw=response.status===404?null:await response.json();
-      const data=code?parsePublicBarcodeProduct(raw,code):parsePublicProductResults(raw,scope);
+      const data=code?parsePublicBarcodeProduct(raw,code,scope==="foods"?"foods":"drinks"):parsePublicProductResults(raw,scope);
       if(request.current!==controller||controller.signal.aborted)return;
       setResults(data.products);setMore(data.more);setPage(code?0:targetPage);
       if(code&&data.products.length===1)setSelected(data.products[0].code);
-      if(!data.products.length)setMessage(code?"Zu diesem Code wurde kein Getränk für Deutschland gefunden. Etikett manuell eintragen oder nach dem Namen suchen.":"Auf dieser Seite gibt es keine passenden Produkte. Prüfe Marke und Sorte.");
+      if(!data.products.length)setMessage(code?"Zu diesem Code wurde kein passendes Produkt für Deutschland gefunden. Etikett manuell eintragen oder nach dem Namen suchen.":"Auf dieser Seite gibt es keine passenden Produkte. Prüfe Marke und Sorte.");
     }catch{
       if(request.current===controller)setMessage("Online-Suche gerade nicht erreichbar. Die lokale Suche und eigene Etiketten funktionieren weiter.");
     }finally{
@@ -64,10 +66,10 @@ export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScop
   return <details className="rounded-lg border border-accent/20 p-2.5" data-bodyquest-product-web-search={scope}>
     <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Weitere Marken und Sorten online suchen</summary>
     <div className="grid gap-2">
-      <p className="text-xs text-muted">Nur dein Suchbegriff{scope==="drinks"?" oder Strichcode":""} wird an <a className="underline" href="https://world.openfoodfacts.org/" target="_blank" rel="noreferrer">Open Food Facts</a> gesendet. Keine Mengen, Profile oder Tagebuchdaten. Die Daten stammen aus einer offenen Datenbank. Prüfe sie an deiner Packung.</p>
+      <p className="text-xs text-muted">Nur dein Suchbegriff{canBarcode?" oder Strichcode":""} wird an <a className="underline" href="https://world.openfoodfacts.org/" target="_blank" rel="noreferrer">Open Food Facts</a> gesendet. Keine Mengen, Profile oder Tagebuchdaten. Die Daten stammen aus einer offenen Datenbank. Prüfe sie an deiner Packung.</p>
       <button type="button" className="btn-ghost min-h-11 text-sm" disabled={loading||!publicProductSearchUrl(scope,query)}
         onClick={()=>void search(1)}>{loading?"Online-Suche läuft …":"Mit aktuellem Suchbegriff online suchen"}</button>
-      {scope==="drinks"&&<div className="grid gap-1 border-t border-accent/20 pt-2" data-bodyquest-drink-barcode>
+      {canBarcode&&<div className="grid gap-1 border-t border-accent/20 pt-2" data-bodyquest-drink-barcode={scope==="drinks"?true:undefined} data-bodyquest-food-barcode={scope==="foods"?true:undefined}>
         <label className="grid min-w-0 gap-1 text-xs font-semibold">Strichcode (EAN/GTIN)
           <input type="text" inputMode="numeric" autoComplete="off" maxLength={32} placeholder="Ziffern unter dem Strichcode"
             className="field min-h-11 w-full min-w-0 text-sm" value={barcode} onChange={event=>{
@@ -77,7 +79,7 @@ export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScop
         </label>
         {barcode.trim()&&!validCode&&<p className="text-xs text-muted">Der Code muss 8, 12, 13 oder 14 Ziffern und eine gültige Prüfziffer haben.</p>}
         <button type="button" className="btn-ghost min-h-11 text-sm" disabled={loading||!validCode}
-          onClick={()=>{if(validCode)void search(1,validCode);}}>Getränk per Strichcode suchen</button>
+          onClick={()=>{if(validCode)void search(1,validCode);}}>{scope==="foods"?"Lebensmittel":"Getränk"} per Strichcode suchen</button>
       </div>}
       {message&&<p role="status" className="text-xs text-muted">{message}</p>}
       {results.length>0&&<label className="grid min-w-0 gap-1 text-xs">Online-Ergebnis auswählen
@@ -101,15 +103,15 @@ export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScop
         {scope==="drinks"&&product.volumeConflict&&<p data-bodyquest-drink-basis-conflict className="text-muted">Online stehen Werte pro 100 g, die Packungsgröße ist aber in ml angegeben. Prüfe die Einheit auf deiner Packung. Es wird nichts umgerechnet oder übernommen.</p>}
         {scope==="drinks"&&Object.values(product.modifiers).some(value=>value==="<"||value==="≤")&&<p className="text-muted">Übernehmbare Obergrenzen bleiben bei Portion und Tageswerten als „höchstens“ markiert.</p>}
         {scope==="drinks"&&Object.values(product.modifiers).some(value=>value==="≈"||value===">"||value==="≥"||value==="?")&&<p className="text-muted">Ungefähre Werte, Mindestwerte oder unklare Angaben werden nicht automatisch übernommen.</p>}
-        {scope==="drinks"&&product.drink?<label className="flex min-h-11 items-center gap-2">
+        {transferable?<label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/>
           Ich habe Sorte, Einheit und die angezeigten Werte mit meiner Packung abgeglichen.
-        </label>:<p className="text-muted">{scope==="supplements"?"Bei Supplements kann die Portion je Packung abweichen. Übernimm die Mikronährstoffe aus deinem Etikett.":"Diese Online-Angaben lassen sich nicht sicher übernehmen. Du kannst dein Etikett oder nur die Trinkmenge eintragen."}</p>}
-        <button type="button" className="btn-ghost min-h-11 text-sm" disabled={!!product.drink&&!confirmed} onClick={()=>onUse(product)}>
-          {product.drink?"Geprüfte Angaben übernehmen":"Produktname zur manuellen Eingabe übernehmen"}
+        </label>:<p className="text-muted">{scope==="supplements"?"Bei Supplements kann die Portion je Packung abweichen. Übernimm die Mikronährstoffe aus deinem Etikett.":"Diese Online-Angaben lassen sich nicht sicher übernehmen. "+(scope==="foods"?"Trage deine Packungswerte manuell ein.":"Du kannst dein Etikett oder nur die Trinkmenge eintragen.")}</p>}
+        <button type="button" className="btn-ghost min-h-11 text-sm" disabled={!!transferable&&!confirmed} onClick={()=>onUse(product)}>
+          {transferable?"Geprüfte Angaben übernehmen":"Produktname zur manuellen Eingabe übernehmen"}
         </button>
       </div>}
-      <p className="text-xs text-muted">Online-Daten: <a className="underline" href="https://world.openfoodfacts.org/data" target="_blank" rel="noreferrer">Open Food Facts · ODbL</a>. Die geprüften BodyQuest-Etiketten bleiben davon getrennt.</p>
+      <p className="text-xs text-muted">Online-Daten: <a className="underline" href="https://world.openfoodfacts.org/data" target="_blank" rel="noreferrer">Open Food Facts · ODbL</a>. Der geprüfte BodyQuest-Katalog bleibt davon getrennt.</p>
     </div>
   </details>;
 }

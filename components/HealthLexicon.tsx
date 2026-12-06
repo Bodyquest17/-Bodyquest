@@ -5,7 +5,8 @@ import { BookOpen, ChevronRight, MessageCircle, Search, X } from "lucide-react";
 import { consultHealthLexicon, findHealthEntries, healthCategories, type HealthCategory, type HealthEntry } from "@/lib/healthLexicon.mjs";
 
 import {searchDiaryDrinks,type DrinkChoice} from "@/lib/healthDrinks.mjs";
-import { findBasicFoods, type BasicFood } from "@/lib/healthFoodCatalog.mjs";
+import { catalogSupplementName, searchSupplements, supplementCatalog, type CatalogSupplement } from "@/lib/supplement-catalog.mjs";
+import { findBasicFoods, foodCatalogCount, foodCategories, type FoodCategory, type BasicFood } from "@/lib/healthFoodCatalog.mjs";
 import { coachTopics, getCoachQuestions, type CoachTopic } from "@/lib/healthCoachQuestions.mjs";
 
 function EntryBody({ entry }: { entry: HealthEntry }) {
@@ -134,7 +135,7 @@ export function HealthLexicon({ onChooseFood,onChooseDrink,onOpenDrinks,onOpenSu
   onChooseFood: (event: MouseEvent<HTMLAnchorElement>, food: BasicFood) => void;
   onChooseDrink: (event: MouseEvent<HTMLAnchorElement>, drink: DrinkChoice) => void;
   onOpenDrinks: (event: MouseEvent<HTMLAnchorElement>) => void;
-  onOpenSupplements: (event: MouseEvent<HTMLAnchorElement>) => void;
+  onOpenSupplements: (event: MouseEvent<HTMLAnchorElement>, supplement?:CatalogSupplement) => void;
 }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<HealthCategory>("all");
@@ -142,31 +143,51 @@ export function HealthLexicon({ onChooseFood,onChooseDrink,onOpenDrinks,onOpenSu
   const entries = findHealthEntries(query, category);
   const visible = expanded ? entries : entries.slice(0, 5);
   const [foodLimit, setFoodLimit] = useState(4);
+  const [foodCategory, setFoodCategory] = useState<FoodCategory>("all");
+  const [supplementLimit, setSupplementLimit] = useState(4);
+  const supplements = useMemo(() => query.trim().length >= 2 && (category === "all" || category === "supplements")
+    ? searchSupplements(query).flatMap(group=>group.matches) : [], [query, category]);
   const drinks = useMemo(() => query.trim().length >= 2 && (category === "all" || category === "nutrition")
     ? searchDiaryDrinks(query).filter(item=>item.basis==="per100ml"&&item.source?.kind==="label") : [], [query, category]);
   const foods = useMemo(() => query.trim().length >= 2 && (category === "all" || category === "nutrition")
-    ? findBasicFoods("all", query) : [], [query, category]);
+    ? findBasicFoods(foodCategory, query) : [], [query, category, foodCategory]);
 
   return (
     <section className="card grid gap-4" aria-labelledby="health-lexicon">
       <header>
         <h2 id="health-lexicon" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><BookOpen className="text-accent" aria-hidden="true" /> Health-Lexikon</h2>
-        <p className="mt-1 text-sm text-muted">Fachwissen zu Ernährung, Supplements, Training und Erholung. Lebensmittel findest du direkt über dieselbe Suche.</p>
+        <p className="mt-1 text-sm text-muted">Fachwissen zu Ernährung, Supplements, Training und Erholung. Suche in {foodCatalogCount.toLocaleString("de-DE")} Lebensmitteln und {supplementCatalog.length} Supplement-Varianten. Referenzwerte und Markenprodukte bleiben getrennt.</p>
       </header>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Lexikon-Themen">
         {(Object.entries(healthCategories) as [HealthCategory, string][]).map(([id, label]) => (
-          <button key={id} type="button" onClick={() => { setCategory(id); setExpanded(false); setFoodLimit(4); }}
+          <button key={id} type="button" onClick={() => { setCategory(id); setExpanded(false); setFoodLimit(4); setSupplementLimit(4); }}
             className={`${category === id ? "btn-primary" : "btn-ghost"} px-3 text-sm`} aria-pressed={category === id}>{label}</button>
         ))}
       </div>
       <div className="flex flex-wrap gap-2" aria-label="Markenkataloge">
         <a href="#health-water" onClick={onOpenDrinks} className="btn-ghost min-h-11 text-xs">Getränke-Katalog</a>
-        <a href="#health-supplements" onClick={onOpenSupplements} className="btn-ghost min-h-11 text-xs">Supplement-Katalog</a>
+        <a href="#health-supplements" onClick={event=>onOpenSupplements(event)} className="btn-ghost min-h-11 text-xs">Supplement-Katalog</a>
       </div>
       <label htmlFor="health-lex-search" className="flex items-center gap-2 text-sm font-semibold"><Search size={16} aria-hidden="true" /> Stichwort suchen</label>
-      <input id="health-lex-search" type="search" value={query} onChange={event => { setQuery(event.target.value); setExpanded(false); setFoodLimit(4); }}
+      <input id="health-lex-search" type="search" value={query} onChange={event => { setQuery(event.target.value); setExpanded(false); setFoodLimit(4); setSupplementLimit(4); }}
         maxLength={120} className="field" placeholder="Kreatin, Wasser, Schlaf …" />
+      {query.trim().length>=2 && (category==="all"||category==="nutrition") && <label className="grid gap-1 text-xs">
+        Lebensmittel-Kategorie
+        <select className="field min-h-11 w-full min-w-0" value={foodCategory}
+          onChange={event=>{setFoodCategory(event.target.value as FoodCategory);setFoodLimit(4);}}>
+          {Object.entries(foodCategories).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+        </select>
+      </label>}
+      {supplements.length > 0 && <section data-bodyquest-lex-supplement-results className="grid gap-1 rounded-xl border border-accent/20 p-3" aria-labelledby="lex-supplement-results">
+        <h3 id="lex-supplement-results" className="font-semibold">Marken-Supplements · {supplements.length} Treffer</h3>
+        {supplements.slice(0,supplementLimit).map(item=><a key={item.id} href="#health-supplements"
+          onClick={event=>onOpenSupplements(event,item)} className="min-h-11 break-words py-1 text-sm text-accent underline underline-offset-2">{catalogSupplementName(item)}</a>)}
+        {supplements.length > 4 && <button className="btn-ghost min-h-11" type="button"
+          onClick={()=>setSupplementLimit(supplementLimit>=supplements.length?4:supplementLimit+8)}>
+          {supplementLimit>=supplements.length?"Weniger Supplement-Varianten":"Weitere Supplement-Varianten"}
+        </button>}
+      </section>}
       {drinks.length > 0 && <section className="grid gap-1 rounded-xl border border-accent/20 p-3" aria-labelledby="lex-drink-results" data-bodyquest-lex-drink-results>
         <h3 id="lex-drink-results" className="font-semibold">Markengetränke</h3>
         {drinks.slice(0,4).map(drink=><a key={drink.name} href="#health-water"
@@ -181,7 +202,7 @@ export function HealthLexicon({ onChooseFood,onChooseDrink,onOpenDrinks,onOpenSu
           {foodLimit >= foods.length ? "Weniger Lebensmittel" : "Weitere Lebensmittel"}
         </button>}
       </section>}
-      <p aria-live="polite" className="text-xs text-muted">{entries.length === 0 ? "Keine passenden Einträge" : `${entries.length} ${entries.length === 1 ? "Eintrag" : "Einträge"}`}</p>
+      <p aria-live="polite" className="text-xs text-muted">{entries.length === 0 ? "Keine passenden Wissensartikel" : `${entries.length} ${entries.length === 1 ? "Eintrag" : "Einträge"}`}</p>
       <div className="grid gap-2">
         {visible.map(entry => (
           <details key={entry.id} className="rounded-xl border border-accent/20 p-3">
