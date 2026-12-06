@@ -111,6 +111,44 @@ async function run(label,device,locked=false){
           assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
         }
       }
+      if(label==="mobile") {
+        const rest=workout.getByRole("region",{name:"Pausentimer",exact:true});
+        await rest.getByRole("button",{name:"30 s",exact:true}).click();
+        const tick=Date.now();
+        await page.clock.install({time:tick});
+        await page.clock.pauseAt(tick+1000);
+        await rest.getByRole("button",{name:"Starten",exact:true}).click();
+        await page.clock.runFor(2000);
+        const activeLabels = {
+          en:["Rest timer","Pause"], tr:["Dinlenme zamanlayıcısı","Duraklat"], ar:["مؤقّت الراحة","إيقاف مؤقت"],
+          fr:["Minuteur de repos","Mettre en pause"], es:["Temporizador de descanso","Pausar"], it:["Timer di recupero","Metti in pausa"],
+          pl:["Minutnik przerwy","Wstrzymaj"], uk:["Таймер відпочинку","Призупинити"], ru:["Таймер отдыха","Приостановить"],
+          de:["Pausentimer","Anhalten"]
+        };
+        for(const [language,[title,pause]] of Object.entries(activeLabels)){
+          await page.evaluate(language=>{
+            localStorage.setItem("bodyquest.locale",language);
+            dispatchEvent(new Event("bodyquest:locale"));
+          },language);
+          const timer=workout.getByRole("region",{name:title,exact:true});
+          await timer.getByRole("button",{name:pause,exact:true}).waitFor();
+          assert.equal(await timer.getAttribute("lang"),language);
+          assert.equal(await timer.getAttribute("dir"),language==="ar"?"rtl":"ltr");
+          await timer.getByText(language==="ar"?"٠:٢٨":"0:28",{exact:true}).waitFor();
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+        }
+        await page.clock.runFor(1000);
+        await rest.getByText("0:27",{exact:true}).waitFor();
+        await rest.getByRole("button",{name:"Anhalten",exact:true}).click();
+        await page.clock.fastForward(5000);
+        await rest.getByText("0:27",{exact:true}).waitFor();
+        await rest.getByRole("button",{name:"Fortsetzen",exact:true}).click();
+        await page.clock.fastForward(27000);
+        await rest.getByRole("button",{name:"Neu starten",exact:true}).waitFor();
+        await rest.getByRole("button",{name:"Zurücksetzen",exact:true}).click();
+        await rest.getByText("0:30",{exact:true}).waitFor();
+        await page.clock.resume();
+      }
       await workout.getByRole("button",{name:"Übersicht",exact:true}).click();
       assert.equal(await workout.getByRole("button",{name:/^Einen Satz hinzufügen:/}).count(),3);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
