@@ -16,7 +16,7 @@ import { HealthMealIdeas } from "@/components/HealthMealIdeas";
 import { HealthQuickMeal } from "@/components/HealthQuickMeal";
 import { HealthRecentMeals } from "@/components/HealthRecentMeals";
 import { recentMeals, type DiaryMeal, type DiaryMealType } from "@/lib/healthRecentMeals.mjs";
-import { foodCategories, findBasicFoods, parseFoodProducts, readFoodFavorites, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
+import { foodCategories, findBasicFoods, parseFoodProducts, readFoodFavorites, type BasicFood, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
 import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
 import { healthGroupFor, healthGroups, resolveHealthView, type HealthView } from "@/lib/healthSections.mjs";
@@ -219,6 +219,15 @@ export default function HealthPage() {
   const [foodCategory, setFoodCategory] = useState<FoodCategory>("all");
   const [foodQuery, setFoodQuery] = useState("");
   const [foodCount, setFoodCount] = useState(4);
+  const foodPicker = useRef<HTMLDetailsElement>(null);
+  const pendingFoodSelection = useRef(false);
+  useEffect(() => {
+    if (view !== "health-food" || !pendingFoodSelection.current) return;
+    pendingFoodSelection.current = false;
+    const heading = foodPicker.current?.querySelector<HTMLElement>("#health-food-picker");
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [view]);
   const favoriteKey = user ? `bodyquest-food-favorites:${user.id}` : "";
   const [storedFavorites, setStoredFavorites] = useState<{ key: string; names: string[] } | null>(null);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
@@ -294,6 +303,17 @@ export default function HealthPage() {
   function chooseFood(food: Food | null) {
     setChosenFood(food);
     setFoodGrams(String(food && "portionGrams" in food && Number.isFinite(food.portionGrams) ? food.portionGrams : 100));
+  }
+  function chooseLexiconFood(event: MouseEvent<HTMLAnchorElement>, food: BasicFood) {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    clearFoodSearch();
+    setFoodCategory(food.category);
+    setFoodQuery(food.name);
+    setFavoritesOnly(false);
+    chooseFood(food);
+    pendingFoodSelection.current = true;
+    if (foodPicker.current) foodPicker.current.open = true;
+    chooseView(event, "health-food");
   }
   async function searchFoods() {
     if (searchRequest.current || foodLoading) return;
@@ -583,10 +603,10 @@ export default function HealthPage() {
           const {grams,...nutrients} = totals;
           save({...data, meals:[...data.meals,{...nutrients,id:crypto.randomUUID(),type:mealType,ownerId:ownerId || undefined,name,amount:`ca. ${format(grams)} g`}]});
         }} />
-        <details className="rounded-xl border border-accent/20 p-3">
+        <details ref={foodPicker} className="rounded-xl border border-accent/20 p-3">
           <summary className="cursor-pointer font-semibold">Einzelne Lebensmittel auswählen</summary>
         <div className="mt-3 grid gap-3" aria-labelledby="health-food-picker">
-          <h3 id="health-food-picker" className="flex items-center gap-2 font-semibold"><Search size={18} aria-hidden="true" /> Lebensmittel auswählen</h3>
+          <h3 id="health-food-picker" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 font-semibold"><Search size={18} aria-hidden="true" /> Lebensmittel auswählen</h3>
           {favoritesReady && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <button type="button" className={`${favoritesOnly ? "btn-primary" : "btn-ghost"} min-h-11 px-3 text-sm`}
               aria-pressed={favoritesOnly} onClick={() => { setFavoritesOnly(value => !value); setFoodCount(4); }}>
@@ -603,7 +623,7 @@ export default function HealthPage() {
           <label htmlFor="health-food-search" className="text-sm font-semibold">Lebensmittel suchen</label>
           <input id="health-food-search" className={fieldClass} type="search" maxLength={100} value={foodQuery}
             onChange={event => { setFoodQuery(event.target.value); clearFoodSearch(); chooseFood(null); }}
-            placeholder="z. B. Hähnchen, Kichererbsen …" />
+            placeholder="z. B. Sucuk, Hähnchen, Kichererbsen …" />
           <p role="status" className="text-xs text-muted">
             {localFoods.length ? `${localFoods.length} Treffer · ohne Online-Suche` : favoritesOnly
               ? (favoriteNames.length ? "Keine Favoriten passen zu Kategorie und Suche." : "Noch keine Favoriten. Tippe auf den Stern neben einem Lebensmittel.")
@@ -643,7 +663,10 @@ export default function HealthPage() {
           {chosenFood && <>
             <div className="rounded-lg bg-accent/5 p-2.5">
               <p className="text-sm font-semibold">{chosenFood.name}</p>
-              <p className="text-xs text-muted">{"category" in chosenFood ? "Integrierter Richtwert, kein Markenwert." : "Open Food Facts: Werte bitte mit der Packung abgleichen."}</p>
+              <p className="text-xs text-muted">{chosenFood.source ? <>
+                {chosenFood.source.kind === "reference" ? "Durchschnittswert · " : "Herstellerwert pro 100 g · "}
+                <a className="underline" href={chosenFood.source.href} target="_blank" rel="noreferrer">{chosenFood.source.label}</a>{chosenFood.source.code ? ` (${chosenFood.source.code})` : ""}
+              </> : "category" in chosenFood ? "Integrierter Richtwert, kein Markenwert." : "Open Food Facts: Werte bitte mit der Packung abgleichen."}</p>
             </div>
             <label className="grid gap-1 text-sm">Menge (g)
               <input className={fieldClass} type="text" inputMode="decimal" maxLength={9} value={foodGrams} onChange={e => setFoodGrams(e.target.value)} />
@@ -817,7 +840,7 @@ export default function HealthPage() {
       </section>
       </div>
 
-      <div hidden={view!=="health-lexicon"}><HealthLexicon /></div>
+      <div hidden={view!=="health-lexicon"}><HealthLexicon onChooseFood={chooseLexiconFood} /></div>
 
       <div hidden={view!=="health-supplements"}>
       <section className="card grid gap-3">
