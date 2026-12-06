@@ -70,3 +70,21 @@ test("secondary sessions count for weekly focus without counting the same day tw
   assert.equal(featured.target,2);
   assert.equal(featured.family,"sport");
 });
+
+test("copies one session without overwriting existing entries, rest days or duplicates",async()=>{
+  const {copyWeekUnit}=await import("../lib/weeklyQuestPlan.mjs");
+  const week=sanitizeQuestWeek([{kind:"other",sport:"Padel",time:"19:00",more:[{kind:"strength",time:"08:00"}]},
+    {kind:"recovery"},{kind:"football",time:"18:00"},{kind:"padel",time:"19:00"},
+    {kind:"boxing",more:Array.from({length:4},()=>({kind:"football"}))}]);
+  assert.equal(copyWeekUnit(week,0,0,1).status,"rest");
+  assert.equal(copyWeekUnit(week,0,0,3).status,"duplicate");
+  assert.equal(copyWeekUnit(week,0,0,4).status,"full");
+  assert.equal(copyWeekUnit(week,0,0,0).status,"invalid");
+  assert.equal(copyWeekUnit(week,0,4,2).status,"invalid");
+  const copy=copyWeekUnit(week,0,0,2);
+  assert.equal(copy.status,"added");
+  assert.deepEqual(copy.week[2],{kind:"football",time:"18:00",sport:"",more:[{kind:"other",time:"19:00",sport:"Padel"}]});
+  assert.equal(copy.week[0],week[0]);
+  assert.equal(week[2].more,undefined);
+  assert.deepEqual(copyWeekUnit(week,0,1,6).week[6],{kind:"strength",time:"08:00",sport:""});
+});

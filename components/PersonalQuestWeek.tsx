@@ -6,7 +6,7 @@ import { FeaturedWeeklyQuest } from "@/components/FeaturedWeeklyQuest";
 import type {WeeklyQuestNotice} from "@/lib/questReminder.mjs";
 import { goalLabel } from "@/lib/goals";
 import { questDay, type Readiness } from "@/lib/adaptiveQuests.mjs";
-import { buildWeeklyQuests, isWeekSport, maxDailyUnits, sanitizeQuestWeek, weekActivities, weekDayIndex, weekDays, weekDayDescription, weekSportUnits, type WeekActivity, type WeekSlot, type WeekUnit } from "@/lib/weeklyQuestPlan.mjs";
+import { buildWeeklyQuests, copyWeekUnit, isWeekSport, maxDailyUnits, sanitizeQuestWeek, weekActivities, weekDayIndex, weekDays, weekDayDescription, weekSportUnits, type WeekActivity, type WeekSlot, type WeekUnit } from "@/lib/weeklyQuestPlan.mjs";
 
 type Saved = { week: WeekSlot[]; check?: { day: string; value: Readiness } };
 const emptyUnit:WeekUnit={kind:"flexible",time:"",sport:""};
@@ -21,6 +21,9 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState(false);
   const [selectedDay,setSelectedDay]=useState<number|null>(null);
+  const [copy,setCopy]=useState<{day:number;entry:number}|null>(null);
+  const [copyTarget,setCopyTarget]=useState("");
+  const [copyNotice,setCopyNotice]=useState<{day:number;text:string}|null>(null);
 
   useEffect(() => {
     function refreshDay() { setDay(questDay()); }
@@ -60,11 +63,26 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
       slot:{...slot,more:[...slot.more??[],{...emptyUnit}]}));
   }
   function removeUnit(index:number,entry:number){
+    if(copy?.day===index){setCopy(null);setCopyTarget("");}
     setDraft(current=>current.map((slot,i)=>{
       if(i!==index)return slot;
       if(entry===0){const [next,...rest]=slot.more??[];return next?{...next,more:rest}:emptyUnit;}
       return {...slot,more:slot.more?.filter((_,j)=>j!==entry-1)};
     }));
+  }
+
+  function applyCopy(){
+    if(!copy||copyTarget==="")return;
+    const target=Number(copyTarget);
+    const result=copyWeekUnit(draft,copy.day,copy.entry,target);
+    if(result.status!=="added"){
+      const reason={invalid:"Wähle eine Sportart und einen anderen Tag.",rest:"Der gewählte Tag ist ein Ruhetag.",duplicate:"Diese Einheit steht an dem Tag schon im Plan.",full:"Der gewählte Tag hat schon fünf Einheiten."}[result.status];
+      setCopyNotice({day:copy.day,text:reason});
+      return;
+    }
+    setDraft(result.week);
+    setCopyNotice({day:copy.day,text:"Nach "+weekDays[target].label+" kopiert. Speichere den Wochenplan, um die Änderung zu übernehmen."});
+    setCopy(null);setCopyTarget("");
   }
 
   const todayIndex = day ? weekDayIndex(day) : -1;
@@ -96,7 +114,7 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
           const week = sanitizeQuestWeek(draft);
           setDraft(week);
           persist({ week, check: saved?.check }, "Wochenplan übernommen.");
-          setEditing(false);
+          setEditing(false);setCopy(null);setCopyTarget("");setCopyNotice(null);
         }}>
           <p className="text-sm text-muted">Plane bis zu {maxDailyUnits} Einheiten pro Tag, zum Beispiel Krafttraining am Morgen und Padel am Abend. Uhrzeiten sind freiwillig. Ein Ruhetag bleibt frei.</p>
           {weekDays.map(({index,label})=>{
@@ -134,7 +152,26 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
                       className="field min-w-0 w-full" value={unit.sport} placeholder="Z. B. Schwimmen" onChange={event=>change(index,entry,{sport:event.target.value})} />
                   </label>}
                 </div>
+                {isWeekSport(unit.kind)&&<button type="button" className="btn-ghost min-h-11 justify-self-start px-2 text-xs"
+                  aria-expanded={copy?.day===index&&copy.entry===entry} aria-label={`Einheit ${entry+1} am ${label} kopieren`}
+                  onClick={()=>{setCopy(copy?.day===index&&copy.entry===entry?null:{day:index,entry});setCopyTarget("");setCopyNotice(null);}}>Kopieren</button>}
+                {copy?.day===index&&copy.entry===entry&&isWeekSport(unit.kind)&&<div className="grid gap-1 rounded-lg bg-white/5 p-2" data-bodyquest-week-copy-unit>
+                  <label className="grid gap-1 text-xs">Auf welchen Tag kopieren?
+                    <select aria-label="Auf welchen Tag kopieren?" className="field min-h-11 w-full min-w-0" value={copyTarget}
+                      onChange={event=>{setCopyTarget(event.target.value);setCopyNotice(null);}}>
+                      <option value="">Tag wählen</option>
+                      {weekDays.filter(day=>day.index!==index).map(day=>{
+                        const result=copyWeekUnit(draft,index,entry,day.index).status;
+                        const hint=result==="rest"?" (Ruhetag)":result==="duplicate"?" (bereits eingetragen)":result==="full"?" (voll)":"";
+                        return <option key={day.index} value={day.index} disabled={result!=="added"}>{day.label}{hint}</option>;
+                      })}
+                    </select>
+                  </label>
+                  <button type="button" className="btn-primary min-h-11 justify-self-start px-2 text-xs"
+                    disabled={copyTarget===""||copyWeekUnit(draft,index,entry,Number(copyTarget)).status!=="added"} onClick={applyCopy}>Zum Tag hinzufügen</button>
+                </div>}
               </div>)}
+              {copyNotice?.day===index&&<p role="status" className="text-xs text-accent">{copyNotice.text}</p>}
               {isWeekSport(slot.kind)&&units.length<maxDailyUnits&&<button type="button" className="btn-ghost min-h-11 justify-self-start px-2 text-sm text-accent"
                 aria-label={`Einheit am ${label} hinzufügen`} onClick={()=>addUnit(index)}>+ Einheit hinzufügen</button>}
             </fieldset>;
