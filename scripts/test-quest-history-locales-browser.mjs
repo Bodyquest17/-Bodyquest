@@ -68,6 +68,7 @@ try{
         assert.match(await flip.getAttribute("class"),/rotate-180/);
       }
     }
+    await switchLocale("de");
     await history.getByRole("button",{name:"In Prüfung",exact:true}).click();
     await history.getByText("Tag 1 von 1",{exact:true}).waitFor();
     await history.getByRole("button",{name:"Abgelehnt",exact:true}).click();
