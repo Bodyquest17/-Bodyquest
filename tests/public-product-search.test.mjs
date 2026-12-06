@@ -86,3 +86,36 @@ test("qualified core values and conflicting volume-pack basis require manual ent
   assert.equal(local.volumeConflict,false);
   assert.equal(local.drink.basis,"per100ml");
 });
+
+test("the German packaged food catalog requires exact label values per 100 g before transfer",async()=>{
+  const {parsePublicBarcodeProduct}=await import("../lib/public-product-search.mjs");
+  const code="4008287943344";
+  const item={...good,code,product_name:"Fixture Brot",categories:["en:breads"],quantity:"500 g",nutrition_data_per:"100g"};
+  const url=new URL(publicProductSearchUrl("foods","Korn Brot"));
+  assert.match(url.searchParams.get("q"), /AND countries:"en:germany" AND NOT categories:"en:beverages"/);
+  const parse=x=>parsePublicProductResults({hits:[x]},"foods").products[0];
+  const food=parse(item).food;
+  assert.equal(food.protein,0);
+  assert.equal(food.source.kind,"community");
+  assert.equal(parse({...item,nutrition_data_per:"100ml"}).food,null);
+  assert.equal(parse({...item,nutriments:{...item.nutriments,proteins_modifier:"<"}}).food,null);
+  assert.equal(parse({...item,quantity:"330 ml"}).food,null);
+  assert.equal(parse({...item,categories:["en:beverages"]}),undefined);
+  assert.equal(parse({...item,categories:["en:dietary-supplements"]}),undefined);
+  assert.equal(parse({...item,countries:["en:france"]}),undefined);
+  const product={...item,countries_tags:item.countries,categories_tags:item.categories};
+  assert.equal(parsePublicBarcodeProduct({status:1,product},code,"foods").products[0].food.kcal,32);
+});
+
+test("the added sport labels distinguish two Whey formulas and declared creatine from macros",async()=>{
+  const {searchSupplements,catalogSupplementNutrition}=await import("../lib/supplement-catalog.mjs");
+  const one=q=>searchSupplements(q).flatMap(g=>g.matches)[0];
+  const latte=one("ESN Designer Whey Iced Latte");
+  assert.equal(latte.per100.protein,77);
+  assert.match(latte.flavor,/Standbeutel/);
+  const clear=one("Doppelherz Clear Whey Pfirsich Eistee");
+  assert.equal(catalogSupplementNutrition(clear,"scoops","3","10").macros.protein,23.7);
+  const creatine=one("Doppelherz Creapure");
+  assert.equal(catalogSupplementNutrition(creatine,"grams","3,5","").active,3);
+  assert.equal(catalogSupplementNutrition(creatine,"grams","3,5","").unknown,true);
+});

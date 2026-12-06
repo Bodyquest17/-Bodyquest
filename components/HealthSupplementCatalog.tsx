@@ -11,17 +11,17 @@ const fields="field min-h-11 w-full min-w-0 text-sm";
 const fmt=(n:number)=>n.toLocaleString("de-DE",{maximumFractionDigits:2});
 const names:Record<MacroKey,string>={kcal:"",protein:"Eiweiß ",carbs:"Kohlenhydrate ",fat:"Fett "};
 
-export function HealthSupplementCatalog({ready,onAdd,onManual}:{ready:boolean;onAdd:(entry:NutritionSupplement)=>boolean;onManual:(name:string,mode?:SupplementMode)=>void}){
-  const [query,setQuery]=useState("");
+export function HealthSupplementCatalog({ready,onAdd,onManual,initial}:{initial?:CatalogSupplement;ready:boolean;onAdd:(entry:NutritionSupplement)=>boolean;onManual:(name:string,mode?:SupplementMode)=>void}){
+  const [query,setQuery]=useState(initial?.product??"");
   const [family,setFamily]=useState("");
-  const [variant,setVariant]=useState("");
+  const [variant,setVariant]=useState(initial?.id??"");
   const [status,setStatus]=useState("");
   const [limit,setLimit]=useState(8);
-  const [brand,setBrand]=useState("");
+  const [brand,setBrand]=useState(initial?.brand??"");
   const [kind,setKind]=useState<""|CatalogSupplement["kind"]>("");
   const groups=searchSupplements(query,{brand,kind:kind||undefined});
   const reset=()=>{setFamily("");setVariant("");setStatus("");setLimit(8);};
-  const group=groups.find(g=>g.id===family)??(groups.length===1?groups[0]:null);
+  const group=groups.find(g=>g.id===family)??(variant?groups.find(g=>g.variants.some(item=>item.id===variant)):null)??(groups.length===1?groups[0]:null);
   const selected=group?.variants.find(v=>v.id===variant)??(group?.matches.length===1?group.matches[0]:null);
   return <section className="mt-2 grid min-w-0 gap-2" aria-label="Supplement-Suche" data-bodyquest-supplement-catalog>
     <label className="grid gap-1 text-xs font-semibold">Supplement suchen

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import {
   Droplets, Footprints, Moon, NotebookPen, Save,
@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
+import type {CatalogSupplement} from "@/lib/supplement-catalog.mjs";
 import type {DrinkChoice} from "@/lib/healthDrinks.mjs";
 import { HealthDrinkDiary, useDrinkDiary } from "@/components/HealthDrinkDiary";
 import { HydrationReminder } from "@/components/HydrationReminder";
@@ -17,11 +18,12 @@ import { HealthActivityTargets, HealthDailyMacroTargets, useActivityTarget, useD
 import { activityBudget } from "@/lib/health-activity-targets.mjs";
 import { HealthNutritionMacros, HealthNutritionSupplements, useNutritionMacros } from "@/components/HealthNutritionMacros";
 import { netNutrition, resolveMacroGoals, supplementLimit } from "@/lib/health-macros.mjs";
+import { HealthPublicProductSearch } from "@/components/HealthPublicProductSearch";
 import { HealthMealIdeas } from "@/components/HealthMealIdeas";
 import { HealthQuickMeal } from "@/components/HealthQuickMeal";
 import { HealthRecentMeals } from "@/components/HealthRecentMeals";
 import { recentMeals, type DiaryMeal, type DiaryMealType } from "@/lib/healthRecentMeals.mjs";
-import { foodCategories, findBasicFoods, parseFoodProducts, readFoodFavorites, type BasicFood, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
+import { foodCategories, foodDetailNutrients, findBasicFoods, readFoodFavorites, type BasicFood, type Food, type FoodCategory } from "@/lib/healthFoodCatalog.mjs";
 import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
 import { healthGroupFor, healthGroups, resolveHealthView, type HealthView } from "@/lib/healthSections.mjs";
@@ -239,7 +241,8 @@ export default function HealthPage() {
   const [favoriteNotice, setFavoriteNotice] = useState("");
   const favoritesReady = Boolean(favoriteKey && storedFavorites?.key === favoriteKey);
   const favoriteNames = storedFavorites?.key === favoriteKey ? storedFavorites.names : [];
-  const localFoods = findBasicFoods(foodCategory, foodQuery).filter(food => !favoritesOnly || favoriteNames.includes(food.name));
+  const foodMatches = useMemo(()=>findBasicFoods(foodCategory,foodQuery),[foodCategory,foodQuery]);
+  const localFoods = favoritesOnly?foodMatches.filter(food=>favoriteNames.includes(food.name)):foodMatches;
 
   useEffect(() => {
     setFavoritesOnly(false);
@@ -266,11 +269,7 @@ export default function HealthPage() {
       setFavoriteNotice("Favorit konnte nicht in diesem Browser gespeichert werden.");
     }
   }
-  const searchRequest = useRef<AbortController | null>(null);
-  useEffect(() => () => searchRequest.current?.abort(), []);
-  const [foodResults, setFoodResults] = useState<Food[]>([]);
-  const [foodLoading, setFoodLoading] = useState(false);
-  const [foodError, setFoodError] = useState("");
+  const [lexiconSupplement,setLexiconSupplement]=useState<{item?:CatalogSupplement;rev:number}>({rev:0});
   const [lexiconDrink,setLexiconDrink]=useState<DrinkChoice|undefined>(undefined);
   const [chosenFood, setChosenFood] = useState<Food | null>(null);
   const [mealFormOpen, setMealFormOpen] = useState(false);
@@ -298,14 +297,7 @@ export default function HealthPage() {
     if (error) setMessage(`Kalorienziel konnte nicht gespeichert werden: ${error.message}`);
     else { setCustomTarget(suggested); setMessage("Kalorienziel im Profil gespeichert."); }
   }
-  function clearFoodSearch() {
-    searchRequest.current?.abort();
-    searchRequest.current = null;
-    setFoodResults([]);
-    setFoodError("");
-    setFoodLoading(false);
-    setFoodCount(4);
-  }
+  function clearFoodSearch(){setFoodCount(4);}
   function chooseFood(food: Food | null) {
     setChosenFood(food);
     setFoodGrams(String(food && "portionGrams" in food && Number.isFinite(food.portionGrams) ? food.portionGrams : 100));
@@ -325,35 +317,6 @@ export default function HealthPage() {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     setLexiconDrink(drink);
     chooseView(event,"health-water");
-  }
-  async function searchFoods() {
-    if (searchRequest.current || foodLoading) return;
-    const query = foodQuery.trim();
-    if (query.length < 2) { setFoodError("Bitte mindestens zwei Zeichen eingeben."); return; }
-    const controller = new AbortController();
-    searchRequest.current = controller;
-    setFoodLoading(true);
-    setFoodError("");
-    const timeout = setTimeout(() => controller.abort(),6500);
-    try {
-      const url = "https://world.openfoodfacts.org/cgi/search.pl?search_terms=" + encodeURIComponent(query) +
-        "&search_simple=1&action=process&json=1&page_size=15&fields=product_name,brands,nutriments";
-      const response = await fetch(url,{signal:controller.signal});
-      if (!response.ok) throw new Error("Produktdatenbank nicht erreichbar");
-      const json = await response.json();
-      const products = parseFoodProducts(json.products);
-      if (searchRequest.current !== controller) return;
-      setFoodResults(products);
-      if (!products.length) setFoodError("Keine Markenprodukte mit vollständigen Nährwerten gefunden.");
-    } catch {
-      if (searchRequest.current === controller) setFoodError("Markensuche gerade nicht erreichbar. Grundnahrungsmittel und manuelle Eingabe funktionieren weiterhin.");
-    } finally {
-      clearTimeout(timeout);
-      if (searchRequest.current === controller) {
-        searchRequest.current = null;
-        setFoodLoading(false);
-      }
-    }
   }
   function fillMeal(meal: Omit<Meal, "id">) {
     setMealType(meal.type);
@@ -406,7 +369,8 @@ export default function HealthPage() {
   const dayActivity = useActivityTarget(ownerId,date);
   const activeBudget = activityBudget(dailyTarget,data.steps,creditSteps,dayActivity.value);
   const {goals:macroGoalStore,supplements:nutritionSupplementStore}=useNutritionMacros(ownerId,date);
-  const renderSupplementDiary=()=> (<HealthNutritionSupplements key={"food-supplements:"+ownerId+":"+date} entries={nutritionSupplementStore.value}
+  const renderSupplementDiary=(fromLexicon=false)=> (<HealthNutritionSupplements key={"food-supplements:"+ownerId+":"+date+":"+(fromLexicon?lexiconSupplement.rev:0)}
+          initial={fromLexicon?lexiconSupplement.item:undefined} entries={nutritionSupplementStore.value}
           ready={nutritionSupplementStore.ready}
           onAdd={entry=>nutritionSupplementStore.value.length< supplementLimit &&
             nutritionSupplementStore.write(last=>last.length>=supplementLimit?last:[...last,entry])}
@@ -676,27 +640,35 @@ export default function HealthPage() {
           {localFoods.length > 4 && <button type="button" className="min-h-11 text-sm font-medium underline underline-offset-2" onClick={() => setFoodCount(foodCount >= localFoods.length ? 4 : foodCount + 4)}>
             {foodCount >= localFoods.length ? "Weniger anzeigen" : "Weitere anzeigen"}
           </button>}
-          {!favoritesOnly && foodQuery.trim().length >= 2 && <details className="rounded-lg border border-accent/20 p-2.5">
-            <summary className="cursor-pointer text-sm font-semibold">Markenprodukte online suchen</summary>
-            <div className="mt-2 grid gap-2">
-              <p className="text-xs text-muted">Nur dein Suchbegriff geht an Open Food Facts. Diese separate Suche umfasst alle Kategorien.</p>
-              <button type="button" className="btn-ghost px-3 text-sm" disabled={foodLoading} onClick={searchFoods}>{foodLoading ? "Suche läuft …" : "Markenprodukte suchen"}</button>
-              {foodError && <p role="status" className="text-xs text-muted">{foodError}</p>}
-              {foodResults.length > 0 && <select className={fieldClass} value={foodResults.includes(chosenFood as Food) ? String(foodResults.indexOf(chosenFood as Food)) : ""}
-                onChange={e => chooseFood(e.target.value === "" ? null : foodResults[Number(e.target.value)] ?? null)} aria-label="Markenprodukt auswählen">
-                <option value="">Markenprodukt auswählen</option>
-                {foodResults.map((food,i) => <option key={food.name} value={i}>{food.name.slice(0,70)} · {format(food.kcal)} kcal/100 g</option>)}
-              </select>}
-            </div>
-          </details>}
+          {!favoritesOnly && <HealthPublicProductSearch scope="foods" query={foodQuery} onUse={product=>{
+            if(product.food){chooseFood(product.food);return;}
+            chooseFood(null);
+            setMealName(product.title);
+            setMealAmount("");setMealKcal("");setMealProtein("");setMealCarbs("");setMealFat("");
+            setMealFormOpen(true);
+            requestAnimationFrame(()=>document.getElementById("health-meal-name")?.focus());
+          }}/>}
           {chosenFood && <>
             <div className="rounded-lg bg-accent/5 p-2.5">
               <p className="text-sm font-semibold">{chosenFood.name}</p>
               <p className="text-xs text-muted">{chosenFood.source ? <>
-                {chosenFood.source.kind === "reference" ? "Durchschnittswert · " : "Herstellerwert pro 100 g · "}
+                {chosenFood.source.kind === "reference" ? "Durchschnittswert · " : chosenFood.source.kind==="community"?"Online-Etikett pro 100 g · ":"Herstellerwert pro 100 g · "}
                 <a className="underline" href={chosenFood.source.href} target="_blank" rel="noreferrer">{chosenFood.source.label}</a>{chosenFood.source.code ? ` (${chosenFood.source.code})` : ""}
               </> : "category" in chosenFood ? "Integrierter Richtwert, kein Markenwert." : "Open Food Facts: Werte bitte mit der Packung abgleichen."}</p>
             </div>
+            {chosenFood.details?.some(value=>value!==null) && <details className="rounded-lg border border-accent/20 p-2.5" data-bodyquest-food-pro-details>
+              <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Weitere Nährwerte pro 100 g</summary>
+              <dl className="grid gap-1 pb-1 text-xs text-muted">
+                {foodDetailNutrients.map(([name,unit], i) => {
+                  const value=chosenFood.details?.[i];
+                  return typeof value==="number" ? <div key={name} className="flex items-start justify-between gap-2">
+                    <dt className="min-w-0 break-words">{name}</dt>
+                    <dd className="shrink-0 tabular-nums">{value.toLocaleString("de-DE",{maximumFractionDigits:4})} {unit}</dd>
+                  </div> : null;
+                })}
+              </dl>
+              <p className="text-xs text-muted">Bezugsmenge: 100 g essbarer Anteil. Fehlende Angaben sind keine Nullwerte.</p>
+            </details>}
             <label className="grid gap-1 text-sm">Menge (g)
               <input className={fieldClass} type="text" inputMode="decimal" maxLength={9} value={foodGrams} onChange={e => setFoodGrams(e.target.value)} />
             </label>
@@ -874,13 +846,17 @@ export default function HealthPage() {
       </div>
 
       <div hidden={view!=="health-lexicon"}><HealthLexicon onChooseFood={chooseLexiconFood} onChooseDrink={chooseLexiconDrink}
-        onOpenDrinks={event=>chooseLexiconDrink(event)} onOpenSupplements={event=>chooseView(event,"health-supplements")} /></div>
+        onOpenDrinks={event=>chooseLexiconDrink(event)} onOpenSupplements={(event,item)=>{
+          if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+          setLexiconSupplement(last=>({item,rev:last.rev+1}));
+          chooseView(event,"health-supplements");
+        }} /></div>
 
       <div hidden={view!=="health-supplements"}>
       <section className="card grid gap-3">
         <h2 id="health-supplements" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Pill className="text-accent" /> Supplements</h2>
         <HealthSupplementMicroDay entries={nutritionSupplementStore.value} ready={nutritionSupplementStore.ready}/>
-        {view==="health-supplements"&&renderSupplementDiary()}
+        {view==="health-supplements"&&renderSupplementDiary(true)}
         <details className="rounded-xl border border-accent/20 p-3">
         <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Einnahme-Checkliste ohne Nährwerte</summary>
         <p className="text-xs text-muted">Nur als Notiz. Wenn die Einnahme in der Tagesübersicht zählen soll, nutze oben „Supplement eintragen“.</p>
