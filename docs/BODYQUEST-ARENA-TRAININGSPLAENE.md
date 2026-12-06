@@ -1,0 +1,9 @@
+# Fertige Trainingspläne in der BodyQuest-Arena
+
+Unter **Workout-Vorlagen** gibt es jeweils zehn Pläne für Zuhause, Gym, Mobilität, Cardio und Regeneration. Es wird immer nur die gewählte Kategorie gezeigt. Im Zuhause- und Gym-Bereich lassen sich Ziel, Dauer und Geräte kombinieren; die anderen Bereiche zeigen direkt eine kurze Liste benannter Einheiten. Alle Pläne nennen die Übungen in der vorgesehenen Reihenfolge und zeigen die nötige Ausrüstung.
+
+- Die 17 bisherigen Kraftvorlagen behalten ihre Namen, Übungen, Ziele und IDs. Hinzu kommen drei Pläne mit Einsteigerfokus. Sätze und Wiederholungen bzw. Haltedauer sind bereits in der Vorschau sichtbar. **Vorlage zum Workout hinzufügen** fügt nur noch nicht gewählte Übungen hinzu; es startet und speichert nichts automatisch. Bestehende eigene Kopien bleiben verfügbar.
+- Mobilität, Cardio und Regeneration haben je zehn geführte Einheiten aus der vorhandenen Arena-Bibliothek. Richtzeiten sind freiwillig; man geht selbst zur nächsten Übung. Die vorhandene Technikansicht bleibt verfügbar. Diese Einheiten erzeugen weder XP noch Trainingseinträge und verändern keine Kraft-Entwürfe. Der normale Cardio-Timer bleibt separat verfügbar.
+- Kein individueller Trainingsplan, keine Reha-Empfehlung und keine Leistungsversprechen. Ruhiger Einstieg, kontrollierte Bewegung, freiwillige Pausen. Allgemeine Orientierung für Bewegungstempo und Ausklang: [CDC – Getting More Physically Active Minutes](https://www.cdc.gov/physical-activity/features/getting-more-active-minutes.html), [NHS – How to stretch after exercising](https://www.nhs.uk/live-well/exercise/how-to-stretch-after-exercising/).
+
+Prüfung: `node --test tests/*.test.mjs`, Fixture-Build und `scripts/test-arena-routine-picker-browser.mjs` sowie `scripts/test-saved-arena-workouts-browser.mjs`. Bestehende Arena-Zugangsregeln, XP und Server-API bleiben unverändert.

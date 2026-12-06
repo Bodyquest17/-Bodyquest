@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
+import { arenaGuide } from "../lib/arenaGuide.mjs";
+import { guidePlanGroups, guidePlanMinutes } from "../lib/arenaGuidePlans.mjs";
 import { arenaRoutines,filterArenaRoutines,routineExercises,mergeArenaExercises } from "../lib/arenaRoutines.mjs";
 
 const source=readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"utf8");
@@ -9,7 +11,7 @@ const {outputText}=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleK
 const {starterExercises}=await import("data:text/javascript;base64,"+Buffer.from(outputText).toString("base64"));
 
 test("templates are only made from currently supported exercises and know their categories",()=>{
-  assert.equal(arenaRoutines.length,17);
+  assert.equal(arenaRoutines.length,20);
   assert.deepEqual(arenaRoutines.slice(0,4).map(r=>r.id),["home-start","home-easy","gym-upper","gym-lower"]);
   assert.equal(new Set(arenaRoutines.map(r=>r.id)).size,arenaRoutines.length);
   assert.equal(new Set(arenaRoutines.map(r=>[...r.slugs].sort().join(","))).size,arenaRoutines.length);
@@ -32,10 +34,34 @@ test("adding a template preserves existing order and does not duplicate selectio
 });
 
 test("filters combine place, goal, time and equipment without changing the catalog",()=>{
-  assert.equal(filterArenaRoutines().length,17);
+  assert.equal(filterArenaRoutines().length,20);
   assert.deepEqual(filterArenaRoutines({place:"home",goal:"cardio",equipment:"none",maxMinutes:"15"}).map(r=>r.id),["home-low-impact"]);
   assert.deepEqual(filterArenaRoutines({place:"gym",goal:"upper",equipment:"dumbbells",maxMinutes:"15"}).map(r=>r.id),["gym-arm-dumbbell"]);
   assert.deepEqual(filterArenaRoutines({place:"home",equipment:"cable"}),[]);
   assert.equal(filterArenaRoutines({place:"gym",maxMinutes:"25"}).every(r=>r.minutes[1]<=25),true);
-  assert.equal(filterArenaRoutines({place:"home"}).length,8);
+  assert.equal(filterArenaRoutines({place:"home"}).length,10);
+});
+
+
+test("there are ten individual usable plans in each of five sections",()=>{
+  assert.equal(filterArenaRoutines({place:"gym"}).length,10);
+  const expected={mobility:"Mobilität",cardio:"Cardio",regeneration:"Regeneration"};
+  const bySlug=new Map(arenaGuide.map(e=>[e.slug,e]));
+  const guide=Object.entries(guidePlanGroups);
+  assert.deepEqual(guide.map(([category])=>category),Object.keys(expected));
+  const all=[...arenaRoutines,...guide.flatMap(([,plans])=>plans)];
+  assert.equal(all.length,50);
+  assert.equal(new Set(all.map(({id})=>id)).size,50);
+  assert.equal(new Set(all.map(({label})=>label)).size,50);
+  for(const [category,plans] of guide) {
+    assert.equal(plans.length,10,category);
+    assert.equal(new Set(plans.map(p=>p.steps.map(s=>s.slug+"/"+s.seconds).join(","))).size,10);
+    for(const plan of plans) {
+      assert.ok(plan.label.length<=60 && plan.gear.length>3 && plan.level);
+      assert.ok(plan.steps.length>=3 && plan.steps.length<=4);
+      assert.ok(plan.steps.every(s=>bySlug.get(s.slug)?.category===expected[category]));
+      assert.ok(plan.steps.every(s=>Number.isSafeInteger(s.seconds)&&s.seconds>=30&&s.seconds<=420));
+      assert.ok(guidePlanMinutes(plan)>=2 && guidePlanMinutes(plan)<=15);
+    }
+  }
 });
