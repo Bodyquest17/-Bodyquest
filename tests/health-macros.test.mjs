@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {exampleMacroGoals,netNutrition,nutrientBalance,nutritionStorageKey,parseMacroGoals,parseNutritionNumber,parseSupplements,supplementNutrition} from "../lib/health-macros.mjs";
+import {allocateMacroCalories,exampleMacroGoals,macroCalorieEstimate,macroSplitTotal,parseMacroSplitFields,resolveMacroGoals,netNutrition,nutrientBalance,nutritionStorageKey,parseMacroGoals,parseNutritionNumber,parseSupplements,supplementNutrition} from "../lib/health-macros.mjs";
 
 test("supplement packaging values scale by grams or servings without guessing unknown nutrients",()=>{
   const label={kcal:"360",protein:"80",carbs:"5,5",fat:"1"};
@@ -34,4 +34,26 @@ test("new local supplement storage is scoped by owner and date, and ignores dupl
   assert.equal(nutritionStorageKey("","supplements",day),null);
   const valid={id:"test-1",name:"Fixture Whey",mode:"grams",amount:25,kcal:90,protein:20,carbs:1.4,fat:0.3};
   assert.deepEqual(parseSupplements([null,valid,valid,{...valid,id:"bad",fat:-5}]),[valid]);
+});
+
+test("custom split previews exact share, 4/4/9 conversion, and unallocated calories",()=>{
+  const split=parseMacroSplitFields({protein:"30",carbs:"40",fat:"10"});
+  assert.equal(macroSplitTotal(split),80);
+  assert.deepEqual(allocateMacroCalories(2000,split),{pct:80,energy:{protein:600,carbs:800,fat:200},grams:{protein:150,carbs:200,fat:22.2},allocated:1600,remaining:400});
+  assert.deepEqual(resolveMacroGoals({split},2400),{protein:180,carbs:240,fat:26.7});
+  assert.deepEqual(resolveMacroGoals({split},0),{});
+  assert.deepEqual(resolveMacroGoals({split:{protein:30,carbs:0,fat:0}},2000),{protein:150});
+  assert.equal(macroCalorieEstimate({protein:150,carbs:200,fat:22.2}),1599.8);
+});
+test("custom split rejects over 100 including fractional edges, but keeps legacy and decimal commas",()=>{
+  const ok=parseMacroSplitFields({protein:"33,33",carbs:"33.33",fat:"33,34"});
+  assert.equal(macroSplitTotal(ok),100);
+  assert.equal(allocateMacroCalories(2000,ok).allocated,2000);
+  assert.equal(allocateMacroCalories(2000,{...ok,protein:33.34}),null);
+  assert.equal(allocateMacroCalories(2000,{protein:0,carbs:0,fat:0}),null);
+  assert.equal(parseMacroSplitFields({protein:"-1",carbs:"50",fat:"30"}),null);
+  assert.equal(parseMacroSplitFields({protein:"101",carbs:"0",fat:"0"}),null);
+  assert.equal(parseMacroSplitFields({protein:"33,333",carbs:"30",fat:"30"}),null);
+  assert.deepEqual(parseMacroGoals({split:ok,protein:140}),{split:ok});
+  assert.deepEqual(parseMacroGoals({split:{...ok,protein:90},protein:140}),{protein:140});
 });
