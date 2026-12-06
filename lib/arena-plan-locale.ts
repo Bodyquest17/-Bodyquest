@@ -77,3 +77,10 @@ export const ARENA_STARTER_FILTER_COPY:Record<HomeLanguage,readonly [string,stri
   uk:["Лише плани для початківців і легкі плани","Показує плани, позначені як початкові або легкі."],
   ru:["Только планы для новичков и щадящие планы","Показывает планы с отметкой для новичков или щадящие."],
 };
+
+
+export const ARENA_PLAN_RESET_COPY:Record<HomeLanguage,string> = {
+  de:"Alle Planfilter zurücksetzen",en:"Reset all plan filters",tr:"Tüm plan filtrelerini sıfırla",
+  ar:"إعادة ضبط كل فلاتر الخطط",fr:"Réinitialiser tous les filtres",es:"Restablecer todos los filtros",
+  it:"Azzera tutti i filtri",pl:"Wyczyść wszystkie filtry planów",uk:"Скинути всі фільтри планів",ru:"Сбросить все фильтры планов",
+};
