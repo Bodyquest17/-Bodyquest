@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CalendarDays } from "lucide-react";
+import {QuestWeekAgenda} from "@/components/QuestWeekAgenda";
 import { FeaturedWeeklyQuest } from "@/components/FeaturedWeeklyQuest";
 import type {WeeklyQuestNotice} from "@/lib/questReminder.mjs";
 import { goalLabel } from "@/lib/goals";
@@ -85,6 +86,15 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
     setCopy(null);setCopyTarget("");
   }
 
+  function editDay(index:number){
+    setEditing(true);
+    requestAnimationFrame(()=>{
+      const group=document.getElementById("quest-week-editor-day-"+index);
+      group?.querySelector("select")?.focus({preventScroll:true});
+      group?.scrollIntoView({block:"start"});
+    });
+  }
+
   const todayIndex = day ? weekDayIndex(day) : -1;
   const readiness = saved?.check?.day === day ? saved?.check?.value : undefined;
   const shownDay=selectedDay??todayIndex;
@@ -120,7 +130,7 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
           {weekDays.map(({index,label})=>{
             const slot=draft[index];
             const units=[slot,...slot.more??[]];
-            return <fieldset key={label} className="grid min-w-0 gap-2 rounded-lg border border-accent/20 p-2">
+            return <fieldset key={label} id={"quest-week-editor-day-"+index} className="grid min-w-0 scroll-m-4 gap-2 rounded-lg border border-accent/20 p-2">
               <legend className="px-1 text-sm font-semibold">{label}</legend>
               {units.map((unit,entry)=><div key={entry} className={entry>0?"grid min-w-0 gap-1.5 border-t border-accent/20 pt-2":"grid min-w-0 gap-1.5"}>
                 {units.length>1&&<div className="flex items-center justify-between gap-2 text-xs">
@@ -200,6 +210,7 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
         {nextIndex!==undefined&&nextIndex!==todayIndex&&<p className="break-words text-xs text-muted">
           Als Nächstes: {weekDays[nextIndex].label} · {weekDayDescription(saved.week[nextIndex])}
         </p>}
+        <QuestWeekAgenda week={saved.week} today={todayIndex} onEdit={editDay}/>
         <div role="group" aria-label="Wie fühlst du dich heute?" className="grid gap-1.5">
           <p className="text-sm font-semibold">Wie fühlst du dich heute?</p>
           <div className="flex flex-wrap gap-1.5">
