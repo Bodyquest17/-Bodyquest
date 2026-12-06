@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { Check, ListStart } from "lucide-react";
 import { ARENA_PLAN_COPY, ARENA_PLAN_DURATION_COPY, ARENA_PLAN_SEARCH_COPY, ARENA_PLAN_SECTIONS, ARENA_PLAN_RESET_COPY, ARENA_STARTER_FILTER_COPY, arenaPlanDuration, arenaPlanNumber, type ArenaPlanSection } from "@/lib/arena-plan-locale";
 import { homeDirection, type HomeLanguage } from "@/lib/home-locale";
+import {ArenaEnergyForecast} from "@/components/ArenaEnergyEstimate";
 import { ArenaGuidePlanPicker } from "@/components/ArenaGuidePlanPicker";
 import {guidePlanGroups,guidePlanMinutes,type GuidePlanCategory} from "@/lib/arenaGuidePlans.mjs";
 import {arenaGuide} from "@/lib/arenaGuide.mjs";
@@ -24,7 +25,7 @@ const clearStrengthFilters:Record<StrengthPlace,StrengthPlanFilters>={
 };
 const field = "field min-h-11 w-full min-w-0 text-sm";
 export type { ArenaPlanSection } from "@/lib/arena-plan-locale";
-type Props = {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void;ownerId:string|null};
+type Props = {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void;ownerId:string|null;age:number;weight:number};
 
 const guideExerciseNames=new Map(arenaGuide.map(item=>[item.slug,item.name]));
 const strengthIndex=makeArenaPlanSearchIndex(arenaRoutines,item=>[
@@ -107,12 +108,12 @@ export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{
       </div>
       {strength ? <div dir="ltr" lang="de"><StrengthPlans {...props} available={filtered[section]} filters={strengthFilters[section]}
         onFilters={next=>setStrengthFilters(old=>({...old,[section]:next}))} place={section} key={section}/></div> :
-        <ArenaGuidePlanPicker category={section as GuidePlanCategory} visiblePlans={filtered[section as GuidePlanCategory]} language={language} key={section}/>}
+        <ArenaGuidePlanPicker category={section as GuidePlanCategory} visiblePlans={filtered[section as GuidePlanCategory]} language={language} age={props.age} weight={props.weight} key={section}/>}
     </div>
   </details>;
 }
 
-function StrengthPlans({chosen,canAdd,onAdd,ownerId,place,available,filters,onFilters}:Props&{
+function StrengthPlans({chosen,canAdd,onAdd,ownerId,age,weight,place,available,filters,onFilters}:Props&{
   place:StrengthPlace;available:ArenaRoutine[];filters:StrengthPlanFilters;onFilters:(filters:StrengthPlanFilters)=>void;
 }) {
   const [picked,setPicked]=useState(arenaRoutines[0].id);
@@ -151,6 +152,7 @@ function StrengthPlans({chosen,canAdd,onAdd,ownerId,place,available,filters,onFi
           <p className="text-xs font-semibold text-accent">Ca. {routine.minutes.join("–")} Min. · {routine.level}</p>
           <p className="mt-1 text-xs text-muted">Benötigt: {routine.gear}</p>
           <p className="mt-1 text-sm text-muted">{routine.description}</p>
+          <ArenaEnergyForecast plan={routine} age={age} weight={weight}/>
         </div>
         <ol className="grid gap-1" aria-label="Übungen dieser Vorlage">
           {items.map(item=><li key={item.slug} className="flex items-start gap-1.5 rounded-lg border border-accent/20 px-2 py-1 text-xs text-muted">
