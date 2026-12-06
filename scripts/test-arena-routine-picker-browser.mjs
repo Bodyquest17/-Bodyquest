@@ -102,10 +102,25 @@ async function run(label,device,locked=false,checkLocales=false){
       assert.equal(await add.isDisabled(),true);
       assert.equal(await page.getByRole("heading",{name:"Aktives Workout",exact:true}).count(),0);
     }
+    await nav.getByRole("button",{name:"Gym",exact:true}).click();
+    await picker.getByLabel("Trainingsziel",{exact:true}).selectOption("upper");
+    await nav.getByRole("button",{name:"Zuhause",exact:true}).click();
+    assert.equal(await picker.getByLabel("Trainingsziel",{exact:true}).inputValue(),"cardio");
+    await picker.locator("summary",{hasText:"Geräte filtern"}).click();
     await picker.getByLabel("Verwendetes Gerät",{exact:true}).selectOption("cable");
+    await starter.check();
+    await planSearch.fill("Skater");
     assert.equal(await picker.getByText("0 passende Vorlagen").isVisible(),true);
-    await picker.getByRole("button",{name:"Vorlagenfilter zurücksetzen"}).click();
+    await picker.getByRole("button",{name:"Alle Planfilter zurücksetzen"}).click();
     assert.equal(await picker.getByText("10 passende Vorlagen").isVisible(),true);
+    assert.equal(await starter.isChecked(),false);
+    assert.equal(await time.inputValue(),"all");
+    assert.equal(await planSearch.inputValue(),"");
+    assert.equal(await picker.getByLabel("Trainingsziel",{exact:true}).inputValue(),"all");
+    assert.equal(await picker.getByLabel("Verwendetes Gerät",{exact:true}).inputValue(),"all");
+    assert.equal(await picker.getByRole("button",{name:"Alle Planfilter zurücksetzen"}).count(),0);
+    await nav.getByRole("button",{name:"Gym",exact:true}).click();
+    assert.equal(await picker.getByLabel("Trainingsziel",{exact:true}).inputValue(),"all");
     await page.getByRole("group",{name:"Arena-Kategorien"}).getByRole("button",{name:"Regeneration",exact:true}).click();
     assert.equal(await nav.getByRole("button",{name:"Regeneration",exact:true}).getAttribute("aria-pressed"),"true");
     const guide=picker.locator('[data-arena-guide-plans="regeneration"]');
@@ -119,7 +134,8 @@ async function run(label,device,locked=false,checkLocales=false){
     await time.selectOption("10");
     await planSearch.fill("keine passende vorlage 12345");
     await guide.getByText(/Schritt 1 von 3/).waitFor();
-    await picker.getByRole("button",{name:"Suche löschen",exact:true}).click();
+    await picker.getByRole("button",{name:"Alle Planfilter zurücksetzen",exact:true}).click();
+    await guide.getByText(/Schritt 1 von 3/).waitFor();
     await guide.getByRole("button",{name:"Nächste Übung",exact:true}).click();
     await guide.getByText(/Schritt 2 von 3/).waitFor();
     await guide.getByRole("button",{name:"Vorherige Übung",exact:true}).click();
