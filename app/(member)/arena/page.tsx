@@ -11,6 +11,8 @@ import { ArenaRoutinePicker, type ArenaPlanSection } from "@/components/ArenaRou
 import { arenaWorkoutDraftKey, restoreArenaWorkoutDraft, sanitizeArenaWorkoutDraft } from "@/lib/arenaWorkoutDraft.mjs";
 import { mergeArenaExercises } from "@/lib/arenaRoutines.mjs";
 import { ArenaHistory } from "@/components/ArenaHistory";
+import {ArenaEnergyBlock,ArenaExerciseForecast} from "@/components/ArenaEnergyEstimate";
+import {arenaTimedEnergy} from "@/lib/arena-energy.mjs";
 import { ArenaWorkoutSteps } from "@/components/ArenaWorkoutSteps";
 import { ArenaRestTimer } from "@/components/ArenaRestTimer";
 import { ArenaCardioTimer } from "@/components/ArenaCardioTimer";
@@ -35,6 +37,9 @@ useEffect(()=>{if(!profile)return;const sb=getSupabase();void sb.rpc("arena_has_
 const premium=(profile?.level||1)>=5&&!access;
 const [draftOwner,setDraftOwner]=useState<string|null>(null);
 const [started,setStarted]=useState(false);
+const [exerciseTimes,setExerciseTimes]=useState<Record<string,number>>({});
+const [lastEnergy,setLastEnergy]=useState<ReturnType<typeof arenaTimedEnergy>|null>(null);
+const estimateAge=Number(profile?.age),estimateWeight=Number(profile?.weight_kg);
 const [draftStorageOK,setDraftStorageOK]=useState(true);
 const [confirmDiscard,setConfirmDiscard]=useState(false);
 const persistedDraft=useRef<string|null>(null);
@@ -56,6 +61,8 @@ useEffect(()=>{
   }):[]);
   setDone(restored?.done??{});
   setWeights(restored?.weights??{});
+  setExerciseTimes(restored?.times??{});
+  setLastEnergy(null);
   setActive(false);
   setStarted(restored?.started??false);
   setConfirmDiscard(false);
@@ -64,7 +71,7 @@ useEffect(()=>{
 },[ownerId]);
 useEffect(()=>{
   if(!ownerId||draftOwner!==ownerId)return;
-  const snapshot=sanitizeArenaWorkoutDraft({slugs:chosen.map(item=>item.slug),targets:Object.fromEntries(chosen.map(({slug,sets,reps})=>[slug,{sets,reps}])),done,weights,started},starterExercises);
+  const snapshot=sanitizeArenaWorkoutDraft({slugs:chosen.map(item=>item.slug),targets:Object.fromEntries(chosen.map(({slug,sets,reps})=>[slug,{sets,reps}])),done,weights,times:exerciseTimes,started},starterExercises);
   const serialized=snapshot.slugs.length?JSON.stringify(snapshot):null;
   if(serialized===persistedDraft.current)return;
   try {
@@ -74,9 +81,13 @@ useEffect(()=>{
     persistedDraft.current=serialized;
     setDraftStorageOK(true);
   } catch { setDraftStorageOK(false); }
-},[ownerId,draftOwner,chosen,done,weights,started]);
+},[ownerId,draftOwner,chosen,done,weights,exerciseTimes,started]);
+function removeFromWorkout(slug:string){
+  setChosen(current=>current.filter(exercise=>exercise.slug!==slug));
+  setExerciseTimes(times=>{const next={...times};delete next[slug];return next;});
+}
 function clearDraft(){
-  setActive(false);setStarted(false);setChosen([]);setDone({});setWeights({});setConfirmDiscard(false);
+  setActive(false);setStarted(false);setChosen([]);setDone({});setWeights({});setExerciseTimes({});setConfirmDiscard(false);
 }
 const workoutHeading = useRef<HTMLHeadingElement>(null);
 useEffect(() => {
@@ -87,9 +98,13 @@ const guide = useMemo(() => findArenaGuide(category, query).filter(item=>matches
 const recoveryView=category==="regeneration";
 const completedSets = chosen.reduce((total, exercise) => total + (done[exercise.slug] ?? 0), 0);
 const completedExercises = chosen.filter(exercise => (done[exercise.slug] ?? 0) > 0).length;
+const energy=arenaTimedEnergy(chosen,done,exerciseTimes,estimateAge,estimateWeight);
+const showEnergy=(result:typeof energy)=>result.kcal!==null?<p className="text-sm text-accent" data-bodyquest-workout-energy-total>
+  {result.covered===result.total?"Workout-Schätzung":"Teilsumme als Schätzung"}: {result.kcal===0?"unter 1":"ca. "+result.kcal.toLocaleString("de-DE")} kcal zusätzlich · {result.covered} von {result.total} absolvierten Übungen mit Zeit.
+</p>:result.overlong?<p className="text-xs text-muted">Über 240 Minuten erfasst. Prüfe deine Übungszeiten für eine Workout-Schätzung.</p>:null;
 const hasDraft = chosen.length>0&&(started||completedSets>0||chosen.some(x=>Boolean(weights[x.slug])));
 async function redeem(){setBusy(true);setMsg("");try{const {data,error}=await getSupabase().rpc("arena_redeem_code",{p_code:code.trim()});if(error)throw error;if(!data)throw Error("Code ungültig oder nicht für dieses Konto bestimmt.");setAccess(true);setCode("");setMsg("Dein Zugang wurde freigeschaltet!");}catch(e){setMsg(e instanceof Error?e.message:"Freischaltung fehlgeschlagen");}finally{setBusy(false)}}
-async function finish(){if(!active||premium||busy||completedSets===0)return;setBusy(true);setMsg("");try{const {data,error}=await getSupabase().rpc("arena_complete_session",{p_exercises:chosen.map(x=>({slug:x.slug,sets:done[x.slug]||0,weight_kg:weights[x.slug]?Number(weights[x.slug]):null})),p_idempotency:crypto.randomUUID()});if(error)throw error;setMsg(`Workout gespeichert! +${data?.xp_awarded||0} Arena-XP`);clearDraft();setHistoryRefresh(n=>n+1);}catch(e){setMsg(e instanceof Error?e.message:"Speichern fehlgeschlagen. Bitte Datenbankmigration prüfen.");}finally{setBusy(false)}}
+async function finish(){if(!active||premium||busy||completedSets===0)return;setBusy(true);setMsg("");try{const {data,error}=await getSupabase().rpc("arena_complete_session",{p_exercises:chosen.map(x=>({slug:x.slug,sets:done[x.slug]||0,weight_kg:weights[x.slug]?Number(weights[x.slug]):null})),p_idempotency:crypto.randomUUID()});if(error)throw error;setLastEnergy(energy);setMsg(`Workout gespeichert! +${data?.xp_awarded||0} Arena-XP`);clearDraft();setHistoryRefresh(n=>n+1);}catch(e){setMsg(e instanceof Error?e.message:"Speichern fehlgeschlagen. Bitte Datenbankmigration prüfen.");}finally{setBusy(false)}}
 if(loading||(ownerId&&ownerId!==draftOwner))return <p className="card">Arena wird geladen…</p>;
 if(requestedExercise!==null&&!active) {
   if(!profile?.onboarding_done) return <p className="card">Bitte melde dich an oder vervollständige dein Profil, um die Übung anzusehen.</p>;
@@ -109,12 +124,14 @@ if(requestedExercise!==null&&!active) {
         <ArenaExerciseTechnique slug={exercise.slug} instructions={exercise.instructions} cue={"safety" in exercise ? exercise.safety : exercise.cue}/>
         {library?.source&&<a href={library.source} rel="noopener noreferrer" target="_blank" className="mt-2 inline-block text-xs text-accent underline">Fachquelle zur Bewegung</a>}
       </ArenaExerciseDetails>
+    {workout&&<ArenaExerciseForecast key={workout.slug} exercise={workout} age={estimateAge} weight={estimateWeight}/>}
     </article>:<p className="card" role="status">Diese Übung wurde nicht gefunden. In der Trainings-Arena kannst du nach Übungen suchen.</p>}
   </section>;
 }
-return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold uppercase tracking-widest text-accent">BodyQuest</p><h1 className="font-display text-3xl font-bold">Trainings-Arena</h1><p className="text-sm text-muted">Zusätzlich trainieren – ohne Druck, in deinem Tempo.</p></div>{!active&&<ArenaRoutinePicker language={language} section={planSection} onSection={setPlanSection} ownerId={profile?.onboarding_done?profile.id:null} chosen={chosen} canAdd={Boolean(profile?.onboarding_done) && !premium} onAdd={items=>setChosen(current=>mergeArenaExercises(current,items))}/>}
+return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold uppercase tracking-widest text-accent">BodyQuest</p><h1 className="font-display text-3xl font-bold">Trainings-Arena</h1><p className="text-sm text-muted">Zusätzlich trainieren – ohne Druck, in deinem Tempo.</p></div>{!active&&<ArenaRoutinePicker age={estimateAge} weight={estimateWeight} language={language} section={planSection} onSection={setPlanSection} ownerId={profile?.onboarding_done?profile.id:null} chosen={chosen} canAdd={Boolean(profile?.onboarding_done) && !premium} onAdd={items=>setChosen(current=>mergeArenaExercises(current,items))}/>}
 {msg&&<div className="card grid gap-2 border border-accent/30 text-sm"><p role="status">{msg}</p>
   {msg.startsWith("Workout gespeichert!")&&<>
+    {lastEnergy&&showEnergy(lastEnergy)}
     <Link href="/health#health-workout-calories" className="min-h-11 content-center text-accent underline underline-offset-4">Workout-Kalorien schätzen</Link>
     <Link href="/health#health-calories" className="min-h-11 content-center text-accent underline underline-offset-4">Kalorien und Makros für heute anpassen</Link>
   </>}
@@ -140,7 +157,9 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
   {(query.trim()||muscle!=="all")&&<p role="status" className="text-sm text-muted">{!recoveryView&&`${visible.length} ${visible.length===1?"Workout-Übung":"Workout-Übungen"} · `}{guide.length} {guide.length===1?"Anleitung":"Anleitungen"}</p>}
 </div>}
 {!active&&guide.length>0&&<a href="#arena-exercise-guide" className="btn-ghost w-full text-sm">Zur Übungsbibliothek · {guide.length} {guide.length===1?"Anleitung":"Anleitungen"}</a>}
-{active?<section className="card space-y-4"><h2 ref={workoutHeading} tabIndex={-1} className="scroll-m-4 text-xl font-bold">Aktives Workout</h2><p className="text-sm text-muted">Trage abgeschlossene Sätze ein. Du kannst jederzeit zur Übungsauswahl zurück.</p><p role="status" className="text-sm text-accent">{completedSets} {completedSets===1?"Satz":"Sätze"} erfasst · {completedExercises} von {chosen.length} Übungen</p><ArenaRestTimer/><ArenaWorkoutSteps exercises={chosen} busy={busy} renderExercise={x=><div className="rounded-xl border border-white/10 p-3" key={x.slug}><p className="font-semibold">{x.name}</p><p className="text-sm text-muted">Empfehlung: {x.sets} Sätze · {x.reps}</p><ArenaExerciseDetails slug={x.slug} label="Technik, Sicherheit & Muskeln" className="mt-2 text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails><div className="mt-2 flex items-center gap-2"><button type="button" className="btn-ghost min-h-11 min-w-11" aria-label={`Einen Satz abziehen: ${x.name}`} disabled={busy||!(done[x.slug]>0)} onClick={()=>setDone(d=>({...d,[x.slug]:Math.max(0,(d[x.slug]||0)-1)}))}>−</button><span className="min-w-20 text-center">{done[x.slug]||0} {done[x.slug]===1?"Satz":"Sätze"}</span><button type="button" className="btn-primary min-h-11 min-w-11" aria-label={`Einen Satz hinzufügen: ${x.name}`} disabled={busy||done[x.slug]>=20} onClick={()=>setDone(d=>({...d,[x.slug]:Math.min(20,(d[x.slug]||0)+1)}))}>+</button></div>{x.category==="gym"&&<input className="field mt-2" type="number" min="0" max="1000" step="0.5" disabled={busy} aria-label={`Gewicht in kg: ${x.name}`} placeholder="Gewicht in kg (optional)" value={weights[x.slug]||""} onChange={e=>setWeights(w=>({...w,[x.slug]:e.target.value}))}/>}</div>}/><button className="btn-primary w-full" disabled={busy||premium||completedSets===0} onClick={()=>void finish()}>Workout abschließen</button><button className="btn-ghost w-full" disabled={busy} onClick={()=>setActive(false)}>Zur Übungsauswahl</button></section>:<>{!recoveryView&&<><section className="card space-y-3"><h2 className="font-semibold">Mein Workout ({chosen.length} Übungen)</h2>{hasDraft&&<p {...draftLocale} className="text-sm text-muted">{draftStorageOK?draftSaved:draftUnavailable} {draftSaveOnFinish}</p>}<div className="flex flex-wrap gap-2">{chosen.map(x=><button className="rounded-lg border border-white/20 px-3 py-2 text-sm" key={x.slug} onClick={()=>setChosen(c=>c.filter(y=>y.slug!==x.slug))}>{x.name} ×</button>)}</div><button {...(hasDraft?draftLocale:{})} className="btn-primary w-full [overflow-wrap:anywhere]" disabled={!chosen.length||premium} onClick={()=>{setStarted(true);setActive(true);setMsg("");setConfirmDiscard(false)}}>{hasDraft?draftResume:"Workout starten"}</button>{hasDraft&&(!confirmDiscard?<button {...draftLocale} type="button" className="btn-ghost w-full text-sm [overflow-wrap:anywhere]" onClick={()=>setConfirmDiscard(true)}>{draftDiscard}</button>:<div {...draftLocale} className="space-y-2" role="group" aria-label={draftConfirm}><p className="text-xs text-muted">{draftExplanation}</p><div className="flex flex-wrap gap-2"><button type="button" className="btn-ghost text-sm" onClick={()=>setConfirmDiscard(false)}>{draftKeep}</button><button type="button" className="btn-ghost text-sm" onClick={clearDraft}>{draftRemove}</button></div></div>)}{!premium&&!chosen.length&&<p className="text-xs text-muted">Wähle unten mindestens eine Übung mit „+ Zum Workout“. Im Cardio-Tab kannst du den Timer ohne Übung starten.</p>}{premium&&<p className="text-xs text-muted">Eigene Workouts werden nach der Freischaltung verfügbar. Einzelübungen kannst du weiterhin ansehen.</p>}</section><div className="grid gap-3 sm:grid-cols-2">{visible.slice(0,visibleCount).map(x=><article className="card space-y-2 border border-white/10" key={x.slug}><div className="flex justify-between gap-2"><h3 className="font-semibold">{x.name}</h3><span className="text-xs text-accent">{x.difficulty}</span></div><p className="text-xs text-muted">{x.muscle} · {x.equipment}</p><p className="text-sm">{x.sets} × {x.reps}</p><ArenaExerciseDetails directLink slug={x.slug} label="Technik, Sicherheit & Muskeln" className="text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails><button className="btn-ghost w-full" disabled={premium} onClick={()=>setChosen(c=>c.some(y=>y.slug===x.slug)?c.filter(y=>y.slug!==x.slug):[...c,x])}>{chosen.some(y=>y.slug===x.slug)?"Entfernen":"+ Zum Workout"}</button></article>)}</div>
+{active?<section className="card space-y-4"><h2 ref={workoutHeading} tabIndex={-1} className="scroll-m-4 text-xl font-bold">Aktives Workout</h2><p className="text-sm text-muted">Trage abgeschlossene Sätze ein. Du kannst jederzeit zur Übungsauswahl zurück.</p><p role="status" className="text-sm text-accent">{completedSets} {completedSets===1?"Satz":"Sätze"} erfasst · {completedExercises} von {chosen.length} Übungen</p>{showEnergy(energy)}<ArenaRestTimer/><ArenaWorkoutSteps exercises={chosen} busy={busy} renderExercise={x=><div className="rounded-xl border border-white/10 p-3" key={x.slug}><p className="font-semibold">{x.name}</p><p className="text-sm text-muted">Empfehlung: {x.sets} Sätze · {x.reps}</p><ArenaExerciseDetails slug={x.slug} label="Technik, Sicherheit & Muskeln" className="mt-2 text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails><div className="mt-2 flex items-center gap-2"><button type="button" className="btn-ghost min-h-11 min-w-11" aria-label={`Einen Satz abziehen: ${x.name}`} disabled={busy||!(done[x.slug]>0)} onClick={()=>setDone(d=>({...d,[x.slug]:Math.max(0,(d[x.slug]||0)-1)}))}>−</button><span className="min-w-20 text-center">{done[x.slug]||0} {done[x.slug]===1?"Satz":"Sätze"}</span><button type="button" className="btn-primary min-h-11 min-w-11" aria-label={`Einen Satz hinzufügen: ${x.name}`} disabled={busy||done[x.slug]>=20} onClick={()=>setDone(d=>({...d,[x.slug]:Math.min(20,(d[x.slug]||0)+1)}))}>+</button></div>{(done[x.slug]??0)>0&&<ArenaEnergyBlock exercise={x} age={estimateAge} weight={estimateWeight} seconds={exerciseTimes[x.slug]??0}
+  onSeconds={seconds=>setExerciseTimes(times=>({...times,[x.slug]:seconds}))}/>}
+{x.category==="gym"&&<input className="field mt-2" type="number" min="0" max="1000" step="0.5" disabled={busy} aria-label={`Gewicht in kg: ${x.name}`} placeholder="Gewicht in kg (optional)" value={weights[x.slug]||""} onChange={e=>setWeights(w=>({...w,[x.slug]:e.target.value}))}/>}</div>}/><button className="btn-primary w-full" disabled={busy||premium||completedSets===0} onClick={()=>void finish()}>Workout abschließen</button><button className="btn-ghost w-full" disabled={busy} onClick={()=>setActive(false)}>Zur Übungsauswahl</button></section>:<>{!recoveryView&&<><section className="card space-y-3"><h2 className="font-semibold">Mein Workout ({chosen.length} Übungen)</h2>{hasDraft&&<p {...draftLocale} className="text-sm text-muted">{draftStorageOK?draftSaved:draftUnavailable} {draftSaveOnFinish}</p>}<div className="flex flex-wrap gap-2">{chosen.map(x=><button className="rounded-lg border border-white/20 px-3 py-2 text-sm" key={x.slug} onClick={()=>removeFromWorkout(x.slug)}>{x.name} ×</button>)}</div><button {...(hasDraft?draftLocale:{})} className="btn-primary w-full [overflow-wrap:anywhere]" disabled={!chosen.length||premium} onClick={()=>{setStarted(true);setActive(true);setMsg("");setConfirmDiscard(false)}}>{hasDraft?draftResume:"Workout starten"}</button>{hasDraft&&(!confirmDiscard?<button {...draftLocale} type="button" className="btn-ghost w-full text-sm [overflow-wrap:anywhere]" onClick={()=>setConfirmDiscard(true)}>{draftDiscard}</button>:<div {...draftLocale} className="space-y-2" role="group" aria-label={draftConfirm}><p className="text-xs text-muted">{draftExplanation}</p><div className="flex flex-wrap gap-2"><button type="button" className="btn-ghost text-sm" onClick={()=>setConfirmDiscard(false)}>{draftKeep}</button><button type="button" className="btn-ghost text-sm" onClick={clearDraft}>{draftRemove}</button></div></div>)}{!premium&&!chosen.length&&<p className="text-xs text-muted">Wähle unten mindestens eine Übung mit „+ Zum Workout“. Im Cardio-Tab kannst du den Timer ohne Übung starten.</p>}{premium&&<p className="text-xs text-muted">Eigene Workouts werden nach der Freischaltung verfügbar. Einzelübungen kannst du weiterhin ansehen.</p>}</section><div className="grid gap-3 sm:grid-cols-2">{visible.slice(0,visibleCount).map(x=><article className="card space-y-2 border border-white/10" key={x.slug}><div className="flex justify-between gap-2"><h3 className="font-semibold">{x.name}</h3><span className="text-xs text-accent">{x.difficulty}</span></div><p className="text-xs text-muted">{x.muscle} · {x.equipment}</p><p className="text-sm">{x.sets} × {x.reps}</p><ArenaExerciseForecast exercise={x} age={estimateAge} weight={estimateWeight}/><ArenaExerciseDetails directLink slug={x.slug} label="Technik, Sicherheit & Muskeln" className="text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails><button className="btn-ghost w-full" disabled={premium} onClick={()=>{if(chosen.some(y=>y.slug===x.slug))removeFromWorkout(x.slug);else setChosen(c=>c.some(y=>y.slug===x.slug)?c:[...c,x]);}}>{chosen.some(y=>y.slug===x.slug)?"Entfernen":"+ Zum Workout"}</button></article>)}</div>
 {visible.length>visibleCount&&<button type="button" className="btn-ghost w-full" onClick={()=>setVisibleCount(n=>n+12)}>Weitere Workout-Übungen anzeigen</button>}
 </>}
 {!visible.length&&!guide.length&&<div className="card space-y-2">
