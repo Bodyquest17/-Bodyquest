@@ -36,10 +36,10 @@ try {
       await planner.getByText("Heute: Montag · Padel um 19:00",{exact:true}).waitFor();
       await planner.getByText("Sporttage und Erholung ändern",{exact:true}).click();
       const monday=planner.getByRole("group",{name:"Montag",exact:true});
-      const copy=monday.getByRole("button",{name:"Einheit 1 am Montag kopieren",exact:true});
+      const copy=monday.getByRole("button",{name:"Einheit 1 am Montag kopieren oder verschieben",exact:true});
       await copy.click();
       const helper=monday.locator("[data-bodyquest-week-copy-unit]");
-      const target=helper.getByLabel("Auf welchen Tag kopieren?",{exact:true});
+      const target=helper.getByLabel("Zieltag auswählen",{exact:true});
       assert.equal(await target.locator("option[value='1']").evaluate(option=>option.disabled),true);
       assert.equal(await target.locator("option[value='0']").count(),0);
       await target.selectOption("2");
@@ -47,6 +47,12 @@ try {
       await monday.getByText(/Nach Mittwoch kopiert/).waitFor();
       const read=()=>page.evaluate(uid=>JSON.parse(localStorage.getItem("bodyquest-quest-week:"+uid)),uid);
       assert.equal((await read()).week[2].more,undefined);
+      const wednesday=planner.getByRole("group",{name:"Mittwoch",exact:true});
+      const wednesdayFirstTime=wednesday.getByLabel("Uhrzeit am Mittwoch",{exact:true});
+      await wednesdayFirstTime.fill("19:00");
+      await wednesday.getByText(/starten zur gleichen Uhrzeit: 19:00 Uhr/).waitFor();
+      await wednesdayFirstTime.fill("18:00");
+      await wednesday.getByText(/starten zur gleichen Uhrzeit/).waitFor({state:"detached"});
       await copy.click();
       assert.equal(await target.locator("option[value='2']").evaluate(option=>option.disabled),true);
       await planner.getByRole("button",{name:"Wochenplan speichern",exact:true}).click();
@@ -59,9 +65,33 @@ try {
       assert.equal(saved.week[1].kind,"recovery");
       assert.equal(saved.week[2].kind,"football");
       assert.deepEqual(saved.week[2].more,[{kind:"other",time:"19:00",sport:"Padel"}]);
+      await planner.getByText("Sporttage und Erholung ändern",{exact:true}).click();
+      await copy.click();
+      assert.equal(await target.locator("option[value='2']").evaluate(option=>option.disabled),true);
+      await target.selectOption("3");
+      await helper.getByRole("button",{name:"Auf diesen Tag verschieben",exact:true}).click();
+      await monday.getByText(/Nach Donnerstag verschoben/).waitFor();
+      assert.equal((await read()).week[0].sport,"Padel");
+      await planner.getByRole("button",{name:"Wochenplan speichern",exact:true}).click();
+      await page.reload();
+      await dayPicker.getByRole("button",{name:"Donnerstag: Padel um 19:00",exact:true}).waitFor();
+      const afterMove=await read();
+      assert.equal(afterMove.week[0].kind,"flexible");
+      assert.deepEqual(afterMove.week[3],{kind:"other",time:"19:00",sport:"Padel"});
+      assert.deepEqual(afterMove.week[2],saved.week[2]);
+      const summary=planner.getByText("Sporttage und Erholung ändern",{exact:true});
+      await summary.click();
+      const thursdayTime=planner.getByLabel("Uhrzeit am Donnerstag",{exact:true});
+      await thursdayTime.fill("20:30");
+      await planner.getByRole("button",{name:"Änderungen verwerfen",exact:true}).click();
+      await planner.getByText("Ungespeicherte Änderungen verworfen.",{exact:true}).waitFor();
+      await page.waitForFunction(()=>document.activeElement?.tagName==="SUMMARY");
+      assert.deepEqual(await read(),afterMove);
+      await summary.click();
+      assert.equal(await thursdayTime.inputValue(),"19:00");
       assert.deepEqual(writes,[]);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
-      console.log("Weekly unit copy "+name+": preserved original and target, blocked rest day and duplicate, draft then explicit save.");
+      console.log("Weekly unit transfer "+name+": preserved original and target, blocked rest day and duplicate, draft then explicit save.");
     } finally {await context.close();}
   }
 } finally {await browser.close();}
