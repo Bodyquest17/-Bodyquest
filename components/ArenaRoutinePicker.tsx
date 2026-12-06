@@ -2,20 +2,21 @@
 
 import { useMemo, useRef, useState } from "react";
 import { Check, ListStart } from "lucide-react";
-import { ARENA_PLAN_COPY, ARENA_PLAN_SEARCH_COPY, ARENA_PLAN_SECTIONS, arenaPlanNumber, type ArenaPlanSection } from "@/lib/arena-plan-locale";
+import { ARENA_PLAN_COPY, ARENA_PLAN_DURATION_COPY, ARENA_PLAN_SEARCH_COPY, ARENA_PLAN_SECTIONS, arenaPlanDuration, arenaPlanNumber, type ArenaPlanSection } from "@/lib/arena-plan-locale";
 import { homeDirection, type HomeLanguage } from "@/lib/home-locale";
 import { ArenaGuidePlanPicker } from "@/components/ArenaGuidePlanPicker";
-import {guidePlanGroups,type GuidePlanCategory} from "@/lib/arenaGuidePlans.mjs";
+import {guidePlanGroups,guidePlanMinutes,type GuidePlanCategory} from "@/lib/arenaGuidePlans.mjs";
 import {arenaGuide} from "@/lib/arenaGuide.mjs";
 import {makeArenaPlanSearchIndex,searchArenaPlans} from "@/lib/arenaPlanSearch.mjs";
 import { SavedArenaWorkouts } from "@/components/SavedArenaWorkouts";
 import { starterExercises, type Exercise } from "@/lib/arenaExercises";
 import {
-  arenaRoutines,filterArenaRoutines,routineEquipment,routineExercises,routineGoals,routineTimes,
-  type ArenaRoutine,type RoutineEquipment,type RoutineGoal,type RoutineTime,
+  arenaRoutines,filterArenaRoutines,routineEquipment,routineExercises,routineGoals,
+  type ArenaRoutine,type RoutineEquipment,type RoutineGoal,
 } from "@/lib/arenaRoutines.mjs";
 
-const timeOptions = ["all","15","25","35"] as const;
+const timeOptions = ["all","10","15","25","35"] as const;
+type PlanTime=typeof timeOptions[number];
 const field = "field min-h-11 w-full min-w-0 text-sm";
 export type { ArenaPlanSection } from "@/lib/arena-plan-locale";
 type Props = {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void;ownerId:string|null};
@@ -38,14 +39,18 @@ export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{
   const [summary,intro,group,...labels]=ARENA_PLAN_COPY[language];
   const strength = section==="home"||section==="gym";
   const [query,setQuery]=useState("");
+  const [maxMinutes,setMaxMinutes]=useState<PlanTime>("all");
   const input=useRef<HTMLInputElement>(null);
   const [searchLabel,searchHint,clearLabel]=ARENA_PLAN_SEARCH_COPY[language];
   const numbers=arenaPlanNumber(language);
+  const [durationLabel,allTimes,upTo,timeHint]=ARENA_PLAN_DURATION_COPY[language];
+  const filteredView=!!query.trim()||maxMinutes!=="all";
   const filtered=useMemo(()=>{
-    const routines=searchArenaPlans(strengthIndex,query);
-    return {routines,mobility:searchArenaPlans(guideIndexes.mobility,query),cardio:searchArenaPlans(guideIndexes.cardio,query),
-      regeneration:searchArenaPlans(guideIndexes.regeneration,query)};
-  },[query]);
+    const fits=(minutes:number)=>maxMinutes==="all"||minutes<=Number(maxMinutes);
+    const routines=searchArenaPlans(strengthIndex,query).filter(item=>fits(item.minutes[1]));
+    const guides=(category:GuidePlanCategory)=>searchArenaPlans(guideIndexes[category],query).filter(item=>fits(guidePlanMinutes(item)));
+    return {routines,mobility:guides("mobility"),cardio:guides("cardio"),regeneration:guides("regeneration")};
+  },[query,maxMinutes]);
   return <details id="arena-workout-templates" lang={language} dir={homeDirection(language)} className="card scroll-m-4">
     <summary className="min-h-11 cursor-pointer py-2 font-semibold text-accent"><ListStart size={18} aria-hidden="true" className="me-2 inline"/> {summary}</summary>
     <div className="mt-2 grid gap-2.5">
@@ -58,14 +63,23 @@ export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{
         <p id="arena-plan-search-hint" className="text-xs text-muted">{searchHint}</p>
         {query&&<button type="button" className="btn-ghost min-h-11 justify-self-start text-xs" onClick={()=>{setQuery("");input.current?.focus();}}>{clearLabel}</button>}
       </div>
+      <label className="grid gap-1 text-xs font-semibold">{durationLabel}
+        <select aria-label={durationLabel} aria-describedby="arena-plan-duration-hint" className={field}
+          value={maxMinutes} onChange={event=>setMaxMinutes(event.target.value as PlanTime)} data-bodyquest-plan-duration>
+          {timeOptions.map(time=><option key={time} value={time}>
+            {time==="all"?allTimes:upTo.replace("{time}",arenaPlanDuration(Number(time)*60,language))}
+          </option>)}
+        </select>
+      </label>
+      <p className="text-xs text-muted" id="arena-plan-duration-hint">{timeHint}</p>
       <div role="group" aria-label={group} className="flex flex-wrap gap-1.5">
         {ARENA_PLAN_SECTIONS.map((id,i)=>{
           const n=id==="home"||id==="gym"?filtered.routines.filter(item=>item.place===id).length:filtered[id].length;
           return <button type="button" key={id} aria-label={labels[i]} aria-pressed={section===id} onClick={()=>onSection(id)}
-            className={`${section===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-sm`}>{labels[i]}{query.trim()&&<span aria-hidden="true"> · {numbers.format(n)}</span>}</button>;
+            className={`${section===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-sm`}>{labels[i]}{filteredView&&<span aria-hidden="true"> · {numbers.format(n)}</span>}</button>;
         })}
       </div>
-      {strength ? <div dir="ltr" lang="de"><StrengthPlans {...props} searchMatches={filtered.routines} clearSearch={()=>setQuery("")} place={section} key={section}/></div> :
+      {strength ? <div dir="ltr" lang="de"><StrengthPlans {...props} searchMatches={filtered.routines} clearSearch={()=>{setQuery("");setMaxMinutes("all");}} place={section} key={section}/></div> :
         <ArenaGuidePlanPicker category={section as GuidePlanCategory} visiblePlans={filtered[section as GuidePlanCategory]} language={language} key={section}/>}
     </div>
   </details>;
@@ -75,16 +89,15 @@ function StrengthPlans({chosen,canAdd,onAdd,ownerId,place,searchMatches,clearSea
   const [picked,setPicked]=useState(arenaRoutines[0].id);
   const [goal,setGoal]=useState<RoutineGoal>("all");
   const [equipment,setEquipment]=useState<RoutineEquipment>("all");
-  const [maxMinutes,setMaxMinutes]=useState<RoutineTime>("all");
   const [notice,setNotice]=useState("");
-  const available=filterArenaRoutines({place,goal,equipment,maxMinutes}).filter(item=>searchMatches.includes(item));
+  const available=filterArenaRoutines({place,goal,equipment}).filter(item=>searchMatches.includes(item));
   const routine=available.find(item=>item.id===picked) ?? available[0];
   const items=routine ? routineExercises(routine,starterExercises) : [];
   const selected=new Set(chosen.map(item=>item.slug));
   const additions=items.filter(item=>!selected.has(item.slug));
 
   function reset(){
-    clearSearch();setGoal("all");setEquipment("all");setMaxMinutes("all");
+    clearSearch();setGoal("all");setEquipment("all");
     setPicked(arenaRoutines[0].id);setNotice("");
   }
 
@@ -96,13 +109,8 @@ function StrengthPlans({chosen,canAdd,onAdd,ownerId,place,searchMatches,clearSea
           </select>
         </label>
       <details className="rounded-lg border border-accent/20 p-2.5">
-        <summary className="cursor-pointer text-sm font-medium">Zeit & Geräte filtern</summary>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <label className="grid min-w-0 gap-1 text-xs font-semibold">Ungefähre Dauer
-            <select aria-label="Ungefähre Dauer" className={field} value={maxMinutes} onChange={event=>{setMaxMinutes(event.target.value as RoutineTime);setNotice("");}}>
-              {timeOptions.map(id=><option key={id} value={id}>{routineTimes[id]}</option>)}
-            </select>
-          </label>
+        <summary className="cursor-pointer text-sm font-medium">Geräte filtern</summary>
+        <div className="mt-2">
           <label className="grid min-w-0 gap-1 text-xs font-semibold">Verwendetes Gerät
             <select aria-label="Verwendetes Gerät" className={field} value={equipment} onChange={event=>{setEquipment(event.target.value as RoutineEquipment);setNotice("");}}>
               {Object.entries(routineEquipment).map(([id,label])=><option key={id} value={id}>{label}</option>)}
