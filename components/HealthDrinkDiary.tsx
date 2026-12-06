@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect,useMemo,useRef,useState} from "react";
+import {foodMicrosForPortion} from "@/lib/daily-micros.mjs";
 import { drinkStorageKey,drinkLimit,brandedDrinkCount,drinkBrands,drinkGroups,drinkGroupNames,parseDrinkVolume,parseDrinkEntries,computeDrinkNutrition,searchDiaryDrinks,recentDrinkPortions,recentDrinkStorageKeys,type DrinkChoice,type DrinkEntry,type RecentDrinkPortion } from "@/lib/healthDrinks.mjs";
 import {DrinkLabelExtras,HealthPublicProductSearch} from "@/components/HealthPublicProductSearch";
 import type {PublicProduct} from "@/lib/public-product-search.mjs";
@@ -126,8 +127,8 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
         <p className="text-xs text-muted">{repeat.nutrition?describe(repeat.nutrition,repeat.upper):"Nur Trinkmenge; Nährwerte nicht erfasst."}</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-primary min-h-11 text-xs" disabled={!diary.ready||diary.entries.length>=drinkLimit} onClick={()=>{
-            const {name,ml,nutrition,upper,sourceCode}=repeat;
-            if(add({name,ml,nutrition,...(upper?{upper}:{}),...(sourceCode?{sourceCode}:{})})){
+            const {name,ml,nutrition,upper,sourceCode,micros}=repeat;
+            if(add({name,ml,nutrition,...(upper?{upper}:{}),...(sourceCode?{sourceCode}:{}),...(micros?{micros}:{})})){
               repeatButtons.current.get(repeat.recencyKey)?.focus();
               setRepeatKey(null);
             }
@@ -141,7 +142,8 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
       <form className="mt-2 grid min-w-0 gap-2" onSubmit={event=>{
         event.preventDefault();
         if(!canAdd||validVolume===null||!title)return;
-        if(add({name:title,ml:validVolume,nutrition:preview,...(kind==="catalog"&&coreUpper.length?{upper:coreUpper}:{}),...(kind==="catalog"&&sourceCode?{sourceCode}:{})})){setMl("");setGrams("");}
+        const micros=kind==="catalog"&&preview&&selected?.basis==="per100g"?foodMicrosForPortion(selected,parseDrinkVolume(grams)??undefined):{};
+        if(add({name:title,ml:validVolume,nutrition:preview,...(Object.keys(micros).length?{micros}:{}),...(kind==="catalog"&&coreUpper.length?{upper:coreUpper}:{}),...(kind==="catalog"&&sourceCode?{sourceCode}:{})})){setMl("");setGrams("");}
       }}>
         <label className="grid gap-1 text-xs">Nährwerte
           <select aria-label="Nährwerte" className={fields} value={kind} onChange={event=>{setKind(event.target.value as typeof kind);setOnline(null);}}>
