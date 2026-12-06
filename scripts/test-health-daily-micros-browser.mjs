@@ -41,6 +41,15 @@ try {
       await page.getByLabel("Menge (g)",{exact:true}).fill(grams);
       await page.getByRole("button",{name:"Nährwerte übernehmen",exact:true}).click();
     }
+    await page.goto(origin+"/health#health-food");
+    const compact=page.locator("[data-bodyquest-food-overview-compact]");
+    await compact.getByText("Mikronährstoffe: Tagesbilanz",{exact:true}).waitFor();
+    assert.equal(await compact.getByText(/Mikronährstoffe aus Supplements/).count(),0);
+    assert.equal(await compact.getByText(/Einzelne Lebensmittel auswählen/).count(),0);
+    assert.equal(await compact.getByText("Katalog und Barcode",{exact:true}).isVisible(),false);
+    assert.equal(await compact.getByText(/Supplement eintragen/).first().isVisible(),true);
+    await page.goto(origin+"/health#health-supplements");
+    await page.getByText(/Mikronährstoffe aus Supplements/).waitFor();
     await selectTofu("150");
     await page.getByText("Bekannte Mikronährstoffe aus der gewählten Portion werden mitgespeichert.",{exact:true}).waitFor();
     await page.getByRole("button",{name:"Mahlzeit speichern",exact:true}).click();

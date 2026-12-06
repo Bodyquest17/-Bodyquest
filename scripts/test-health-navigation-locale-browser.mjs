@@ -24,7 +24,6 @@ try {
     const page=await context.newPage();
     await page.goto(origin+"/health#health-food-search");
     const search=page.locator("#health-food-search");
-    await page.getByText("Einzelne Lebensmittel auswählen",{exact:true}).click();
     await search.waitFor();
     await search.fill("Reis");
     const shell=page.locator("[data-bodyquest-health-topics]");

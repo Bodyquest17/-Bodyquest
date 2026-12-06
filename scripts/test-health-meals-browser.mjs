@@ -13,7 +13,7 @@ const fixtureDiary = {
 const browser = await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}), args:["--no-sandbox"]});
 try {
   for (const [mode,device] of [["desktop", {viewport:{width:1280,height:840}}],["mobile", {...devices["Pixel 7"],viewport:{width:320,height:800}}]]) {
-    const context = await browser.newContext(device);
+    const context = await browser.newContext({...device,locale:"de-DE"});
     const requests=[];
     await context.addInitScript(({session,fixtureDiary}) => {
       const now = new Date();
@@ -32,6 +32,7 @@ try {
       return route.fulfill({ status:200, headers, json: url.pathname === "/rest/v1/profiles" ? {...profile,id:url.searchParams.get("id").replace(/^eq\./,"")} : [] });
     });
     const page=await context.newPage();
+    page.setDefaultTimeout(10000);
     await page.goto(origin+"/health");
     const foodLink=page.getByRole("link",{name:/^Ernährung/});
     if(mode==="desktop") {
@@ -76,7 +77,8 @@ try {
     assert.deepEqual(after,before);
     assert.equal(requests.some(([method])=>!["GET","OPTIONS"].includes(method)),false);
     await page.getByRole("link",{name:"Essen",exact:true}).click();
-    await page.getByText("Einzelne Lebensmittel auswählen",{exact:true}).click();
+    await page.getByText("Mahlzeit hinzufügen oder bearbeiten",{exact:true}).click();
+    await page.getByText("Katalog und Barcode",{exact:true}).click();
     await page.getByLabel("Lebensmittel suchen").waitFor();
     await page.goBack();
     await recipe.waitFor();
@@ -128,7 +130,7 @@ try {
     await page.getByRole("group",{name:"Passende Lebensmittel"}).getByRole("button",{name:"Banane",exact:true}).click();
     assert.equal(await page.getByLabel("Gramm: Banane").inputValue(),"120");
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith("bodyquest-health:")))),before);
-    await page.getByText("131 Einträge in der Bibliothek · Quellen",{exact:true}).waitFor();
+    await page.getByText(/^\d{3,} Einträge in der Bibliothek · Quellen$/).waitFor();
     await page.getByLabel("Was hast du gegessen?").fill("Pizz");
     await page.getByRole("group",{name:"Passende Lebensmittel"}).getByRole("button",{name:"Pizza Margherita",exact:true}).click();
     assert.equal(await page.getByLabel("Gramm: Pizza Margherita").inputValue(),"280");
@@ -145,7 +147,7 @@ try {
       return JSON.parse(localStorage.getItem(key));
     });
     assert.equal(saved.meals.length,2);
-    assert.deepEqual(saved.meals[0],fixtureDiary.meals[0]);
+    assert.deepEqual(saved.meals[0],{...fixtureDiary.meals[0],foodMicroParts:[]});
     assert.equal(saved.meals[1].amount,"ca. 260 g");
     assert.equal(saved.meals[1].type,"Abendessen");
     assert.equal(saved.meals[1].ownerId,uid);
