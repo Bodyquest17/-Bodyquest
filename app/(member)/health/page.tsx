@@ -171,7 +171,14 @@ export default function HealthPage() {
   },[view]);
   const currentGroup = healthGroupFor(view);
   useEffect(() => {
-    const sync = () => setView(resolveHealthView(window.location.hash));
+    const sync = () => {
+      const hash=window.location.hash;
+      setView(resolveHealthView(hash));
+      if(hash==="#health-food-search"||hash==="#health-food-picker"){
+        setMealFormOpen(true);
+        setFoodPickerOpen(true);
+      }
+    };
     sync();
     window.addEventListener("hashchange",sync);
     window.addEventListener("popstate",sync);
@@ -233,6 +240,7 @@ export default function HealthPage() {
   const [foodQuery, setFoodQuery] = useState("");
   const [foodCount, setFoodCount] = useState(4);
   const foodPicker = useRef<HTMLDetailsElement>(null);
+  const [foodPickerOpen,setFoodPickerOpen]=useState(false);
   const pendingFoodSelection = useRef(false);
   useEffect(() => {
     if (view !== "health-food" || !pendingFoodSelection.current) return;
@@ -316,7 +324,8 @@ export default function HealthPage() {
     setFavoritesOnly(false);
     chooseFood(food);
     pendingFoodSelection.current = true;
-    if (foodPicker.current) foodPicker.current.open = true;
+    setMealFormOpen(true);
+    setFoodPickerOpen(true);
     chooseView(event, "health-food");
   }
   function chooseLexiconDrink(event:MouseEvent<HTMLAnchorElement>, drink?:DrinkChoice) {
@@ -600,7 +609,7 @@ export default function HealthPage() {
       <div hidden={view!=="health-coach"}><HealthCoach /></div>
 
       <div hidden={view!=="health-food"}>
-      <section className="card grid gap-4">
+      <section className="card grid gap-4" data-bodyquest-food-overview-compact>
         <h2 id="health-food" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> Ernährung</h2>
         <Link href="/pro-tipps" className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           Pro-Tipp: Mimouns Geheimtipps
@@ -622,7 +631,6 @@ export default function HealthPage() {
           supplements={nutritionSupplementStore.value} age={age} goals={microGoals.value}
           ready={ready&&nutritionSupplementStore.ready&&drinkDiary.ready} goalsReady={microGoals.ready}
           onSaveGoals={next=>microGoals.write(()=>next)}/>}
-        <HealthSupplementMicroDay entries={nutritionSupplementStore.value} ready={nutritionSupplementStore.ready}/>
         {view==="health-food"&&renderSupplementDiary()}
         {ownerId&&<HealthRecentMeals key={"recent-meals:"+ownerId+":"+date} meals={recent.owner===ownerId?recent.meals:[]} date={date} today={today}
           onSave={meal=>save({...data,meals:[...data.meals,{...meal,id:crypto.randomUUID(),ownerId}]},true)} />}
@@ -631,10 +639,13 @@ export default function HealthPage() {
           const foodMicroParts=ingredients.map(({food,grams})=>foodMicrosForPortion(food,computeHealthPortion(food,grams)?.grams));
           return save({...data, meals:[...data.meals,{...nutrients,id:crypto.randomUUID(),type:mealType,ownerId:ownerId || undefined,name,foodMicroParts,amount:`ca. ${format(grams)} g`}]},true);
         }} />
-        <details ref={foodPicker} className="rounded-xl border border-accent/20 p-3">
-          <summary className="cursor-pointer font-semibold">Einzelne Lebensmittel auswählen</summary>
+        <details className="rounded-xl border border-accent/20 p-3" open={mealFormOpen} onToggle={event => setMealFormOpen(event.currentTarget.open)}>
+          <summary className="cursor-pointer font-semibold">Mahlzeit hinzufügen oder bearbeiten</summary>
+          <div className="mt-3 grid gap-2">
+        <details ref={foodPicker} open={foodPickerOpen} onToggle={event=>setFoodPickerOpen(event.currentTarget.open)} className="rounded-xl border border-accent/20 p-3">
+          <summary className="cursor-pointer font-semibold">Katalog und Barcode</summary>
         <div className="mt-3 grid gap-3" aria-labelledby="health-food-picker">
-          <h3 id="health-food-picker" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 font-semibold"><Search size={18} aria-hidden="true" /> Lebensmittel auswählen</h3>
+          <h3 id="health-food-picker" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 font-semibold"><Search size={18} aria-hidden="true" /> Lebensmittelkatalog</h3>
           {favoritesReady && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <button type="button" className={`${favoritesOnly ? "btn-primary" : "btn-ghost"} min-h-11 px-3 text-sm`}
               aria-pressed={favoritesOnly} onClick={() => { setFavoritesOnly(value => !value); setFoodCount(4); }}>
@@ -702,9 +713,6 @@ export default function HealthPage() {
           </>}
         </div>
         </details>
-        <details className="rounded-xl border border-accent/20 p-3" open={mealFormOpen} onToggle={event => setMealFormOpen(event.currentTarget.open)}>
-          <summary className="cursor-pointer font-semibold">Mahlzeit hinzufügen oder bearbeiten</summary>
-          <div className="mt-3 grid gap-2">
           <select aria-label="Mahlzeit" className={fieldClass} value={mealType} onChange={e => setMealType(e.target.value as MealType)}>
             {MEAL_TYPES.map(type => <option key={type} value={type} className="bg-zinc-900">{type}</option>)}
           </select>

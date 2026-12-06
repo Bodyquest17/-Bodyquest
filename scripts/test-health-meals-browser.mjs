@@ -76,7 +76,8 @@ try {
     assert.deepEqual(after,before);
     assert.equal(requests.some(([method])=>!["GET","OPTIONS"].includes(method)),false);
     await page.getByRole("link",{name:"Essen",exact:true}).click();
-    await page.getByText("Einzelne Lebensmittel auswählen",{exact:true}).click();
+    await page.getByText("Mahlzeit hinzufügen oder bearbeiten",{exact:true}).click();
+    await page.getByText("Katalog und Barcode",{exact:true}).click();
     await page.getByLabel("Lebensmittel suchen").waitFor();
     await page.goBack();
     await recipe.waitFor();
