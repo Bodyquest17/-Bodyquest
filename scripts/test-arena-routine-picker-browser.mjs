@@ -41,6 +41,21 @@ async function run(label,device,locked=false,checkLocales=false){
       assert.equal(await picker.getByLabel("Vorlage wählen",{exact:true}).locator("option").count(),10);
     }
     const planSearch=picker.getByRole("searchbox",{name:"Trainingspläne suchen",exact:true});
+    const time=picker.getByRole("combobox",{name:"Ungefähre Dauer",exact:true});
+    await time.selectOption("10");
+    await picker.getByText("0 passende Vorlagen",{exact:true}).waitFor();
+    await nav.getByRole("button",{name:"Cardio",exact:true}).click();
+    assert.equal(await time.inputValue(),"10");
+    const cardio=picker.locator('[data-arena-guide-plans="cardio"]');
+    assert.equal(await cardio.getByRole("combobox").locator("option").count(),5);
+    assert.equal(await cardio.getByRole("combobox").locator('option[value="cardio-walking"]').count(),0);
+    await planSearch.fill("Gehen");
+    assert.equal(await time.inputValue(),"10");
+    await time.selectOption("all");
+    await picker.getByRole("button",{name:"Suche löschen",exact:true}).click();
+    assert.equal(await cardio.getByRole("combobox").locator("option").count(),10);
+    await nav.getByRole("button",{name:"Zuhause",exact:true}).click();
+
     await planSearch.fill("kurzhantel drucktag");
     assert.equal(await picker.getByText("0 passende Vorlagen").isVisible(),true);
     await nav.getByRole("button",{name:"Gym",exact:true}).click();
@@ -48,7 +63,7 @@ async function run(label,device,locked=false,checkLocales=false){
     await picker.getByRole("button",{name:"Suche löschen",exact:true}).click();
     await nav.getByRole("button",{name:"Zuhause",exact:true}).click();
     await picker.getByLabel("Trainingsziel",{exact:true}).selectOption("cardio");
-    await picker.locator("summary",{hasText:"Zeit & Geräte filtern"}).click();
+    await picker.locator("summary",{hasText:"Geräte filtern"}).click();
     await picker.getByLabel("Ungefähre Dauer",{exact:true}).selectOption("15");
     await picker.getByLabel("Verwendetes Gerät",{exact:true}).selectOption("none");
     assert.equal(await picker.getByLabel("Vorlage wählen",{exact:true}).inputValue(),"home-low-impact");
@@ -82,6 +97,7 @@ async function run(label,device,locked=false,checkLocales=false){
     await guide.getByRole("button",{name:"Plan starten",exact:true}).click();
     await guide.getByText(/Schritt 1 von 3/).waitFor();
     await page.waitForFunction(()=>document.activeElement?.tagName==="H3");
+    await time.selectOption("10");
     await planSearch.fill("keine passende vorlage 12345");
     await guide.getByText(/Schritt 1 von 3/).waitFor();
     await picker.getByRole("button",{name:"Suche löschen",exact:true}).click();
@@ -93,6 +109,7 @@ async function run(label,device,locked=false,checkLocales=false){
     await guide.getByRole("button",{name:"Plan beenden",exact:true}).click();
     await guide.getByRole("heading",{name:"Plan beendet",exact:true}).waitFor();
     await guide.getByRole("button",{name:"Zur Planauswahl",exact:true}).click();
+    await time.selectOption("all");
     await page.getByRole("group",{name:"Arena-Kategorien"}).getByRole("button",{name:"Bodyweight",exact:true}).click();
     if (!locked) await page.getByRole("heading",{name:"Mein Workout (3 Übungen)",exact:true}).waitFor();
     if(checkLocales){
@@ -121,7 +138,10 @@ async function run(label,device,locked=false,checkLocales=false){
         assert.equal(await guide.getByRole("combobox").locator("option").count(),10);
         await guide.getByRole("button",{name:start,exact:true}).click();
         await guide.getByText(new RegExp(label)).first().waitFor();
-        if(language==="ar") await guide.getByText(/الخطوة ١ من ٣/).waitFor();
+        if(language==="ar"){
+          await guide.getByText(/الخطوة ١ من ٣/).waitFor();
+          assert.match(await picker.locator('[data-bodyquest-plan-duration] option[value="10"]').textContent(),/١٠/);
+        }
         assert.equal(await page.evaluate(()=>[document.documentElement,document.querySelector("[data-bodyquest-member-scroll]")].every(e=>e.scrollWidth<=e.clientWidth)),true);
         await picker.locator('[role="group"]').getByRole("button").first().click();
       }

@@ -49,3 +49,17 @@ export const ARENA_PLAN_SEARCH_COPY:Record<HomeLanguage,readonly [string,string,
   uk:["Пошук планів тренувань","Шукай за назвою плану, вправою чи обладнанням.","Очистити пошук"],
   ru:["Поиск планов тренировок","Ищи по названию плана, упражнению или оборудованию.","Очистить поиск"],
 };
+
+
+export const ARENA_PLAN_DURATION_COPY:Record<HomeLanguage,readonly [string,string,string,string]> = {
+  de:["Ungefähre Dauer","Alle Zeiten","Bis {time}","Richtwerte. Plane bei Bedarf zusätzliche Pausen ein."],
+  en:["Approximate duration","Any duration","Up to {time}","Times are estimates. Allow extra breaks as needed."],
+  tr:["Yaklaşık süre","Tüm süreler","En fazla {time}","Süreler yaklaşık. Gerekirse ek mola ver."],
+  ar:["المدة التقريبية","كل المدد","حتى {time}","المدد تقديرية. خذ استراحات إضافية إذا احتجت إليها."],
+  fr:["Durée approximative","Toutes les durées","Jusqu’à {time}","Durées indicatives. Prévois des pauses supplémentaires si nécessaire."],
+  es:["Duración aproximada","Cualquier duración","Hasta {time}","Los tiempos son orientativos. Haz pausas adicionales si las necesitas."],
+  it:["Durata approssimativa","Qualsiasi durata","Fino a {time}","Le durate sono indicative. Fai pause aggiuntive se necessario."],
+  pl:["Przybliżony czas","Dowolny czas","Do {time}","Czasy są orientacyjne. W razie potrzeby rób dodatkowe przerwy."],
+  uk:["Приблизна тривалість","Будь-яка тривалість","До {time}","Час орієнтовний. За потреби роби додаткові перерви."],
+  ru:["Примерная длительность","Любая длительность","До {time}","Время приблизительное. При необходимости делай дополнительные перерывы."],
+};
