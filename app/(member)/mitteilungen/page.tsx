@@ -8,8 +8,8 @@ import {useProfile} from "@/lib/useProfile";
 import {questDay} from "@/lib/adaptiveQuests.mjs";
 import {historyDayLabel} from "@/lib/questHistoryCalendar.mjs";
 import {
-  INBOX_LIMIT,questInboxItems,questInboxKey,questInboxLabels,
-  readQuestInboxSeen,updateQuestInboxSeen,type QuestInboxItem,type QuestInboxSeen,
+  INBOX_LIMIT,filterQuestInbox,questInboxItems,questInboxKey,questInboxLabels,
+  readQuestInboxSeen,updateQuestInboxSeen,type QuestInboxItem,type QuestInboxSeen,type QuestInboxStatus,
 } from "@/lib/questInbox.mjs";
 
 const icons={pending:Clock3,approved:Check,rejected:XCircle,done:Check};
@@ -31,6 +31,9 @@ function Inbox({owner}:{owner:string}){
   const [ready,setReady]=useState(false);
   const [failed,setFailed]=useState(false);
   const [unreadOnly,setUnreadOnly]=useState(false);
+  const [statusFilter,setStatusFilter]=useState<"all"|QuestInboxStatus>("all");
+  const unreadButton=useRef<HTMLButtonElement>(null);
+  const allButton=useRef<HTMLButtonElement>(null);
   const [limit,setLimit]=useState(6);
 
   useEffect(()=>{
@@ -73,11 +76,10 @@ function Inbox({owner}:{owner:string}){
     try { if(key) localStorage.setItem(key,JSON.stringify(next)); } catch {}
   }
 
-  const unread=items.filter(item=>seen[item.id]!==item.status).length;
-  const visible=unreadOnly?items.filter(item=>seen[item.id]!==item.status):items;
+  const {visible,unread}=filterQuestInbox(items,seen,statusFilter,unreadOnly);
   const day=questDay();
 
-  return <div className="grid gap-3" data-bodyquest-inbox>
+  return <div className="grid gap-3" data-bodyquest-inbox data-bodyquest-inbox-status-filter>
     <PageHeader title="Mitteilungen" subtitle="Der aktuelle Stand deiner letzten Missionen." />
     <Link href="/health#health-water-reminder" className="card flex min-h-11 items-center gap-2 text-sm font-semibold hover:border-accent/70 focus-visible:outline focus-visible:outline-accent">
       <Droplets size={18} className="text-accent" aria-hidden="true"/> Trink-Erinnerung einstellen
@@ -90,13 +92,26 @@ function Inbox({owner}:{owner:string}){
         </button>
       </div>
       {ready && <>
-        <div className="flex flex-wrap gap-2">
-          <button type="button" aria-pressed={!unreadOnly} className={`${!unreadOnly?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-xs`} onClick={()=>{setUnreadOnly(false);setLimit(6);}}>Alle</button>
-          <button type="button" aria-pressed={unreadOnly} className={`${unreadOnly?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-xs`} onClick={()=>{setUnreadOnly(true);setLimit(6);}}>Ungelesen ({unread})</button>
-          {unread>0 && <button type="button" className="btn-ghost min-h-11 px-2.5 text-xs" onClick={()=>mark(items.map(item=>item.id))}>Alle als gelesen markieren</button>}
+        <div className="grid gap-1">
+          <label htmlFor="inbox-status-filter" className="text-sm font-semibold">Nach Missionsstatus filtern</label>
+          <select id="inbox-status-filter" className="field min-h-11 w-full min-w-0 text-sm" value={statusFilter}
+            onChange={event=>{setStatusFilter(event.target.value as "all"|QuestInboxStatus);setLimit(6);}}>
+            <option value="all">Alle Status</option>
+            {Object.entries(questInboxLabels).map(([status,label])=><option key={status} value={status}>{label}</option>)}
+          </select>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Lesestatus">
+          <button ref={allButton} type="button" aria-pressed={!unreadOnly} className={`${!unreadOnly?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-xs`} onClick={()=>{setUnreadOnly(false);setLimit(6);}}>Alle</button>
+          <button ref={unreadButton} type="button" aria-pressed={unreadOnly} className={`${unreadOnly?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-xs`} onClick={()=>{setUnreadOnly(true);setLimit(6);}}>Ungelesen ({unread.length})</button>
+          {unread.length>0 && <button type="button" className="btn-ghost min-h-11 px-2.5 text-xs" onClick={()=>{
+            (unreadOnly?unreadButton:allButton).current?.focus();
+            mark(unread.map(item=>item.id));
+          }}>{statusFilter==="all"?"Alle als gelesen markieren":"Auswahl als gelesen markieren"}</button>}
         </div>
         {failed && <p role="alert" className="text-sm text-red-300">Missionen konnten gerade nicht aktualisiert werden.</p>}
-        {!failed && !visible.length && <p role="status" className="text-sm text-muted">{unreadOnly?"Keine ungelesenen Mitteilungen.":"Noch keine Nachweise oder abgeschlossenen Missionen."}</p>}
+        {!failed && !visible.length && <p role="status" className="text-sm text-muted">{statusFilter==="all"
+          ? (unreadOnly?"Keine ungelesenen Mitteilungen.":"Noch keine Nachweise oder abgeschlossenen Missionen.")
+          : (unreadOnly?"Keine ungelesenen Mitteilungen für diesen Status.":"Keine Mitteilungen für diesen Status.")}</p>}
         {visible.length>0 && <ul className="grid gap-2">
           {visible.slice(0,limit).map(item=>{
             const Icon=icons[item.status];
