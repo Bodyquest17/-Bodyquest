@@ -572,10 +572,10 @@ export default function HealthPage() {
           ready={macroGoalStore.ready} onSaveGoals={next=>macroGoalStore.write(()=>next)} />
         {dailyTarget<=0&&<a href="#health-calories" onClick={event=>chooseView(event,"health-calories")}
           className="min-h-11 content-center text-sm text-accent underline underline-offset-4">Kalorienziel im Kaloriencoach festlegen</a>}
-        <HealthNutritionSupplements key={"food-supplements:"+ownerId+":"+date} entries={nutritionSupplementStore.value}
+        <HealthNutritionSupplements key={"food-supplements:"+ownerId+":"+date} ownerId={ownerId} entries={nutritionSupplementStore.value}
           ready={nutritionSupplementStore.ready}
           onAdd={entry=>nutritionSupplementStore.value.length< supplementLimit &&
-            nutritionSupplementStore.write(last=>last.length>=supplementLimit?last:[...last,entry])}
+            nutritionSupplementStore.write(last=>last.length>=supplementLimit?null:[...last,entry])}
           onRemove={id=>nutritionSupplementStore.write(last=>last.filter(entry=>entry.id!==id))} />
         {ownerId&&<HealthRecentMeals key={"recent-meals:"+ownerId+":"+date} meals={recent.owner===ownerId?recent.meals:[]} date={date} today={today}
           onSave={meal=>save({...data,meals:[...data.meals,{...meal,id:crypto.randomUUID(),ownerId}]},true)} />}

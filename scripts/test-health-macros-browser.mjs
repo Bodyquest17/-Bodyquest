@@ -13,6 +13,7 @@ try {
     const external=[];
     await context.addInitScript(s=>{
       localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s));
+      localStorage.setItem("bodyquest-supplement-labels:v1:other-user",JSON.stringify([{name:"Other Account Brand",mode:"grams",label:{kcal:"4",protein:"1",carbs:"0",fat:"0"}}]));
       localStorage.setItem("bodyquest-health:2026-12-06",JSON.stringify({meals:[{id:"sample",type:"Frühstück",name:"Test-Mahlzeit",amount:"100 g",kcal:509.5,protein:23.5,carbs:25.8,fat:34.5}]}));
     },session);
     await context.route("**/*",route=>{
@@ -44,6 +45,10 @@ try {
     const complements=page.locator("[data-bodyquest-food-supplements]");
     assert.equal(await complements.count(),1,"one supplement form after goals update");
     await complements.locator("summary").click();
+    assert.equal(await complements.getByRole("combobox",{name:/Gemerktes Etikett/}).count(),0);
+    const optIn=complements.getByRole("checkbox",{name:/Etikett auf diesem Gerät merken/});
+    assert.equal(await optIn.isChecked(),false);
+    await optIn.check();
     await complements.getByLabel("Produktname",{exact:true}).fill("Fixture IsoClear");
     await complements.getByLabel("Verwendete Gramm",{exact:true}).fill("25");
     await complements.getByLabel("Kalorien (kcal)",{exact:true}).fill("360");
@@ -57,15 +62,35 @@ try {
     await nutrient("protein").getByText("56,5 g offen",{exact:true}).waitFor();
     await nutrient("carbs").getByText("27,2 g",{exact:true}).waitFor();
     await nutrient("kcal").getByText("599,5 kcal",{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("bodyquest-supplement-labels:v1:11111111-0000-0000-0000-000000000001")??"[]")[0]?.name),"Fixture IsoClear");
     await page.reload();
     await nutrient("protein").getByText("43,5 g",{exact:true}).waitFor();
     const day=page.locator("[data-bodyquest-health-diary]");
     await day.locator("summary").click();
     await day.getByRole("button",{name:"Vorheriger Tag",exact:true}).click();
     await nutrient("protein").getByText("0 g",{exact:true}).waitFor();
+    await complements.locator("summary").click();
+    const remembered=complements.getByRole("combobox",{name:/Gemerktes Etikett/});
+    await remembered.waitFor();
+    assert.equal(await remembered.locator("option").allTextContents().then(x=>x.join("|")),"Produkt wählen|Fixture IsoClear · pro 100 g");
+    await remembered.selectOption({label:"Fixture IsoClear · pro 100 g"});
+    await complements.getByRole("button",{name:"Etikett übernehmen",exact:true}).click();
+    assert.equal(await complements.getByLabel("Produktname",{exact:true}).inputValue(),"Fixture IsoClear");
+    assert.equal(await complements.getByLabel("Verwendete Gramm",{exact:true}).inputValue(),"");
+    await nutrient("protein").getByText("0 g",{exact:true}).waitFor();
+    await complements.getByLabel("Verwendete Gramm",{exact:true}).fill("10");
+    await complements.getByText(/Für deine Menge: 36 kcal/).waitFor();
+    await nutrient("protein").getByText("0 g",{exact:true}).waitFor();
+    await complements.getByRole("button",{name:"Zum Ernährungstagebuch hinzufügen",exact:true}).click();
+    await nutrient("protein").getByText("8 g",{exact:true}).waitFor();
+    await remembered.selectOption({label:"Fixture IsoClear · pro 100 g"});
+    await complements.getByRole("button",{name:"Nicht mehr merken",exact:true}).click();
+    assert.equal(await remembered.count(),0);
+    await nutrient("protein").getByText("8 g",{exact:true}).waitFor();
     await day.getByRole("button",{name:"Zu heute",exact:true}).click();
     await nutrient("protein").getByText("43,5 g",{exact:true}).waitFor();
     await complements.locator("summary").click();
+    assert.equal(await complements.getByRole("combobox",{name:/Gemerktes Etikett/}).count(),0);
     await complements.getByRole("button",{name:"Fixture IsoClear aus Ernährung löschen",exact:true}).click();
     await nutrient("protein").getByText("23,5 g",{exact:true}).waitFor();
 
@@ -75,6 +100,6 @@ try {
     assert.equal(await page.evaluate(()=>[document.documentElement,document.querySelector("[data-bodyquest-member-scroll]")].every(e=>e.scrollWidth<=e.clientWidth)),true);
     assert.deepEqual(external,[]);
     await context.close();
-    console.log(`Health macros ${mode}: label preview, right totals, goals, per-day reload and delete, existing calorie coach, no external requests.`);
+    console.log(`Health macros ${mode}: opt-in label reuse and removal, account isolation, right totals, goals, per-day reload and delete, existing calorie coach, no external requests.`);
   }
 } finally { await browser.close(); }

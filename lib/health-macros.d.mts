@@ -4,6 +4,7 @@ export type NutritionValues = Record<MacroKey,number>;
 export type MacroGoals = Partial<Record<GramKey,number>>;
 export type SupplementMode = "grams"|"portions";
 export type NutritionSupplement = NutritionValues & {id:string;name:string;mode:SupplementMode;amount:number};
+export type SupplementLabel = {id:string;name:string;mode:SupplementMode;label:Record<MacroKey,string>};
 export const macroNutrients: readonly MacroKey[];
 export const macroGrams: readonly GramKey[];
 export const supplementLimit:number;
@@ -14,5 +15,7 @@ export function nutrientBalance(consumed:number,target:number|undefined):{kind:"
 export function parseMacroGoals(raw:unknown):MacroGoals;
 export function exampleMacroGoals(calories:number,age:number):Record<GramKey,number>|null;
 export function supplementNutrition(mode:SupplementMode,amount:string,label:Record<MacroKey,string>):NutritionValues|null;
-export function nutritionStorageKey(owner:string,kind:"goals"|"supplements",date?:string):string|null;
+export function nutritionStorageKey(owner:string,kind:"goals"|"supplements"|"supplement-labels",date?:string):string|null;
 export function parseSupplements(raw:unknown):NutritionSupplement[];
+export function parseSupplementLabels(raw:unknown):SupplementLabel[];
+export function rememberSupplementLabel(last:SupplementLabel[],entry:Omit<SupplementLabel,"id">):SupplementLabel[];

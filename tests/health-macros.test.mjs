@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {exampleMacroGoals,netNutrition,nutrientBalance,nutritionStorageKey,parseMacroGoals,parseNutritionNumber,parseSupplements,supplementNutrition} from "../lib/health-macros.mjs";
+import {exampleMacroGoals,netNutrition,nutrientBalance,nutritionStorageKey,parseMacroGoals,parseNutritionNumber,parseSupplementLabels,parseSupplements,rememberSupplementLabel,supplementNutrition} from "../lib/health-macros.mjs";
 
 test("supplement packaging values scale by grams or servings without guessing unknown nutrients",()=>{
   const label={kcal:"360",protein:"80",carbs:"5,5",fat:"1"};
@@ -34,4 +34,23 @@ test("new local supplement storage is scoped by owner and date, and ignores dupl
   assert.equal(nutritionStorageKey("","supplements",day),null);
   const valid={id:"test-1",name:"Fixture Whey",mode:"grams",amount:25,kcal:90,protein:20,carbs:1.4,fat:0.3};
   assert.deepEqual(parseSupplements([null,valid,valid,{...valid,id:"bad",fat:-5}]),[valid]);
+});
+
+test("remembered labels keep exact packaging numbers but no consumed amounts",()=>{
+  const entry={name:" Fixture IsoClear ",mode:"grams",label:{kcal:"360",protein:"80,125",carbs:"5,5",fat:" 1 "},amount:25};
+  const [clean]=parseSupplementLabels([entry]);
+  assert.equal(clean.name,"Fixture IsoClear");
+  assert.deepEqual(clean.label,{kcal:"360",protein:"80,125",carbs:"5,5",fat:"1"});
+  assert.equal("amount" in clean,false);
+  assert.deepEqual(parseSupplementLabels([{...entry,mode:"unknown"},{...entry,label:{...entry.label,protein:"101"}},entry,entry]),[clean]);
+  const next=rememberSupplementLabel([clean],{...entry,name:"fixture isoclear",label:{...entry.label,protein:"81"}});
+  assert.equal(next.length,1);
+  assert.equal(next[0].label.protein,"81");
+  assert.notEqual(rememberSupplementLabel(next,{...entry,mode:"portions"})[0].id,clean.id);
+  const bounded=Array.from({length:20},(_,i)=>({...entry,name:"Supplement "+i})).reduce(rememberSupplementLabel,[]);
+  assert.equal(bounded.length,12);
+  assert.equal(bounded[0].name,"Supplement 19");
+  assert.equal(nutritionStorageKey("","supplement-labels"),null);
+  assert.notEqual(nutritionStorageKey("a","supplement-labels"),nutritionStorageKey("b","supplement-labels"));
+  assert.equal(nutritionStorageKey("a","supplement-labels","2026-12-06"),nutritionStorageKey("a","supplement-labels","2026-12-05"));
 });
