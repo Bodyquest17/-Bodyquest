@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {HealthSupplementCatalog} from "@/components/HealthSupplementCatalog";
 import { Trash2 } from "lucide-react";
 import {
   allocateMacroCalories, exampleMacroGoals, exampleMacroSplit, macroCalorieEstimate, macroGrams, macroNutrients,
@@ -146,16 +147,26 @@ export function HealthNutritionMacros({total,goals,calorieTarget,baseCalories,ag
 export function HealthNutritionSupplements({entries,ready,onAdd,onRemove}:{
   entries:NutritionSupplement[];ready:boolean;onAdd:(entry:NutritionSupplement)=>boolean;onRemove:(id:string)=>boolean;
 }) {
+  const manual=useRef<HTMLDetailsElement>(null);
+  const manualName=useRef<HTMLInputElement>(null);
   const [name,setName]=useState("");
   const [mode,setMode]=useState<SupplementMode>("grams");
   const [amount,setAmount]=useState("");
   const [label,setLabel]=useState(blank);
   const [status,setStatus]=useState("");
   const preview=supplementNutrition(mode,amount,label);
-  const hint=(x:NutritionValues)=>macroNutrients.map(k=>k==="kcal"?print(k,x[k]):names[k]+" "+print(k,x[k])).join(" · ");
+  const hint=(x:NutritionValues,upper:readonly MacroKey[]=[])=>macroNutrients.map(k=>
+    (k==="kcal"?"":names[k]+" ")+(upper.includes(k)?"≤ ":"")+x[k].toLocaleString("de-DE",{maximumFractionDigits:2})+" "+unit(k)).join(" · ");
   return <details className="rounded-xl border border-accent/20 p-2.5" data-bodyquest-food-supplements>
     <summary className="min-h-9 cursor-pointer py-1 text-sm font-semibold">Supplement eintragen{entries.length?` · ${entries.length}`:""}</summary>
-    <form className="mt-2 grid gap-2" noValidate onSubmit={event=>{
+    <HealthSupplementCatalog ready={ready&&entries.length<supplementLimit} onAdd={onAdd} onManual={value=>{
+      setName(value.slice(0,100));setAmount("");setMode("grams");setLabel(blank());setStatus("");
+      if(manual.current)manual.current.open=true;
+      manualName.current?.focus();
+    }}/>
+    <details ref={manual} className="mt-3 rounded-lg border border-accent/20 p-2" data-bodyquest-supplement-manual>
+      <summary className="min-h-9 cursor-pointer py-1 text-sm font-medium">Etikett manuell eingeben</summary>
+      <form className="mt-2 grid gap-2" noValidate onSubmit={event=>{
       event.preventDefault();
       const n=parseNutritionNumber(amount,mode==="grams"?5000:100);
       if(!preview||!name.trim()||n===null||n===0){setStatus("Bitte Produktname, Menge und alle Etikettwerte eingeben. Null ist ein gültiger Etikettwert.");return;}
@@ -165,7 +176,7 @@ export function HealthNutritionSupplements({entries,ready,onAdd,onRemove}:{
     }}>
       <p className="text-xs text-muted">Nimm die Werte von deinem Etikett, z. B. für Whey, IsoClear oder einen Shake. Erfasst wird nur die getrunkene oder gegessene Menge. Milch oder Extras bitte separat eintragen.</p>
       <label className="grid gap-1 text-xs">Produktname
-        <input className={field} maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder="z. B. IsoClear" />
+        <input ref={manualName} className={field} maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder="z. B. IsoClear" />
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="grid min-w-0 gap-1 text-xs">Werte vom Etikett
@@ -184,14 +195,17 @@ export function HealthNutritionSupplements({entries,ready,onAdd,onRemove}:{
       </div>
       {preview&&<p className="text-xs text-accent" role="status">Für deine Menge: {hint(preview)}</p>}
       <button type="submit" className="btn-primary min-h-11 text-sm" disabled={!ready||entries.length>=supplementLimit}>Zum Ernährungstagebuch hinzufügen</button>
-      {entries.length>=supplementLimit&&<p className="text-xs text-muted">Maximal {supplementLimit} Supplement-Einträge pro Tag.</p>}
       {status&&<p role="status" className="text-xs text-muted">{status}</p>}
-    </form>
+      </form>
+    </details>
+    {entries.length>=supplementLimit&&<p className="mt-2 text-xs text-muted">Maximal {supplementLimit} Supplement-Einträge pro Tag.</p>}
+    {entries.some(entry=>entry.macroUnknown||entry.macroUpper?.length)&&<p className="mt-2 text-xs text-muted">Nicht deklarierte Werte gehen nicht in die Makrosumme ein. Bei „kleiner als“ zählt die Obergrenze.</p>}
     {entries.length>0&&<ul className="mt-2 grid gap-2" aria-label="Eingetragene Supplements">
       {entries.map(entry=><li key={entry.id} className="flex items-start gap-2 rounded-lg bg-white/5 px-2 py-1.5">
         <div className="min-w-0 flex-1 break-words">
           <p className="text-sm font-semibold">{entry.name} · {fmt(entry.amount)} {entry.mode==="grams"?"g":entry.amount===1?"Portion":"Portionen"}</p>
-          <p className="text-xs text-muted">{hint(entry)}</p>
+          <p className="text-xs text-muted">{entry.macroUnknown?"Keine Kalorien oder Makros deklariert":hint(entry,entry.macroUpper)}</p>
+          {entry.creatineGrams!==undefined&&<p className="text-xs text-muted">Davon Kreatin: {entry.creatineGrams.toLocaleString("de-DE",{maximumFractionDigits:2})} g</p>}
         </div>
         <button type="button" className="btn-ghost grid min-h-11 min-w-11 place-items-center" aria-label={`${entry.name} aus Ernährung löschen`}
           onClick={()=>setStatus(onRemove(entry.id)?"Supplement entfernt.":"Supplement konnte nicht entfernt werden.")}><Trash2 size={16}/></button>
