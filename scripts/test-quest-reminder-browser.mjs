@@ -12,8 +12,8 @@ const fixtureMissions=["open","rejected","pending","approved"].map((status,i)=>(
 }));
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 try {
-  for(const [name,opts] of [["desktop",{viewport:{width:1280,height:840}}],["mobile",{...devices["Pixel 7"],viewport:{width:360,height:800}}]]){
-    const context=await browser.newContext({...opts,timezoneId:"Europe/Berlin"});
+  for(const [name,opts] of [["desktop",{viewport:{width:1280,height:840}}],["mobile",{...devices["Pixel 7"],viewport:{width:320,height:800}}]]){
+    const context=await browser.newContext({...opts,locale:"de-DE",timezoneId:"Europe/Berlin"});
     const writes=[];
     await context.addInitScript(s=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s)),session);
     await context.route("**/*",route=>{
@@ -76,6 +76,27 @@ try {
       await weekly.getByRole("button",{name:"Häkchen zurücknehmen"}).click();
       await weeklyLink.waitFor();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+      if(name==="mobile"){
+        const labels={
+          en:"Save reminder",tr:"Hatırlatıcıyı kaydet",ar:"حفظ التذكير",fr:"Enregistrer le rappel",
+          es:"Guardar recordatorio",it:"Salva promemoria",pl:"Zapisz przypomnienie",uk:"Зберегти нагадування",
+          ru:"Сохранить напоминание",de:"Erinnerung speichern",
+        };
+        for(const [language,label] of Object.entries(labels)){
+          await page.evaluate(language=>{
+            localStorage.setItem("bodyquest.locale",language);
+            window.dispatchEvent(new Event("bodyquest:locale"));
+          },language);
+          await section.getByRole("button",{name:label,exact:true}).waitFor();
+          assert.equal(await section.getAttribute("lang"),language);
+          assert.equal(await section.getAttribute("dir"),language==="ar"?"rtl":"ltr");
+          if(language==="ar") await section.getByText("المهام اليومية المتبقية: ٢",{exact:true}).waitFor();
+          assert.equal(await section.getByRole("checkbox").nth(0).isChecked(),true);
+          assert.equal(await section.getByRole("checkbox").nth(1).isChecked(),true);
+          assert.equal(await page.evaluate(()=>[document.documentElement,document.querySelector("[data-bodyquest-member-scroll]")].every(e=>e.scrollWidth<=e.clientWidth)),true);
+        }
+        console.log("Quest reminder: 10 live language switches, RTL, preserved preferences and no overflow.");
+      }
       assert.deepEqual(writes,[]);
       console.log("Quest-Erinnerung "+name+": Opt-in, Uhrzeit, offene Quests, Ausblenden, Tages- und Wochenquest gemeinsam, Abhaken entfernt Wochenhinweis, keine neuen Backend-Aufrufe.");
     } finally {await context.close();}
