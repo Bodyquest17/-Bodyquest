@@ -7,3 +7,6 @@ export const publicProductPageSize:number;
 export const publicProductMaxPage:number;
 export function publicProductSearchUrl(scope:ProductScope,raw:unknown,page?:number):string|null;
 export function parsePublicProductResults(payload:unknown,scope:ProductScope):{products:PublicProduct[];more:boolean};
+export function normalizeProductBarcode(raw:unknown):string|null;
+export function publicProductBarcodeUrl(raw:unknown):string|null;
+export function parsePublicBarcodeProduct(raw:unknown,requested:unknown):{products:PublicProduct[];more:false};
