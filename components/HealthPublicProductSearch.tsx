@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {HealthBarcodeCamera} from "@/components/HealthBarcodeCamera";
 import {normalizeProductBarcode,parsePublicBarcodeProduct,parsePublicProductResults,publicProductBarcodeUrl,publicProductSearchUrl,type ProductScope,type PublicProduct,type LabelExtras,type LabelModifiers} from "@/lib/public-product-search.mjs";
 
 const fmt=new Intl.NumberFormat("de-DE",{maximumFractionDigits:4});
@@ -17,8 +18,23 @@ export function DrinkLabelExtras({extra,upper=[],factor=1,modifiers}:{extra?:Lab
   </dl>;
 }
 
-export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScope;query:string;onUse:(result:PublicProduct)=>void}){
+export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0}:{scope:ProductScope;query:string;onUse:(result:PublicProduct)=>void;barcodeShortcut?:number}){
+  const [open,setOpen]=useState(false);
+  useEffect(()=>{if(barcodeShortcut>0)setOpen(true);},[barcodeShortcut]);
+  const handledShortcut=useRef(0);
+  const barcodeSection=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!open||!barcodeShortcut||handledShortcut.current===barcodeShortcut)return;
+    const frame=requestAnimationFrame(()=>{
+      if(!barcodeSection.current?.getClientRects().length)return;
+      handledShortcut.current=barcodeShortcut;
+      barcodeSection.current.focus({preventScroll:true});
+      barcodeSection.current.scrollIntoView({block:"start"});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[open,barcodeShortcut]);
   const [barcode,setBarcode]=useState("");
+  const [onlineQuery,setOnlineQuery]=useState(query);
   const [results,setResults]=useState<PublicProduct[]>([]);
   const [selected,setSelected]=useState("");
   const [confirmed,setConfirmed]=useState(false);
@@ -27,23 +43,31 @@ export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScop
   const [page,setPage]=useState(0);
   const [more,setMore]=useState(false);
   const request=useRef<AbortController|null>(null);
-  const lastSearch=useRef(0);
+  const lastSearch=useRef({barcode:0,words:0});
   const product=results.find(item=>item.code===selected);
   const validCode=normalizeProductBarcode(barcode);
   const canBarcode=scope!=="supplements";
   const transferable=product?.food??product?.drink;
+  const canSearchOnline=Boolean(publicProductSearchUrl(scope,onlineQuery));
   useEffect(()=>{
     request.current?.abort();request.current=null;
+    setOnlineQuery(query);
     setResults([]);setPage(0);setMore(false);setSelected("");setConfirmed(false);setLoading(false);setMessage("");
     return ()=>request.current?.abort();
   },[query,scope]);
 
+  function editOnlineQuery(value:string){
+    request.current?.abort();request.current=null;
+    setOnlineQuery(value);setLoading(false);setResults([]);setSelected("");setConfirmed(false);setMessage("");setPage(0);setMore(false);
+  }
+
   async function search(targetPage:number,code?:string){
-    const href=code?publicProductBarcodeUrl(code):publicProductSearchUrl(scope,query,targetPage);
+    const href=code?publicProductBarcodeUrl(code):publicProductSearchUrl(scope,onlineQuery,targetPage);
     if(!href||request.current)return;
-    if(Date.now()-lastSearch.current<6100){setMessage("Bitte warte einen Moment bis zur nächsten Suche.");return;}
+    const type=code?"barcode":"words";
+    if(Date.now()-lastSearch.current[type]<(code?1200:6100)){setMessage("Bitte warte einen Moment bis zur nächsten Suche.");return;}
     const controller=new AbortController();
-    request.current=controller;lastSearch.current=Date.now();
+    request.current=controller;lastSearch.current[type]=Date.now();
     setResults([]);setSelected("");setPage(0);setMore(false);setConfirmed(false);setLoading(true);setMessage("");
     const timeout=setTimeout(()=>controller.abort(),7500);
     try{
@@ -63,13 +87,24 @@ export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScop
     }
   }
 
-  return <details className="rounded-lg border border-accent/20 p-2.5" data-bodyquest-product-web-search={scope}>
+  return <details open={open} onToggle={event=>setOpen(event.currentTarget.open)} className="rounded-lg border border-accent/20 p-2.5" data-bodyquest-product-web-search={scope}>
     <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Weitere Marken und Sorten online suchen</summary>
     <div className="grid gap-2">
       <p className="text-xs text-muted">Nur dein Suchbegriff{canBarcode?" oder Strichcode":""} wird an <a className="underline" href="https://world.openfoodfacts.org/" target="_blank" rel="noreferrer">Open Food Facts</a> gesendet. Keine Mengen, Profile oder Tagebuchdaten. Die Daten stammen aus einer offenen Datenbank. Prüfe sie an deiner Packung.</p>
-      <button type="button" className="btn-ghost min-h-11 text-sm" disabled={loading||!publicProductSearchUrl(scope,query)}
-        onClick={()=>void search(1)}>{loading?"Online-Suche läuft …":"Mit aktuellem Suchbegriff online suchen"}</button>
-      {canBarcode&&<div className="grid gap-1 border-t border-accent/20 pt-2" data-bodyquest-drink-barcode={scope==="drinks"?true:undefined} data-bodyquest-food-barcode={scope==="foods"?true:undefined}>
+      <label className="grid min-w-0 gap-1 text-xs font-semibold">Marke oder Produkt online suchen
+        <input type="search" autoComplete="off" maxLength={100} placeholder="Z. B. Alpro Barista"
+          className="field min-h-11 w-full min-w-0 text-sm" value={onlineQuery} onChange={event=>editOnlineQuery(event.target.value)}
+          onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing){event.preventDefault();if(canSearchOnline&&!loading)void search(1);}}}/>
+      </label>
+      {!canSearchOnline&&<p className="text-xs text-muted">Gib für die Namenssuche mindestens zwei Zeichen ein.</p>}
+      <button type="button" className="btn-ghost min-h-11 text-sm" disabled={loading||!canSearchOnline}
+        onClick={()=>void search(1)}>{loading?"Online-Suche läuft …":"Online suchen"}</button>
+      {canBarcode&&<div ref={barcodeSection} id={scope==="foods"?"health-barcode":undefined} tabIndex={scope==="foods"?-1:undefined} className="grid scroll-m-4 gap-1 border-t border-accent/20 pt-2" data-bodyquest-drink-barcode={scope==="drinks"?true:undefined} data-bodyquest-food-barcode={scope==="foods"?true:undefined}>
+        {open&&<HealthBarcodeCamera onCode={code=>{
+          if(request.current){request.current.abort();request.current=null;setLoading(false);}
+          setBarcode(code);setResults([]);setSelected("");setConfirmed(false);setPage(0);setMore(false);
+          void search(1,code);
+        }}/>}
         <label className="grid min-w-0 gap-1 text-xs font-semibold">Strichcode (EAN/GTIN)
           <input type="text" inputMode="numeric" autoComplete="off" maxLength={32} placeholder="Ziffern unter dem Strichcode"
             className="field min-h-11 w-full min-w-0 text-sm" value={barcode} onChange={event=>{

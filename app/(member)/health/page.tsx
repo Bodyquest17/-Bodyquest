@@ -166,6 +166,7 @@ export default function HealthPage() {
   const [diaryLabel, todayLabel, chooseDateLabel, goToTodayLabel, previousDayLabel, diaryDateLabel, nextDayLabel, overviewLabel] = HEALTH_DAY_COPY[language];
   const [view,setView] = useState<HealthView>("health-overview");
   const [workoutEstimateOpen,setWorkoutEstimateOpen]=useState(false);
+  const [barcodeShortcut,setBarcodeShortcut]=useState(0);
   const pendingHeading = useRef<HealthView|null>(null);
   useEffect(() => {
     if (pendingHeading.current !== view) return;
@@ -178,9 +179,10 @@ export default function HealthPage() {
       const hash=window.location.hash;
       setView(resolveHealthView(hash));
       setWorkoutEstimateOpen(hash==="#health-workout-calories");
-      if(hash==="#health-food-search"||hash==="#health-food-picker"){
+      if(hash==="#health-food-search"||hash==="#health-food-picker"||hash==="#health-barcode"){
         setMealFormOpen(true);
         setFoodPickerOpen(true);
+        if(hash==="#health-barcode"){setFavoritesOnly(false);setBarcodeShortcut(v=>v+1);}
       }
     };
     sync();
@@ -616,6 +618,12 @@ export default function HealthPage() {
       <div hidden={view!=="health-food"}>
       <section className="card grid gap-4" data-bodyquest-food-overview-compact>
         <h2 id="health-food" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> Ernährung</h2>
+        <a href="#health-barcode" className="btn-ghost inline-flex min-h-11 w-fit items-center text-sm" onClick={event=>{
+          if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+          event.preventDefault();
+          if(window.location.hash!=="#health-barcode")window.history.pushState(null,"","#health-barcode");
+          setMealFormOpen(true);setFoodPickerOpen(true);setFavoritesOnly(false);setBarcodeShortcut(v=>v+1);
+        }}>Zum Barcode-Scanner</a>
         <Link href="/pro-tipps" className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           Pro-Tipp: Mimouns Geheimtipps
         </Link>
@@ -691,7 +699,7 @@ export default function HealthPage() {
           {localFoods.length > 4 && <button type="button" className="min-h-11 text-sm font-medium underline underline-offset-2" onClick={() => setFoodCount(foodCount >= localFoods.length ? 4 : foodCount + 4)}>
             {foodCount >= localFoods.length ? "Weniger anzeigen" : "Weitere anzeigen"}
           </button>}
-          {!favoritesOnly && <HealthPublicProductSearch scope="foods" query={foodQuery} onUse={product=>{
+          {!favoritesOnly && <HealthPublicProductSearch scope="foods" query={foodQuery} barcodeShortcut={barcodeShortcut} onUse={product=>{
             if(product.food){chooseFood(product.food);return;}
             chooseFood(null);
             setMealLabelDraft(null);setMealMicroDraft(null);setMealName(product.title);
