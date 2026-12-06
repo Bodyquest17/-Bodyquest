@@ -1,5 +1,6 @@
 "use client";
-import {arenaEnergyForecast,arenaTimedBlockKind,workoutBlockEnergy} from "@/lib/arena-energy.mjs";
+import {useState} from "react";
+import {arenaEnergyRateLabel,arenaEnergyForecast,arenaTimedBlockKind,workoutBlockEnergy} from "@/lib/arena-energy.mjs";
 import {canEstimateWorkout,workoutEstimateSource} from "@/lib/workout-activity.mjs";
 import type {Exercise} from "@/lib/arenaExercises";
 
@@ -11,6 +12,24 @@ export function ArenaEnergyForecast({plan,age,weight}:{plan:unknown;age:number;w
     <strong className="text-accent">Vorlage: ca. {number(estimate.low)}{estimate.low!==estimate.high?`–${number(estimate.high)}`:""} kcal zusätzlich</strong>
     {" · "+estimate.label+". Richtwert, keine Messung. "}<a href={workoutEstimateSource} target="_blank" rel="noreferrer" className="underline">MET-Quelle</a>
   </p>;
+}
+
+export function ArenaExerciseForecast({exercise,age,weight}:{exercise:Exercise;age:number;weight:number}){
+  const [seconds,setSeconds]=useState(60);
+  const kind=arenaTimedBlockKind(exercise);
+  const estimate=workoutBlockEnergy(kind,age,weight,seconds);
+  if(estimate===null)return null;
+  return <details className="rounded-lg border border-accent/20 p-2" data-bodyquest-exercise-energy-forecast>
+    <summary className="min-h-11 cursor-pointer py-2 text-sm">Kalorien-Richtwert für diese Übung</summary>
+    <label className="grid gap-1 text-xs">Geplante Zeit für {exercise.name}
+      <select aria-label={`Geplante Zeit für ${exercise.name}`} className="field min-h-11 w-full min-w-0 text-sm" value={seconds}
+        onChange={event=>setSeconds(Number(event.target.value))}>
+        {[30,60,120,180,300].map(time=><option key={time} value={time}>{time<60?time+" Sek.":time/60+" Min."}</option>)}
+      </select>
+    </label>
+    <p role="status" className="mt-1 text-xs text-accent">{estimate<.5?"Unter 1":"Ca. "+number(Math.round(estimate))} kcal zusätzlich bei dieser Zeit.</p>
+    <p className="mt-1 text-xs text-muted">Richtwert: {arenaEnergyRateLabel(kind)}. Sätze sind keine Zeitmessung; Schritte werden hier nicht geschätzt. <a href={workoutEstimateSource} target="_blank" rel="noreferrer" className="underline">MET-Quelle</a></p>
+  </details>;
 }
 
 export function ArenaEnergyBlock({exercise,age,weight,seconds,onSeconds}:{exercise:Exercise;age:number;weight:number;seconds:number;onSeconds:(n:number)=>void}){
@@ -29,6 +48,6 @@ export function ArenaEnergyBlock({exercise,age,weight,seconds,onSeconds}:{exerci
         }} />
     </label>
     {estimate!==null&&<p role="status" className="mt-1 text-sm text-accent">Grob geschätzt: {estimate<.5?"unter 1":"ca. "+number(Math.round(estimate))} kcal zusätzlich.</p>}
-    <p className="mt-1 text-xs text-muted">Gruppenrichtwert, kein Messwert. Wird nicht zusätzlich zum Workout ins Tagesziel geschrieben.</p>
+    <p className="mt-1 text-xs text-muted">Richtwert: {arenaEnergyRateLabel(kind)}. Kein Messwert; Schritte sind nicht Teil dieser Rechnung. Wird nicht zusätzlich zum Workout ins Tagesziel geschrieben.</p>
   </details>;
 }

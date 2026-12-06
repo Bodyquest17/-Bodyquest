@@ -40,6 +40,13 @@ try{
     await nav.getByRole("button",{name:"Regeneration",exact:true}).click();
     assert.equal(await picker.locator("[data-bodyquest-plan-energy-forecast]").count(),0);
     await picker.locator(":scope > summary").click();
+    const exercise=page.locator("article").filter({has:page.getByRole("heading",{name:"Wandliegestütze",exact:true})});
+    const exercisePreview=exercise.locator("[data-bodyquest-exercise-energy-forecast]");
+    await exercisePreview.locator("summary").click();
+    await exercisePreview.getByText("Ca. 3 kcal zusätzlich bei dieser Zeit.",{exact:true}).waitFor();
+    await exercisePreview.getByLabel("Geplante Zeit für Wandliegestütze",{exact:true}).selectOption("180");
+    await exercisePreview.getByText("Ca. 8 kcal zusätzlich bei dieser Zeit.",{exact:true}).waitFor();
+    assert.equal(writes.length,0);
     for(const name of ["Wandliegestütze","Erhöhte Liegestütze"]){
       const card=page.locator("article").filter({has:page.getByRole("heading",{name,exact:true})});
       await card.getByRole("button",{name:"+ Zum Workout",exact:true}).click();

@@ -16,6 +16,11 @@ test("only identified reference sessions get template forecasts",()=>{
 });
 test("actual estimated exercise blocks require minutes and completed sets; subset is identified as partial",()=>{
   assert.equal(arenaTimedBlockKind(interval),null);
+  assert.equal(arenaTimedBlockKind({...gym,slug:"gym-25"}),"weightedSquatHinge");
+  assert.equal(arenaTimedBlockKind({...home,slug:"bodyweight-03"}),"moderateCalisthenics");
+  assert.equal(arenaTimedBlockKind({...home,slug:"bodyweight-16"}),"lightCore");
+  assert.equal(workoutBlockEnergy("weightedSquatHinge",28,80,180),16);
+  assert.equal(workoutBlockEnergy("strength",28,80,180),10);
   assert.equal(workoutBlockEnergy("bodyweight",28,80,30),4/3);
   assert.deepEqual(arenaTimedEnergy([home,gym,interval],{[home.slug]:1,[gym.slug]:1,[interval.slug]:2},{[home.slug]:180,[interval.slug]:600},28,80),
     {kcal:8,covered:1,total:3,overlong:false});
