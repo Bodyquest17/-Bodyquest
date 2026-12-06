@@ -9,7 +9,7 @@ const session={access_token:"fixture-token",refresh_token:"fixture-refresh",toke
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 try {
   for(const [name,opts] of [["desktop",{viewport:{width:1280,height:840}}],["mobile",{...devices["Pixel 7"],viewport:{width:320,height:800}}]]){
-    const context=await browser.newContext({...opts,locale:"de-DE",timezoneId:"Europe/Berlin"});
+    const context=await browser.newContext({...opts,locale:"de-DE",timezoneId:name==="mobile"?"America/New_York":"Europe/Berlin"});
     const writes=[];
     await context.addInitScript(s=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s)),session);
     await context.route("**/*",route=>{
@@ -33,6 +33,7 @@ try {
       },uid);
       await page.goto(origin+"/quests#quest-week");
       const planner=page.locator("[data-bodyquest-week-multiple-sports]");
+      await planner.locator("[data-bodyquest-week-next-start]").getByText(/Heute · 19:00 Uhr · Padel/).waitFor();
       const agenda=planner.locator("[data-bodyquest-week-agenda]");
       await agenda.getByText("Wochenübersicht · 3 Einheiten",{exact:true}).click();
       const whole=agenda.getByRole("list",{name:"Alle geplanten Einheiten der Woche"});

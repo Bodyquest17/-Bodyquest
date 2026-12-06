@@ -7,10 +7,12 @@ import { FeaturedWeeklyQuest } from "@/components/FeaturedWeeklyQuest";
 import type {WeeklyQuestNotice} from "@/lib/questReminder.mjs";
 import { goalLabel } from "@/lib/goals";
 import { questDay, type Readiness } from "@/lib/adaptiveQuests.mjs";
-import { buildWeeklyQuests, copyWeekUnit, isWeekSport, maxDailyUnits, sanitizeQuestWeek, weekActivities, weekDayIndex, weekDays, weekDayDescription, weekSportUnits, type WeekActivity, type WeekSlot, type WeekUnit } from "@/lib/weeklyQuestPlan.mjs";
+import { buildWeeklyQuests, copyWeekUnit, isWeekSport, maxDailyUnits, nextTimedWeekUnit, plannedActivity, sanitizeQuestWeek, weekActivities, weekDayIndex, weekDays, weekDayDescription, weekSportUnits, type WeekActivity, type WeekSlot, type WeekUnit } from "@/lib/weeklyQuestPlan.mjs";
 
 type Saved = { week: WeekSlot[]; check?: { day: string; value: Readiness } };
 const emptyUnit:WeekUnit={kind:"flexible",time:"",sport:""};
+// Use the same zone as questDay, even when the device is travelling.
+const questClock = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const readinessChoices = { ready: "Fit", easy: "Wenig Energie", rest: "Pause" } as const;
 
 export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderChange?:(notice:WeeklyQuestNotice|null)=>void; profile: { id: string; goal_primary: string | null; limitations: string | null; level?: number | null } }) {
@@ -19,6 +21,7 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
   const [saved, setSaved] = useState<Saved | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [day, setDay] = useState("");
+  const [time, setTime] = useState("");
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState(false);
   const [selectedDay,setSelectedDay]=useState<number|null>(null);
@@ -27,7 +30,11 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
   const [copyNotice,setCopyNotice]=useState<{day:number;text:string}|null>(null);
 
   useEffect(() => {
-    function refreshDay() { setDay(questDay()); }
+    function refreshDay() {
+      const now = new Date();
+      setDay(questDay(now));
+      setTime(questClock.format(now));
+    }
     refreshDay();
     const timer = window.setInterval(refreshDay, 30_000);
     window.addEventListener("focus", refreshDay);
@@ -98,10 +105,7 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
   const todayIndex = day ? weekDayIndex(day) : -1;
   const readiness = saved?.check?.day === day ? saved?.check?.value : undefined;
   const shownDay=selectedDay??todayIndex;
-  const nextIndex = saved && todayIndex >= 0
-    ? Array.from({ length: 7 }, (_, offset) => (todayIndex + offset + 1) % 7)
-        .find(index => weekSportUnits(saved.week[index]).length>0)
-    : undefined;
+  const nextTimed = saved ? nextTimedWeekUnit(saved.week, todayIndex, time) : null;
   const suggestions = saved && day ? buildWeeklyQuests(profile, saved.week, readiness ?? "easy", day) : [];
   return (
     <section id="quest-week" className="card mb-4 grid scroll-m-4 gap-3" aria-labelledby="quest-week-title" data-bodyquest-week-multiple-sports>
@@ -207,8 +211,11 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
         <p className="break-words text-sm text-muted">
           {shownDay===todayIndex?"Heute: ":""}{weekDays[shownDay]?.label} · {weekDayDescription(saved.week[shownDay])}
         </p>
-        {nextIndex!==undefined&&nextIndex!==todayIndex&&<p className="break-words text-xs text-muted">
-          Als Nächstes: {weekDays[nextIndex].label} · {weekDayDescription(saved.week[nextIndex])}
+        {nextTimed && <p className="break-words text-xs text-muted" data-bodyquest-week-next-start>
+          <strong>Nächster Start mit Uhrzeit:</strong>{" "}
+          {nextTimed.daysAway === 0 ? "Heute" : nextTimed.daysAway === 1 ? "Morgen" :
+            weekDays[nextTimed.index].label + (nextTimed.daysAway === 7 ? " nächste Woche" : "")}
+          {" · "}{nextTimed.unit.time} Uhr · {plannedActivity(nextTimed.unit)}
         </p>}
         <QuestWeekAgenda week={saved.week} today={todayIndex} onEdit={editDay}/>
         <div role="group" aria-label="Wie fühlst du dich heute?" className="grid gap-1.5">
