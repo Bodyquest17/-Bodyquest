@@ -83,11 +83,11 @@ try {
     await online.getByRole("checkbox").check();
     await transfer.click();
     await diary.getByLabel("Getrunkene Menge (ml)",{exact:true}).fill("250");
-    await diary.getByText(/Für deine Portion: 80 kcal.*≤ ?0,25 g Eiweiß/).waitFor();
+    await diary.getByText(/Für deine Portion: 80 kcal.*Eiweiß ≤ ?0,25 g/).waitFor();
     await diary.getByRole("button",{name:"Getränk hinzufügen",exact:true}).click();
     await diary.getByText("Getränke am gewählten Tag (1)",{exact:true}).click();
     assert.equal(await diary.getByRole("link",{name:"Open Food Facts · Quelle"}).getAttribute("href"),"https://de.openfoodfacts.org/produkt/4008287943344");
-    await diary.getByText(/80 kcal.*≤ ?0,25 g Eiweiß/).last().waitFor();
+    await diary.getByText(/80 kcal.*Eiweiß ≤ ?0,25 g/).last().waitFor();
     await page.clock.setFixedTime(new Date("2026-12-06T09:00:10+01:00"));
     await barcode.fill("5449000000996");
     await lookup.click();
