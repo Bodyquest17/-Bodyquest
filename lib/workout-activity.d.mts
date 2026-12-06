@@ -1,0 +1,10 @@
+export type WorkoutKind="strength"|"bodyweight"|"bikeLight"|"bikeModerate";
+export type WorkoutEstimate={id:string;kind:WorkoutKind;minutes:number;kcal:number;overlap:number|null};
+export type WorkoutActivity={items:WorkoutEstimate[];reflow:boolean};
+export const workoutEstimates:Readonly<Record<WorkoutKind,{code:string;met:number;label:string}>>;
+export const workoutEstimateSource:string;
+export const maxWorkoutEntries:number;
+export function canEstimateWorkout(age:number,weight:number):boolean;
+export function estimateWorkout(kind:string,age:number,weight:number,minutes:number):number|null;
+export function workoutStorageKey(owner:unknown,day:unknown):string|null;
+export function readWorkoutActivity(raw:unknown):WorkoutActivity;
