@@ -40,7 +40,7 @@ try {
       await copy.click();
       const helper=monday.locator("[data-bodyquest-week-copy-unit]");
       const target=helper.getByLabel("Auf welchen Tag kopieren?",{exact:true});
-      assert.equal(await target.locator("option[value='1']").isDisabled(),true);
+      assert.equal(await target.locator("option[value='1']").evaluate(option=>option.disabled),true);
       assert.equal(await target.locator("option[value='0']").count(),0);
       await target.selectOption("2");
       await helper.getByRole("button",{name:"Zum Tag hinzufügen",exact:true}).click();
@@ -48,7 +48,7 @@ try {
       const read=()=>page.evaluate(uid=>JSON.parse(localStorage.getItem("bodyquest-quest-week:"+uid)),uid);
       assert.equal((await read()).week[2].more,undefined);
       await copy.click();
-      assert.equal(await target.locator("option[value='2']").isDisabled(),true);
+      assert.equal(await target.locator("option[value='2']").evaluate(option=>option.disabled),true);
       await planner.getByRole("button",{name:"Wochenplan speichern",exact:true}).click();
       await page.reload();
       const dayPicker=planner.getByRole("list",{name:"Deine Sportwoche"});
