@@ -35,11 +35,37 @@ try {
 
     await macros.getByText("Makroziele bearbeiten",{exact:true}).click();
     await macros.getByRole("button",{name:"Beispiel aus Kalorienziel berechnen"}).click();
-    assert.equal(await macros.getByLabel("Eiweiß (g)",{exact:true}).inputValue(),"100");
-    assert.equal(await macros.getByLabel("Kohlenhydrate (g)",{exact:true}).inputValue(),"250");
-    await macros.getByLabel("Fett (g)",{exact:true}).fill("30");
-    await macros.getByRole("button",{name:"Makroziele speichern",exact:true}).click();
-    await nutrient("fat").getByText("4,5 g über Ziel",{exact:true}).waitFor();
+    const allocation=macros.locator("[data-bodyquest-macro-allocation]");
+    const save=macros.getByRole("button",{name:"Makroziele speichern",exact:true});
+    const protein=macros.getByLabel("Eiweiß (%)",{exact:true});
+    const carbs=macros.getByLabel("Kohlenhydrate (%)",{exact:true});
+    const fat=macros.getByLabel("Fett (%)",{exact:true});
+    assert.equal(await protein.inputValue(),"20");
+    assert.equal(await carbs.inputValue(),"50");
+    await allocation.filter({hasText:/100 % verteilt/}).waitFor();
+    await protein.fill("30");
+    await allocation.filter({hasText:/110 %.*10 Prozentpunkte zu viel/}).waitFor();
+    assert.equal(await save.isDisabled(),true);
+    await carbs.fill("40");
+    await fat.fill("10,00");
+    await allocation.filter({hasText:/80 % verteilt · 1.600 kcal · 400 kcal noch unverplant/}).waitFor();
+    await macros.getByText("150 g · 600 kcal",{exact:true}).waitFor();
+    await nutrient("protein").getByText("Kein Ziel gesetzt",{exact:true}).waitFor();
+    await save.click();
+    await nutrient("fat").getByText("12,3 g über Ziel",{exact:true}).waitFor();
+    await nutrient("protein").getByText("Ziel 150 g",{exact:true}).waitFor();
+    await macros.getByRole("button",{name:"Gramm",exact:true}).click();
+    assert.equal(await macros.getByLabel("Eiweiß (g)",{exact:true}).inputValue(),"150");
+    await macros.getByText(/Aus den Grammzielen: ca. 1.599,8 kcal/).waitFor();
+    await macros.getByRole("button",{name:"Prozent",exact:true}).click();
+    assert.equal(await protein.inputValue(),"30");
+    profile.calorie_target=2400;
+    await page.reload();
+    await nutrient("protein").getByText("Ziel 180 g",{exact:true}).waitFor();
+    profile.calorie_target=2000;
+    await page.reload();
+    await nutrient("protein").getByText("Ziel 150 g",{exact:true}).waitFor();
+
 
     const complements=page.locator("[data-bodyquest-food-supplements]");
     assert.equal(await complements.count(),1,"one supplement form after goals update");
@@ -54,7 +80,7 @@ try {
     await nutrient("protein").getByText("23,5 g",{exact:true}).waitFor();
     await complements.getByRole("button",{name:"Zum Ernährungstagebuch hinzufügen",exact:true}).click();
     await nutrient("protein").getByText("43,5 g",{exact:true}).waitFor();
-    await nutrient("protein").getByText("56,5 g offen",{exact:true}).waitFor();
+    await nutrient("protein").getByText("106,5 g offen",{exact:true}).waitFor();
     await nutrient("carbs").getByText("27,2 g",{exact:true}).waitFor();
     await nutrient("kcal").getByText("599,5 kcal",{exact:true}).waitFor();
     await page.reload();
@@ -75,6 +101,6 @@ try {
     assert.equal(await page.evaluate(()=>[document.documentElement,document.querySelector("[data-bodyquest-member-scroll]")].every(e=>e.scrollWidth<=e.clientWidth)),true);
     assert.deepEqual(external,[]);
     await context.close();
-    console.log(`Health macros ${mode}: label preview, right totals, goals, per-day reload and delete, existing calorie coach, no external requests.`);
+    console.log(`Health macros ${mode}: editable percent splits, 100% limit, energy preview and target refresh, supplement totals, per-day reload and delete, existing calorie coach, no external requests.`);
   }
 } finally { await browser.close(); }

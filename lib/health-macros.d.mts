@@ -1,7 +1,8 @@
 export type MacroKey = "kcal"|"protein"|"carbs"|"fat";
 export type GramKey = Exclude<MacroKey,"kcal">;
 export type NutritionValues = Record<MacroKey,number>;
-export type MacroGoals = Partial<Record<GramKey,number>>;
+export type MacroSplit = Record<GramKey,number>;
+export type MacroGoals = Partial<Record<GramKey,number>> & {split?:MacroSplit};
 export type SupplementMode = "grams"|"portions";
 export type NutritionSupplement = NutritionValues & {id:string;name:string;mode:SupplementMode;amount:number};
 export const macroNutrients: readonly MacroKey[];
@@ -16,3 +17,11 @@ export function exampleMacroGoals(calories:number,age:number):Record<GramKey,num
 export function supplementNutrition(mode:SupplementMode,amount:string,label:Record<MacroKey,string>):NutritionValues|null;
 export function nutritionStorageKey(owner:string,kind:"goals"|"supplements",date?:string):string|null;
 export function parseSupplements(raw:unknown):NutritionSupplement[];
+
+export const exampleMacroSplit:Readonly<MacroSplit>;
+export function macroSplitTotal(split:MacroSplit):number;
+export function parseMacroSplit(raw:unknown):MacroSplit|null;
+export function parseMacroSplitFields(raw:unknown):MacroSplit|null;
+export function allocateMacroCalories(budget:number,rawSplit:unknown):{pct:number;energy:MacroSplit;grams:MacroSplit;allocated:number;remaining:number}|null;
+export function resolveMacroGoals(goals:MacroGoals,budget:number):Partial<Record<GramKey,number>>;
+export function macroCalorieEstimate(grams:Partial<Record<GramKey,number>>):number;

@@ -2,12 +2,14 @@
 import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import {
-  exampleMacroGoals, macroGrams, macroNutrients, nutrientBalance, nutritionStorageKey, parseMacroGoals,
+  allocateMacroCalories, exampleMacroGoals, exampleMacroSplit, macroCalorieEstimate, macroGrams, macroNutrients,
+  macroSplitTotal, nutrientBalance, nutritionStorageKey, parseMacroGoals, parseMacroSplitFields, resolveMacroGoals,
   parseNutritionNumber, parseSupplements, supplementLimit, supplementNutrition,
   type GramKey, type MacroGoals, type MacroKey, type NutritionSupplement, type NutritionValues, type SupplementMode,
 } from "@/lib/health-macros.mjs";
 
 const names:Record<MacroKey,string>={kcal:"Kalorien",protein:"Eiweiß",carbs:"Kohlenhydrate",fat:"Fett"};
+const percent=(n:number)=>n.toLocaleString("de-DE",{maximumFractionDigits:2});
 const field="field min-h-11 w-full min-w-0 text-sm";
 const fmt=(n:number)=>n.toLocaleString("de-DE",{maximumFractionDigits:1});
 const blank=()=>({kcal:"",protein:"",carbs:"",fat:""});
@@ -50,13 +52,29 @@ export function HealthNutritionMacros({total,goals,calorieTarget,baseCalories,ag
   onSaveGoals:(next:MacroGoals)=>boolean;ready:boolean;
 }) {
   const [fields,setFields]=useState<Record<GramKey,string>|null>(null);
+  const [splitFields,setSplitFields]=useState<Record<GramKey,string>|null>(null);
+  const [editMode,setEditMode]=useState<"grams"|"split"|null>(null);
   const [status,setStatus]=useState("");
-  const draft=fields??{protein:String(goals.protein??""),carbs:String(goals.carbs??""),fat:String(goals.fat??"")};
+  const mode=editMode??(goals.split?"split":"grams");
+  const targets=resolveMacroGoals(goals,baseCalories);
+  const draft=fields??{protein:String(targets.protein??""),carbs:String(targets.carbs??""),fat:String(targets.fat??"")};
+  const splitDraft=splitFields??{protein:String(goals.split?.protein??""),carbs:String(goals.split?.carbs??""),fat:String(goals.split?.fat??"")};
+  const split=parseMacroSplitFields(splitDraft);
+  const splitTotal=split?macroSplitTotal(split):null;
+  const allocation=allocateMacroCalories(baseCalories,split);
   const example=exampleMacroGoals(baseCalories,age);
+  const grams:MacroGoals={};
+  let validGrams=true;
+  for(const key of macroGrams){
+    if(!draft[key].trim())continue;
+    const value=parseNutritionNumber(draft[key],1500);
+    if(value===null||value<0.1)validGrams=false;
+    else grams[key]=value;
+  }
   return <section className="grid gap-2" aria-label="Makros im Überblick" data-bodyquest-macro-overview>
     <div className="grid grid-cols-2 gap-2">
       {macroNutrients.map(key=>{
-        const target=key==="kcal"?calorieTarget:goals[key];
+        const target=key==="kcal"?calorieTarget:targets[key];
         const diff=nutrientBalance(total[key],target);
         return <div key={key} className="grid min-w-0 gap-0.5 rounded-xl bg-white/5 px-2.5 py-2" data-bodyquest-nutrient={key}>
           <p className="break-words text-xs text-muted">{names[key]}</p>
@@ -72,30 +90,53 @@ export function HealthNutritionMacros({total,goals,calorieTarget,baseCalories,ag
       <summary className="min-h-9 cursor-pointer py-1 text-sm font-semibold">Makroziele bearbeiten</summary>
       <form className="mt-2 grid gap-2" noValidate onSubmit={event=>{
         event.preventDefault();
-        const update:MacroGoals={};
-        for(const key of macroGrams){
-          if(!draft[key].trim())continue;
-          const n=parseNutritionNumber(draft[key],1500);
-          if(n===null||n<0.1){setStatus("Bitte gültige Grammwerte eingeben oder das Feld leer lassen.");return;}
-          update[key]=n;
-        }
-        if(onSaveGoals(update)){setFields(null);setStatus("Makroziele gespeichert.");}
-        else setStatus("Makroziele konnten nicht gespeichert werden.");
+        if(mode==="split"&&(!allocation||!split))return;
+        if(mode==="grams"&&!validGrams){setStatus("Bitte gültige Grammwerte eingeben oder das Feld leer lassen.");return;}
+        const update:MacroGoals=mode==="split"&&split?{split}:grams;
+        if(onSaveGoals(update)){
+          setFields(null);setSplitFields(null);setEditMode(null);setStatus("Makroziele gespeichert.");
+        }else setStatus("Makroziele konnten nicht gespeichert werden.");
       }}>
-        <p className="text-xs text-muted">Deine Tagesziele in Gramm. Leere Felder bleiben ohne Ziel. Nur auf diesem Gerät und für dein Konto gespeichert.</p>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {macroGrams.map(key=><label key={key} className="grid min-w-0 gap-1 break-words text-xs">{names[key]} (g)
-            <input maxLength={9} inputMode="decimal" className={field} value={draft[key]} onChange={event=>{setFields({...draft,[key]:event.target.value});setStatus("");}} />
-          </label>)}
+        <div role="group" aria-label="Makroziele eingeben als" className="flex flex-wrap gap-1">
+          <button type="button" className={`${mode==="split"?"btn-primary":"btn-ghost"} min-h-11 text-sm`} aria-pressed={mode==="split"} onClick={()=>{setEditMode("split");setStatus("");}}>Prozent</button>
+          <button type="button" className={`${mode==="grams"?"btn-primary":"btn-ghost"} min-h-11 text-sm`} aria-pressed={mode==="grams"} onClick={()=>{setEditMode("grams");setStatus("");}}>Gramm</button>
         </div>
+        {mode==="grams"?<>
+          <p className="text-xs text-muted">Deine Tagesziele in Gramm. Leere Felder bleiben ohne Ziel.</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {macroGrams.map(key=><label key={key} className="grid min-w-0 gap-1 break-words text-xs">{names[key]} (g)
+              <input maxLength={9} inputMode="decimal" className={field} value={draft[key]} onChange={event=>{setFields({...draft,[key]:event.target.value});setStatus("");}} />
+            </label>)}
+          </div>
+          {validGrams&&Object.keys(grams).length>0&&<p className="text-xs text-accent" role="status">Aus den Grammzielen: ca. {print("kcal",macroCalorieEstimate(grams))}. Dein Kalorienziel bleibt unverändert.</p>}
+        </>:<>
+          <p className="text-xs text-muted">{baseCalories>0
+            ?`Grundlage: dein Kalorienziel von ${print("kcal",baseCalories)} ohne Zusatzschritte. Verteile bis zu 100 %. Null oder leer bedeutet: kein Ziel für dieses Makro.`
+            :"Lege zuerst dein Kalorienziel im Kaloriencoach fest. Dann werden deine Anteile in Gramm und Kalorien umgerechnet."}</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {macroGrams.map(key=><label key={key} className="grid content-start min-w-0 gap-1 break-words text-xs">
+              <span>{names[key]} (%)</span>
+              <input aria-label={`${names[key]} (%)`} maxLength={6} inputMode="decimal" className={field} value={splitDraft[key]} onChange={event=>{setSplitFields({...splitDraft,[key]:event.target.value});setStatus("");}} />
+              {allocation&&<span className="text-muted">{fmt(allocation.grams[key])} g · {print("kcal",allocation.energy[key])}</span>}
+            </label>)}
+          </div>
+          <p className="text-xs text-accent" role="status" data-bodyquest-macro-allocation>
+            {splitTotal===null?"Gib pro Makro 0 bis 100 % mit höchstens zwei Nachkommastellen ein."
+              :splitTotal>100?`${percent(splitTotal)} %: Das sind ${percent(splitTotal-100)} Prozentpunkte zu viel. Bitte einen Anteil senken.`
+              :allocation?`${percent(allocation.pct)} % verteilt · ${print("kcal",allocation.allocated)} · ${allocation.remaining>0?`${print("kcal",allocation.remaining)} noch unverplant`:"Kalorienziel vollständig aufgeteilt"}`
+              :splitTotal===0?"Noch nichts verteilt.":"Noch kein Kalorienziel gesetzt."}
+          </p>
+        </>}
         {example&&<div className="grid gap-1">
           <button type="button" className="btn-ghost min-h-11 text-sm" disabled={!ready} onClick={()=>{
-            setFields({protein:String(example.protein),carbs:String(example.carbs),fat:String(example.fat)});
-            setStatus("Beispiel berechnet. Anpassen und speichern, wenn es für dich passt.");
+            setEditMode("split");
+            setSplitFields({protein:String(exampleMacroSplit.protein),carbs:String(exampleMacroSplit.carbs),fat:String(exampleMacroSplit.fat)});
+            setStatus("Beispiel geladen. Passe die Anteile an und speichere sie, wenn sie für dich passen.");
           }}>Beispiel aus Kalorienziel berechnen</button>
-          <p className="text-xs text-muted">Beispiel für Erwachsene: 20 % Eiweiß, 50 % Kohlenhydrate, 30 % Fett. Kein persönlicher Bedarf. Du kannst alle Werte anpassen.</p>
+          <p className="text-xs text-muted">Rechenbeispiel für Erwachsene: 20 % Eiweiß, 50 % Kohlenhydrate, 30 % Fett. Kein persönlicher Bedarf.</p>
         </div>}
-        <button type="submit" className="btn-primary min-h-11 text-sm" disabled={!ready}>Makroziele speichern</button>
+        <button type="submit" className="btn-primary min-h-11 text-sm" disabled={!ready||(mode==="split"&&!allocation)}>Makroziele speichern</button>
+        <p className="text-xs text-muted">Nur auf diesem Gerät und für dein Konto gespeichert.</p>
         {status&&<p role="status" className="text-xs text-muted">{status}</p>}
       </form>
     </details>
