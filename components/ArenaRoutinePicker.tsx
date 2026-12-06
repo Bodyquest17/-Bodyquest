@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Check, ListStart } from "lucide-react";
+import { ARENA_PLAN_COPY, ARENA_PLAN_SECTIONS, type ArenaPlanSection } from "@/lib/arena-plan-locale";
+import { homeDirection, type HomeLanguage } from "@/lib/home-locale";
 import { ArenaGuidePlanPicker } from "@/components/ArenaGuidePlanPicker";
 import type { GuidePlanCategory } from "@/lib/arenaGuidePlans.mjs";
 import { SavedArenaWorkouts } from "@/components/SavedArenaWorkouts";
@@ -13,22 +15,22 @@ import {
 
 const timeOptions = ["all","15","25","35"] as const;
 const field = "field min-h-11 w-full min-w-0 text-sm";
-const planSections = [["home","Zuhause"],["gym","Gym"],["mobility","Mobilität"],["cardio","Cardio"],["regeneration","Regeneration"]] as const;
-export type ArenaPlanSection = typeof planSections[number][0];
+export type { ArenaPlanSection } from "@/lib/arena-plan-locale";
 type Props = {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void;ownerId:string|null};
 
-export function ArenaRoutinePicker({section,onSection,...props}:Props&{section:ArenaPlanSection;onSection:(s:ArenaPlanSection)=>void}) {
+export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{section:ArenaPlanSection;onSection:(s:ArenaPlanSection)=>void;language:HomeLanguage}) {
+  const [summary,intro,group,...labels]=ARENA_PLAN_COPY[language];
   const strength = section==="home"||section==="gym";
-  return <details id="arena-workout-templates" className="card scroll-m-4">
-    <summary className="min-h-11 cursor-pointer py-2 font-semibold text-accent"><ListStart size={18} aria-hidden="true" className="mr-2 inline"/> Workout-Vorlagen</summary>
+  return <details id="arena-workout-templates" lang={language} dir={homeDirection(language)} className="card scroll-m-4">
+    <summary className="min-h-11 cursor-pointer py-2 font-semibold text-accent"><ListStart size={18} aria-hidden="true" className="me-2 inline"/> {summary}</summary>
     <div className="mt-2 grid gap-2.5">
-      <p className="text-sm text-muted">Fertige Pläne für jeden Bereich. Du siehst nur die Auswahl der gewählten Kategorie.</p>
-      <div role="group" aria-label="Planbereiche" className="flex flex-wrap gap-1.5">
-        {planSections.map(([id,label])=><button type="button" key={id} aria-pressed={section===id} onClick={()=>onSection(id)}
-          className={`${section===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-sm`}>{label}</button>)}
+      <p className="text-sm text-muted">{intro}</p>
+      <div role="group" aria-label={group} className="flex flex-wrap gap-1.5">
+        {ARENA_PLAN_SECTIONS.map((id,i)=><button type="button" key={id} aria-pressed={section===id} onClick={()=>onSection(id)}
+          className={`${section===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-sm`}>{labels[i]}</button>)}
       </div>
-      {strength ? <StrengthPlans {...props} place={section} key={section}/> :
-        <ArenaGuidePlanPicker category={section as GuidePlanCategory} key={section}/>}
+      {strength ? <div dir="ltr" lang="de"><StrengthPlans {...props} place={section} key={section}/></div> :
+        <ArenaGuidePlanPicker category={section as GuidePlanCategory} language={language} key={section}/>}
     </div>
   </details>;
 }
