@@ -19,8 +19,9 @@ import { activityBudget } from "@/lib/health-activity-targets.mjs";
 import { HealthNutritionMacros, HealthNutritionSupplements, useNutritionMacros } from "@/components/HealthNutritionMacros";
 import { netNutrition, resolveMacroGoals, supplementLimit } from "@/lib/health-macros.mjs";
 import { HealthDailyMicros } from "@/components/HealthDailyMicros";
-import {foodMicrosForPortion,mealMicrosFingerprint,normalizeFoodMicroParts} from "@/lib/daily-micros.mjs";
-import type {MicroAmounts} from "@/lib/supplement-micros.mjs";
+import {HealthPortionMicroLabel} from "@/components/HealthPortionMicroLabel";
+import {foodMicrosForPortion,mealMicrosFingerprint,normalizeFoodMicroParts,mergePortionMicroLabel} from "@/lib/daily-micros.mjs";
+import type {MicroAmounts,MicroFields} from "@/lib/supplement-micros.mjs";
 import { HealthFoodPortionDetails } from "@/components/HealthFoodPortionDetails";
 import { HealthPublicProductSearch } from "@/components/HealthPublicProductSearch";
 import { HealthMealIdeas } from "@/components/HealthMealIdeas";
@@ -324,6 +325,7 @@ export default function HealthPage() {
     chooseView(event,"health-water");
   }
   function fillMeal(meal: Omit<Meal, "id">) {
+    setMealLabelDraft(null);
     const parts=normalizeFoodMicroParts(meal.foodMicroParts);
     setMealMicroDraft(parts.length?{key:ownerId+":"+date,signature:mealMicrosFingerprint(meal),parts}:null);
     setMealType(meal.type);
@@ -353,6 +355,7 @@ export default function HealthPage() {
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
   const [mealType, setMealType] = useState<MealType>("Frühstück");
+  const [mealLabelDraft,setMealLabelDraft]=useState<{key:string;fields:MicroFields}|null>(null);
   const [mealMicroDraft, setMealMicroDraft] = useState<{key:string;signature:string;parts:MicroAmounts[]}|null>(null);
   const [mealName, setMealName] = useState("");
   const [mealAmount, setMealAmount] = useState("");
@@ -474,6 +477,9 @@ export default function HealthPage() {
   const unchangedMealMicros=mealMicroDraft?.key===ownerId+":"+date&&mealMicroDraft.signature===mealMicrosFingerprint({
     name:mealName,amount:mealAmount,kcal:mealKcal,protein:mealProtein,carbs:mealCarbs,fat:mealFat,
   })?mealMicroDraft.parts:undefined;
+  const mealLabelKey=JSON.stringify([ownerId,date,mealName.trim(),mealAmount.trim()]);
+  const mealLabelFields=mealLabelDraft?.key===mealLabelKey?mealLabelDraft.fields:{};
+  const mergedMealMicros=mergePortionMicroLabel(unchangedMealMicros,mealLabelFields);
   function addMeal() {
     if (!mealName.trim()) {
       setMessage("Bitte ein Lebensmittel oder Gericht eingeben.");
@@ -484,14 +490,15 @@ export default function HealthPage() {
       setMessage("Bitte gültige Kalorien und Makros eingeben (auch 0 ist erlaubt).");
       return;
     }
+    if(mergedMealMicros===null)return;
     const meal: Meal = {
       id: crypto.randomUUID(), type: mealType, name: mealName.trim(), ownerId: ownerId || undefined,
       amount: mealAmount.trim(), kcal: Number(mealKcal),
       protein: Number(mealProtein), carbs: Number(mealCarbs), fat: Number(mealFat),
-      ...(unchangedMealMicros?{foodMicroParts:unchangedMealMicros}:{}),
+      ...(mergedMealMicros.length?{foodMicroParts:mergedMealMicros}:{}),
     };
     if(!save({ ...data, meals: [...data.meals, meal] },true))return;
-    setMealMicroDraft(null);setMealName(""); setMealAmount(""); setMealKcal("");
+    setMealLabelDraft(null);setMealMicroDraft(null);setMealName(""); setMealAmount(""); setMealKcal("");
     setMealProtein(""); setMealCarbs(""); setMealFat("");
   }
   const matchingSupplements = CATALOG.filter(s =>
@@ -670,7 +677,7 @@ export default function HealthPage() {
           {!favoritesOnly && <HealthPublicProductSearch scope="foods" query={foodQuery} onUse={product=>{
             if(product.food){chooseFood(product.food);return;}
             chooseFood(null);
-            setMealMicroDraft(null);setMealName(product.title);
+            setMealLabelDraft(null);setMealMicroDraft(null);setMealName(product.title);
             setMealAmount("");setMealKcal("");setMealProtein("");setMealCarbs("");setMealFat("");
             setMealFormOpen(true);
             requestAnimationFrame(()=>document.getElementById("health-meal-name")?.focus());
@@ -719,8 +726,10 @@ export default function HealthPage() {
             ))}
           </div>
           {unchangedMealMicros&&<p className="text-xs text-muted">Bekannte Mikronährstoffe aus der gewählten Portion werden mitgespeichert.</p>}
-          {mealMicroDraft&&!unchangedMealMicros&&<p className="text-xs text-muted">Der Eintrag wurde geändert. Mikronährstoffe werden nur für unveränderte Katalogportionen übernommen.</p>}
-          <button type="button" className="btn-primary" onClick={addMeal}>Mahlzeit speichern</button>
+          {mealMicroDraft&&!unchangedMealMicros&&<p className="text-xs text-muted">Der Eintrag wurde geändert. Automatische Mikronährstoffe werden nur für unveränderte Katalogportionen übernommen.</p>}
+          {!!mealName.trim()&&(unchangedMealMicros?.length??0)<2&&<HealthPortionMicroLabel key={mealLabelKey} value={mealLabelFields}
+            valid={mergedMealMicros!==null} onChange={fields=>setMealLabelDraft({key:mealLabelKey,fields})}/>}
+          <button type="button" className="btn-primary" disabled={mergedMealMicros===null} onClick={addMeal}>Mahlzeit speichern</button>
           </div>
         </details>
         <details className="rounded-xl border border-accent/20 p-3">

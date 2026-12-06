@@ -5,6 +5,8 @@ export const microReferenceSource:string;
 export const dailyMicroKeys:readonly MicroKey[];
 export function foodMicrosForPortion(food:Food|null|undefined,grams:number|undefined):MicroAmounts;
 export function normalizeFoodMicroParts(raw:unknown):MicroAmounts[];
+export function parsePortionMicroLabel(raw:unknown):MicroAmounts|null;
+export function mergePortionMicroLabel(rawParts:unknown,rawLabel:unknown):MicroAmounts[]|null;
 export function scaleFoodMicroParts(raw:unknown,factor:number):MicroAmounts[];
 export function mealMicrosFingerprint(draft:{name:string;amount:string;kcal:number|string;protein:number|string;carbs:number|string;fat:number|string}):string;
 export function microGoalStorageKey(owner:string):string|null;

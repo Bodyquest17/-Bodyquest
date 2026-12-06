@@ -74,6 +74,43 @@ try {
     await magnesium.getByText("Eigenes Ziel",{exact:true}).waitFor();
     assert.deepEqual(await Promise.all(["intake","goal","delta"].map(number)),["156 mg","300 mg","144 mg darunter"]);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
+    const mealDetails=page.getByText("Mahlzeit hinzufügen oder bearbeiten",{exact:true});
+    await mealDetails.evaluate(s=>{if(!s.parentElement.open)s.click();});
+    await page.getByRole("textbox",{name:"Lebensmittel",exact:true}).fill("Fixture Müsliriegel");
+    await page.getByRole("textbox",{name:"Menge",exact:true}).fill("40 g");
+    for(const [label,value] of [["Kalorien (kcal)","120"],["Protein (g)","5"],["Kohlenhydrate (g)","15"],["Fett (g)","4"]]) await page.getByLabel(label,{exact:true}).fill(value);
+    async function addLabel(section,id,field,value){
+      await section.locator(":scope > summary").evaluate(s=>{if(!s.parentElement.open)s.click();});
+      await section.getByLabel("Nährstoff vom Etikett",{exact:true}).selectOption(id);
+      await section.getByRole("button",{name:"Wert ergänzen",exact:true}).click();
+      await section.getByLabel(field,{exact:true}).fill(value);
+    }
+    const mealLabel=page.locator("[data-bodyquest-portion-micro-label]:visible");
+    await addLabel(mealLabel,"b12","Vitamin B12 (µg)","<1");
+    assert.ok(await page.getByRole("button",{name:"Mahlzeit speichern",exact:true}).isDisabled());
+    await mealLabel.getByLabel("Vitamin B12 (µg)",{exact:true}).fill("1,25");
+    await page.getByRole("button",{name:"Mahlzeit speichern",exact:true}).click();
+    const b12=card.locator("[data-bodyquest-micro-balance-row=b12]");
+    assert.equal(await b12.locator("[data-field=intake]").textContent(),"1,25 µg");
+    await page.goto(origin+"/health#health-water");
+    const diary=page.locator("[data-bodyquest-drink-diary]");
+    await diary.getByText("Anderes Getränk eintragen",{exact:true}).click();
+    await diary.getByLabel("Nährwerte",{exact:true}).selectOption("unknown");
+    await diary.getByLabel("Getränkename",{exact:true}).fill("Mineralwasser Fixture");
+    await diary.getByLabel("Getrunkene Menge (ml)",{exact:true}).fill("250");
+    const drinkLabel=diary.locator("[data-bodyquest-portion-micro-label]");
+    await addLabel(drinkLabel,"magnesium","Magnesium (mg)","20");
+    await diary.getByLabel("Getrunkene Menge (ml)",{exact:true}).fill("300");
+    assert.equal(await drinkLabel.getByLabel("Magnesium (mg)",{exact:true}).count(),0);
+    await addLabel(drinkLabel,"magnesium","Magnesium (mg)","25");
+    await diary.getByRole("button",{name:"Getränk hinzufügen",exact:true}).click();
+    await diary.getByRole("status").filter({hasText:"Getränk eingetragen"}).waitFor();
+    await page.goto(origin+"/health#health-food");
+    await card.locator(":scope > summary").click();
+    await magnesium.getByText(/3 von 7 erfassten Positionen mit Wert/).waitFor();
+    assert.deepEqual(await Promise.all(["intake","goal","delta"].map(number)),["181 mg","300 mg","119 mg darunter"]);
+    assert.equal(await b12.locator("[data-field=intake]").textContent(),"1,25 µg");
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
     await selectTofu("150");
     await page.evaluate(()=>{
       const previous=Storage.prototype.setItem;
@@ -85,9 +122,9 @@ try {
     await page.getByRole("button",{name:"Mahlzeit speichern",exact:true}).click();
     await page.getByText("Speichern fehlgeschlagen. Bitte Browser-Speicher prüfen.",{exact:true}).first().waitFor();
     await card.locator(":scope > summary").evaluate(s=>{if(!s.parentElement.open)s.click();});
-    assert.equal(await number("intake"),"156 mg");
+    assert.equal(await number("intake"),"181 mg");
     assert.deepEqual(external,[]);
     await context.close();
-    console.log(`Daily micros ${mode}: combined saved food and supplement, own target, gaps, no false zero, edits invalidated, privacy.`);
+    console.log(`Daily micros ${mode}: combined saved food and supplement, own target, gaps, no false zero, edits invalidated, manual label values including drinks, privacy.`);
   }
 } finally { await browser.close(); }
