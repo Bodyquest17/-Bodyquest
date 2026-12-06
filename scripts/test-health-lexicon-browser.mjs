@@ -9,7 +9,7 @@ const session={access_token:"fixture-token",refresh_token:"fixture-refresh",toke
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 try {
   for (const [mode,device] of [["desktop",{}],["mobile",devices["Pixel 7"]]]) {
-    const context=await browser.newContext(device);
+    const context=await browser.newContext({...device,locale:"de-DE"});
     const external=[];
     await context.addInitScript(s=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s)),session);
     await context.route("**/*",route=>{
