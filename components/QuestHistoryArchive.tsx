@@ -4,8 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { QuestHistorySlider, type HistoryMission } from "@/components/QuestHistorySlider";
 import { ARCHIVE_PAGE_SIZE, archivePage, mergeQuestArchive } from "@/lib/questArchive.mjs";
 import { getSupabase } from "@/lib/supabase";
+import {useBodyQuestLocale} from "@/lib/use-bodyquest-locale";
+import {QUEST_ARCHIVE_COPY,QUEST_HISTORY_COPY} from "@/lib/quest-history-locale";
 
 export function QuestHistoryArchive({ ownerId, beforeDate }: {ownerId:string;beforeDate:string}) {
+  const {language,direction}=useBodyQuestLocale();
+  const [title]=QUEST_HISTORY_COPY[language];
+  const [initialLoad,initialError,retry,loadOlder,loaded,end,olderError,retryOlder,more]=QUEST_ARCHIVE_COPY[language];
+  const numbers=new Intl.NumberFormat(language==="ar"?"ar-u-nu-arab":language);
   const currentRequest = useRef<AbortController|null>(null);
   const [rows, setRows] = useState<HistoryMission[]>([]);
   const [cursor, setCursor] = useState<string|null>(null);
@@ -51,22 +57,22 @@ export function QuestHistoryArchive({ ownerId, beforeDate }: {ownerId:string;bef
   }, [load]);
 
   if (!initialized) return (
-    <section id="quest-history" className="card mt-8 min-w-0 scroll-m-4 space-y-3" aria-labelledby="archive-loading">
-      <h2 id="archive-loading" className="font-display text-2xl font-semibold">Verlauf</h2>
+    <section id="quest-history" className="card mt-8 min-w-0 scroll-m-4 space-y-3" aria-labelledby="archive-loading" lang={language} dir={direction}>
+      <h2 id="archive-loading" className="font-display text-2xl font-semibold">{title}</h2>
       {error ? <>
-        <p role="alert" className="text-sm text-muted">Der Verlauf konnte nicht geladen werden.</p>
-        <button type="button" className="btn-ghost min-h-11" onClick={() => void load(null)}>Erneut versuchen</button>
-      </> : <p role="status" className="text-sm text-muted">Lade den Verlauf …</p>}
+        <p role="alert" className="text-sm text-muted">{initialError}</p>
+        <button type="button" className="btn-ghost min-h-11" onClick={() => void load(null)}>{retry}</button>
+      </> : <p role="status" className="text-sm text-muted">{initialLoad}</p>}
     </section>
   );
   return (
     <>
       <QuestHistorySlider missions={rows} />
-      {rows.length > 0 && <div className="mt-3 grid gap-2 text-sm" data-bodyquest-history-pagination>
-        <p role="status" className="text-muted">{loading ? "Lade ältere Missionen …" : `${rows.length} Missionen geladen${cursor ? "." : " · Ende des Verlaufs"}`}</p>
-        {error && <p role="alert" className="text-muted">Ältere Missionen konnten nicht geladen werden. Dein bisheriger Verlauf bleibt sichtbar.</p>}
+      {rows.length > 0 && <div className="mt-3 grid gap-2 text-sm" lang={language} dir={direction} data-bodyquest-history-pagination>
+        <p role="status" className="text-muted">{loading ? loadOlder : loaded.replace("{count}",numbers.format(rows.length))+(cursor?".":" · "+end)}</p>
+        {error && <p role="alert" className="text-muted">{olderError}</p>}
         {cursor && <button type="button" className="btn-ghost min-h-11 justify-self-start px-3" disabled={loading} onClick={() => void load(cursor)}>
-          {error ? "Ältere Missionen erneut laden" : "Ältere Missionen laden"}
+          {error ? retryOlder : more}
         </button>}
       </div>}
     </>
