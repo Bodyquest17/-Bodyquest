@@ -11,18 +11,20 @@ import { PageHeader } from "@/components/PageHeader";
 import PremiumUnlock from "@/components/PremiumUnlock";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
+import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
+import { profileNavigationCopy } from "@/lib/profile-navigation-copy";
 import { GOALS, goalLabel, rankForLevel } from "@/lib/goals";
 
 const num = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
 const MAX_BYTES = 5 * 1024 * 1024;
 
 const areas = [
-  { id: "profile-overview", title: "Übersicht", icon: LayoutGrid },
-  { id: "profile-preferences", title: "Über mich", icon: UserRound },
-  { id: "profile-training", title: "Training", icon: Target },
-  { id: "profile-nutrition", title: "Ernährung", icon: Utensils },
-  { id: "profile-social", title: "Social Media", icon: Link2 },
-  { id: "profile-privacy", title: "Privatsphäre", icon: Shield },
+  { id: "profile-overview", icon: LayoutGrid },
+  { id: "profile-preferences", icon: UserRound },
+  { id: "profile-training", icon: Target },
+  { id: "profile-nutrition", icon: Utensils },
+  { id: "profile-social", icon: Link2 },
+  { id: "profile-privacy", icon: Shield },
 ] as const;
 type Area = (typeof areas)[number]["id"];
 const defaultArea: Area = "profile-overview";
@@ -41,6 +43,12 @@ function AreaPanel({ active, area, children }: { active: Area; area: Area; child
 }
 
 export default function ProfilePage() {
+  const { language, direction } = useBodyQuestLocale();
+  const [profileTitle, profileSubtitle, navLabel, overview, about, training, nutrition, social, privacy, notifications] = profileNavigationCopy[language];
+  const titles = {"profile-overview":overview,"profile-preferences":about,"profile-training":training,
+    "profile-nutrition":nutrition,"profile-social":social,"profile-privacy":privacy};
+  const localized = {lang:language,dir:direction};
+
   const router = useRouter();
   const { loading, user, profile, error, reload } = useProfile({ requireOnboarding: true });
   const [f, setF] = useState({ username: "", bio: "", age: "", height: "", level: "anfaenger", days: 3, diet: "", allergies: "", calories: "", protein: "" });
@@ -181,16 +189,16 @@ export default function ProfilePage() {
 
   return (
     <div className="grid gap-4">
-      <PageHeader title="Mein Profil" subtitle="Deine Daten sind standardmäßig privat." />
+      <div {...localized}><PageHeader title={profileTitle} subtitle={profileSubtitle} /></div>
 
-      <nav aria-label="Profilbereiche" className="sticky top-0 z-10 rounded-2xl border border-accent/25 bg-bg p-1.5 shadow-lg shadow-black/30">
+      <nav {...localized} aria-label={navLabel} className="sticky top-0 z-10 rounded-2xl border border-accent/25 bg-bg p-1.5 shadow-lg shadow-black/30">
         <ul className="grid grid-cols-3 gap-1">
-          {areas.map(({ id, title, icon: Icon }) => (
+          {areas.map(({ id, icon: Icon }) => (
             <li key={id} className="min-w-0">
               <a href={`#${id}`} onClick={event => chooseArea(event, id)} aria-current={active === id ? "location" : undefined}
                 className={`flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 py-1 text-center text-xs font-semibold leading-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${active === id ? "border-accent/60 bg-accent/10 text-accent" : "border-transparent text-paper hover:bg-white/5"}`}>
                 <Icon className="h-4 w-4" aria-hidden="true" />
-                <span>{title}</span>
+                <span className="[overflow-wrap:anywhere]">{titles[id]}</span>
               </a>
             </li>
           ))}
@@ -198,7 +206,7 @@ export default function ProfilePage() {
       </nav>
 
       <AreaPanel active={active} area="profile-overview">
-        <h2 id="profile-overview" tabIndex={-1} className="scroll-mt-32 font-display text-2xl font-semibold">Übersicht</h2>
+        <h2 {...localized} id="profile-overview" tabIndex={-1} className="scroll-mt-32 font-display text-2xl font-semibold">{overview}</h2>
         <BodyQuestLanguageSelector className="card justify-between gap-3 p-3" />
         <section id="profile-avatar" tabIndex={-1} className="card scroll-mt-32 flex items-center gap-4">
           <label className="relative h-20 w-20 shrink-0 cursor-pointer overflow-hidden rounded-full bg-bg" aria-label="Profilbild ändern">
@@ -232,7 +240,7 @@ export default function ProfilePage() {
 
       <AreaPanel active={active} area="profile-preferences">
         <section id="profile-preferences" tabIndex={-1} className="card scroll-mt-32 grid gap-3" aria-labelledby="profile-preferences-heading">
-          <h2 id="profile-preferences-heading" className="font-display text-2xl font-semibold">Über mich</h2>
+          <h2 {...localized} id="profile-preferences-heading" className="font-display text-2xl font-semibold">{about}</h2>
           <label className="grid gap-1 text-sm text-muted">Benutzername<input className="field" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} /></label>
           <label className="grid gap-1 text-sm text-muted">Beschreibung<textarea className="field min-h-24 py-3" maxLength={300} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} /></label>
           <div className="grid grid-cols-2 gap-3">
@@ -253,7 +261,7 @@ export default function ProfilePage() {
       </AreaPanel>
 
       <AreaPanel active={active} area="profile-training">
-        <h2 id="profile-training" tabIndex={-1} className="scroll-mt-32 font-display text-2xl font-semibold">Training</h2>
+        <h2 {...localized} id="profile-training" tabIndex={-1} className="scroll-mt-32 font-display text-2xl font-semibold">{training}</h2>
         <section id="profile-weight" tabIndex={-1} className="card scroll-mt-32 grid gap-3">
           <h3 className="font-display text-xl font-semibold">Gewicht</h3>
           <p className="text-sm text-muted">Aktuell: {profile.weight_kg ?? "–"} kg · Wunsch: {profile.target_weight_kg ?? "–"} kg</p>
@@ -289,7 +297,7 @@ export default function ProfilePage() {
 
       <AreaPanel active={active} area="profile-nutrition">
         <section id="profile-nutrition" tabIndex={-1} className="card scroll-mt-32 grid gap-3" aria-labelledby="profile-nutrition-heading">
-          <h2 id="profile-nutrition-heading" className="font-display text-2xl font-semibold">Ernährung</h2>
+          <h2 {...localized} id="profile-nutrition-heading" className="font-display text-2xl font-semibold">{nutrition}</h2>
           <label className="grid gap-1 text-sm text-muted">Ernährungsweise
             <select className="field" value={f.diet} onChange={(e) => setF({ ...f, diet: e.target.value })}>
               <option value="">Keine Angabe</option><option value="alles">Alles</option><option value="vegetarisch">Vegetarisch</option>
@@ -307,12 +315,12 @@ export default function ProfilePage() {
       </AreaPanel>
 
       <AreaPanel active={active} area="profile-social">
-        <SocialProfileEditor key={profile.id} userId={profile.id} profileShared={profile.is_public && profile.show_in_leaderboard} />
+        <SocialProfileEditor key={profile.id} title={social} titleLocale={localized} userId={profile.id} profileShared={profile.is_public && profile.show_in_leaderboard} />
       </AreaPanel>
 
       <AreaPanel active={active} area="profile-privacy">
         <section id="profile-privacy" tabIndex={-1} className="card scroll-mt-32" aria-labelledby="profile-privacy-heading">
-          <h2 id="profile-privacy-heading" className="font-display text-2xl font-semibold">Privatsphäre & Benachrichtigungen</h2>
+          <h2 {...localized} id="profile-privacy-heading" className="font-display text-2xl font-semibold">{notifications}</h2>
           {toggle(isPublic, setIsPublic, "Profil öffentlich", "Name, Bild, Beschreibung und Level. Freigegebene Social-Media-Links sehen nur angemeldete Mitglieder über die Rangliste. Körperdaten bleiben privat.")}
           {toggle(ranking, setRanking, "In der Rangliste erscheinen")}
           <div id="profile-notifications" tabIndex={-1} className="mt-4 scroll-mt-32 border-t border-white/10 pt-3">
