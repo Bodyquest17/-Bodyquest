@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import {
   exampleMacroGoals, macroGrams, macroNutrients, nutrientBalance, nutritionStorageKey, parseMacroGoals,
-  parseNutritionNumber, parseSupplements, supplementLimit, supplementNutrition,
+  parseNutritionNumber, parseSupplementLabels, parseSupplements, rememberSupplementLabel, supplementLimit, supplementNutrition,
   type GramKey, type MacroGoals, type MacroKey, type NutritionSupplement, type NutritionValues, type SupplementMode,
 } from "@/lib/health-macros.mjs";
 
@@ -27,11 +27,12 @@ function useLocalNutrition<T>(key:string|null,parse:(raw:unknown)=>T) {
     window.addEventListener("storage",listener);
     return()=>window.removeEventListener("storage",listener);
   },[key,parse]);
-  function write(update:(last:T)=>T) {
+  function write(update:(last:T)=>T|null) {
     if(!key||snapshot?.key!==key||!snapshot?.ok)return false;
     try{
       const latest=parse(JSON.parse(localStorage.getItem(key)??"null"));
       const value=update(latest);
+      if(value===null)return false;
       localStorage.setItem(key,JSON.stringify(value));
       setSnapshot({key,value,ok:true});
       return true;
@@ -102,9 +103,14 @@ export function HealthNutritionMacros({total,goals,calorieTarget,baseCalories,ag
   </section>;
 }
 
-export function HealthNutritionSupplements({entries,ready,onAdd,onRemove}:{
+export function HealthNutritionSupplements({ownerId,entries,ready,onAdd,onRemove}:{
+  ownerId:string;
   entries:NutritionSupplement[];ready:boolean;onAdd:(entry:NutritionSupplement)=>boolean;onRemove:(id:string)=>boolean;
 }) {
+  const saved=useLocalNutrition(nutritionStorageKey(ownerId,"supplement-labels"),parseSupplementLabels);
+  const [picked,setPicked]=useState("");
+  const [remember,setRemember]=useState(false);
+  const selected=saved.value.find(row=>row.id===picked);
   const [name,setName]=useState("");
   const [mode,setMode]=useState<SupplementMode>("grams");
   const [amount,setAmount]=useState("");
@@ -119,10 +125,34 @@ export function HealthNutritionSupplements({entries,ready,onAdd,onRemove}:{
       const n=parseNutritionNumber(amount,mode==="grams"?5000:100);
       if(!preview||!name.trim()||n===null||n===0){setStatus("Bitte Produktname, Menge und alle Etikettwerte eingeben. Null ist ein gültiger Etikettwert.");return;}
       if(onAdd({id:crypto.randomUUID(),name:name.trim(),mode,amount:n,...preview})){
-        setName("");setAmount("");setLabel(blank());setStatus("Supplement eingetragen. Tageswerte aktualisiert.");
+        let message="Supplement eingetragen. Tageswerte aktualisiert.";
+        if(remember){
+          const ok=saved.write(last=>rememberSupplementLabel(last,{name,mode,label}));
+          message+=ok?" Etikett gemerkt.":" Etikett konnte nicht gemerkt werden.";
+        }
+        setName("");setAmount("");setLabel(blank());setRemember(false);setPicked("");setStatus(message);
       }else setStatus("Supplement konnte nicht gespeichert werden.");
     }}>
       <p className="text-xs text-muted">Nimm die Werte von deinem Etikett, z. B. für Whey, IsoClear oder einen Shake. Erfasst wird nur die getrunkene oder gegessene Menge. Milch oder Extras bitte separat eintragen.</p>
+      {saved.value.length>0&&<div className="grid gap-1.5 rounded-lg bg-white/5 px-2 py-1.5">
+        <label className="grid min-w-0 gap-1 text-xs">Gemerktes Etikett
+          <select className={field} value={selected?.id??""} onChange={event=>setPicked(event.target.value)}>
+            <option value="">Produkt wählen</option>
+            {saved.value.map(row=><option key={row.id} value={row.id}>{row.name} · {row.mode==="grams"?"pro 100 g":"pro Portion"}</option>)}
+          </select>
+        </label>
+        {selected&&<div className="flex flex-wrap gap-1.5">
+          <button type="button" className="btn-ghost min-h-11 text-xs" onClick={()=>{
+            setName(selected.name);setMode(selected.mode);setLabel(selected.label);setAmount("");setRemember(false);
+            setStatus("Etikett übernommen. Bitte die verwendete Menge eingeben.");
+          }}>Etikett übernehmen</button>
+          <button type="button" className="btn-ghost min-h-11 text-xs" onClick={()=>{
+            const ok=saved.write(last=>last.filter(row=>row.id!==selected.id));
+            if(ok)setPicked("");
+            setStatus(ok?"Gemerktes Etikett entfernt. Bisherige Einträge bleiben unverändert.":"Etikett konnte nicht entfernt werden.");
+          }}>Nicht mehr merken</button>
+        </div>}
+      </div>}
       <label className="grid gap-1 text-xs">Produktname
         <input className={field} maxLength={100} value={name} onChange={event=>setName(event.target.value)} placeholder="z. B. IsoClear" />
       </label>
@@ -141,6 +171,10 @@ export function HealthNutritionSupplements({entries,ready,onAdd,onRemove}:{
           <input className={field} inputMode="decimal" maxLength={9} value={label[key]} onChange={event=>setLabel({...label,[key]:event.target.value})} />
         </label>)}
       </div>
+      {saved.ready&&<label className="flex min-h-11 items-center gap-2 text-xs">
+        <input type="checkbox" className="h-4 w-4 shrink-0" checked={remember} onChange={event=>setRemember(event.target.checked)} />
+        Etikett auf diesem Gerät merken (bis zu 12)
+      </label>}
       {preview&&<p className="text-xs text-accent" role="status">Für deine Menge: {hint(preview)}</p>}
       <button type="submit" className="btn-primary min-h-11 text-sm" disabled={!ready||entries.length>=supplementLimit}>Zum Ernährungstagebuch hinzufügen</button>
       {entries.length>=supplementLimit&&<p className="text-xs text-muted">Maximal {supplementLimit} Supplement-Einträge pro Tag.</p>}
