@@ -69,7 +69,8 @@ try {
 
     const complements=page.locator("[data-bodyquest-food-supplements]");
     assert.equal(await complements.count(),1,"one supplement form after goals update");
-    await complements.locator("summary").click();
+    await complements.locator(":scope > summary").click();
+    await complements.locator("[data-bodyquest-supplement-manual] > summary").click();
     await complements.getByLabel("Produktname",{exact:true}).fill("Fixture IsoClear");
     await complements.getByLabel("Verwendete Gramm",{exact:true}).fill("25");
     await complements.getByLabel("Kalorien (kcal)",{exact:true}).fill("360");
@@ -91,8 +92,42 @@ try {
     await nutrient("protein").getByText("0 g",{exact:true}).waitFor();
     await day.getByRole("button",{name:"Zu heute",exact:true}).click();
     await nutrient("protein").getByText("43,5 g",{exact:true}).waitFor();
-    await complements.locator("summary").click();
+    await complements.locator(":scope > summary").click();
     await complements.getByRole("button",{name:"Fixture IsoClear aus Ernährung löschen",exact:true}).click();
+    await nutrient("protein").getByText("23,5 g",{exact:true}).waitFor();
+
+    const catalog=complements.locator("[data-bodyquest-supplement-catalog]");
+    const search=catalog.getByRole("searchbox",{name:"Supplement suchen",exact:true});
+    await search.fill("isoclear");
+    const flavors=catalog.getByRole("combobox",{name:"Geschmack oder Packung",exact:true});
+    assert.equal(await flavors.locator("option").count(),42);
+    await flavors.selectOption({label:"Fresh Cherry"});
+    await catalog.getByRole("combobox",{name:"Einheit",exact:true}).selectOption("scoops");
+    await catalog.getByLabel("Anzahl Scoops",{exact:true}).fill("1,5");
+    await catalog.getByLabel("Gramm pro Scoop",{exact:true}).fill("20");
+    const preview=catalog.locator("[data-bodyquest-catalog-preview]");
+    await preview.getByText("Für deine Menge: 30 g Pulver",{exact:true}).waitFor();
+    await preview.getByText(/104,1 kcal · Eiweiß 23,7 g/).waitFor();
+    await nutrient("protein").getByText("23,5 g",{exact:true}).waitFor();
+    await catalog.getByRole("button",{name:"Zum Ernährungstagebuch hinzufügen",exact:true}).click();
+    await nutrient("protein").getByText("47,2 g",{exact:true}).waitFor();
+    await search.fill("ESN Creatine");
+    await catalog.getByLabel("Verwendete Gramm",{exact:true}).fill("3,5");
+    await preview.getByText("Davon Kreatin: 3 g",{exact:true}).waitFor();
+    await catalog.getByRole("button",{name:"Zum Ernährungstagebuch hinzufügen",exact:true}).click();
+    await nutrient("protein").getByText("47,2 g",{exact:true}).waitFor();
+    await complements.getByRole("list",{name:"Eingetragene Supplements"}).getByText("Davon Kreatin: 3 g",{exact:true}).waitFor();
+    await search.fill("isoclear mojito");
+    await catalog.getByText(/Für diese Variante fehlen/).waitFor();
+    assert.equal(await catalog.getByRole("button",{name:"Zum Ernährungstagebuch hinzufügen",exact:true}).count(),0);
+    await catalog.getByRole("button",{name:"Anderes Etikett? Manuell eintragen",exact:true}).click();
+    assert.match(await complements.getByLabel("Produktname",{exact:true}).inputValue(),/Mojito/);
+    await page.reload();
+    await nutrient("protein").getByText("47,2 g",{exact:true}).waitFor();
+    await complements.locator(":scope > summary").click();
+    await complements.getByRole("list",{name:"Eingetragene Supplements"}).getByText("Davon Kreatin: 3 g",{exact:true}).waitFor();
+    await complements.getByRole("button",{name:/Fresh Cherry aus Ernährung löschen$/}).click();
+    await complements.getByRole("button",{name:/Ultrapure Creatine.*aus Ernährung löschen$/}).click();
     await nutrient("protein").getByText("23,5 g",{exact:true}).waitFor();
 
     await page.getByRole("link",{name:"Kalorien",exact:true}).click();

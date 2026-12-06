@@ -4,7 +4,7 @@ export type NutritionValues = Record<MacroKey,number>;
 export type MacroSplit = Record<GramKey,number>;
 export type MacroGoals = Partial<Record<GramKey,number>> & {split?:MacroSplit};
 export type SupplementMode = "grams"|"portions";
-export type NutritionSupplement = NutritionValues & {id:string;name:string;mode:SupplementMode;amount:number};
+export type NutritionSupplement = NutritionValues & {id:string;name:string;mode:SupplementMode;amount:number;creatineGrams?:number;macroUnknown?:true;macroUpper?:MacroKey[]};
 export const macroNutrients: readonly MacroKey[];
 export const macroGrams: readonly GramKey[];
 export const supplementLimit:number;
