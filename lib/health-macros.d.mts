@@ -1,0 +1,18 @@
+export type MacroKey = "kcal"|"protein"|"carbs"|"fat";
+export type GramKey = Exclude<MacroKey,"kcal">;
+export type NutritionValues = Record<MacroKey,number>;
+export type MacroGoals = Partial<Record<GramKey,number>>;
+export type SupplementMode = "grams"|"portions";
+export type NutritionSupplement = NutritionValues & {id:string;name:string;mode:SupplementMode;amount:number};
+export const macroNutrients: readonly MacroKey[];
+export const macroGrams: readonly GramKey[];
+export const supplementLimit:number;
+export function zeros():NutritionValues;
+export function parseNutritionNumber(raw:unknown,max:number):number|null;
+export function netNutrition(meals:NutritionValues[],supplements:NutritionValues[]):NutritionValues;
+export function nutrientBalance(consumed:number,target:number|undefined):{kind:"left"|"over"|"met";grams:number}|null;
+export function parseMacroGoals(raw:unknown):MacroGoals;
+export function exampleMacroGoals(calories:number,age:number):Record<GramKey,number>|null;
+export function supplementNutrition(mode:SupplementMode,amount:string,label:Record<MacroKey,string>):NutritionValues|null;
+export function nutritionStorageKey(owner:string,kind:"goals"|"supplements",date?:string):string|null;
+export function parseSupplements(raw:unknown):NutritionSupplement[];

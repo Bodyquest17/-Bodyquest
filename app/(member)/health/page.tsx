@@ -10,6 +10,8 @@ import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import { HydrationReminder } from "@/components/HydrationReminder";
 import { HealthCoach, HealthLexicon } from "@/components/HealthLexicon";
+import { HealthNutritionMacros, HealthNutritionSupplements, useNutritionMacros } from "@/components/HealthNutritionMacros";
+import { netNutrition, supplementLimit } from "@/lib/health-macros.mjs";
 import { HealthMealIdeas } from "@/components/HealthMealIdeas";
 import { HealthQuickMeal } from "@/components/HealthQuickMeal";
 import { HealthRecentMeals } from "@/components/HealthRecentMeals";
@@ -126,9 +128,6 @@ function ProgressBar({ value, goal, label }: { value: number; goal: number; labe
       <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${pct}%` }} />
     </div>
   );
-}
-function sum(meals: Meal[], field: "kcal" | "protein" | "carbs" | "fat") {
-  return meals.reduce((total, meal) => total + meal[field], 0);
 }
 function format(n: number) {
   return n.toLocaleString("de-DE", { maximumFractionDigits: 1 });
@@ -374,7 +373,10 @@ export default function HealthPage() {
   const dailyTarget = customTarget ?? savedTarget;
   // Only steps above the baseline are eligible, and only when explicitly enabled.
   const stepBonus = creditSteps ? Math.round(Math.max(0, data.steps - 6000) * 0.04) : 0;
-  const eaten = sum(data.meals, "kcal");
+  const ownerId = user?.id ?? "";
+  const {goals:macroGoalStore,supplements:nutritionSupplementStore}=useNutritionMacros(ownerId,date);
+  const nutritionTotals = netNutrition(data.meals.filter(meal=>!meal.ownerId||meal.ownerId===ownerId), nutritionSupplementStore.value);
+  const eaten = nutritionTotals.kcal;
   const remaining = dailyTarget + stepBonus - eaten;
 
 
@@ -399,7 +401,6 @@ export default function HealthPage() {
     if (profile?.onboarding_done && !ready) openDiaryDay(localDate());
   }, [profile?.onboarding_done, ready, openDiaryDay]);
 
-  const ownerId = user?.id ?? "";
   const today = localDate();
   const [recent,setRecent] = useState<{owner:string; meals:Meal[]}>({owner:"",meals:[]});
   useEffect(() => {
@@ -566,20 +567,17 @@ export default function HealthPage() {
         <Link href="/pro-tipps" className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           Pro-Tipp: Mimouns Geheimtipps
         </Link>
-        <div className="grid grid-cols-2 gap-2">
-          {([
-            ["Kalorien", "kcal", sum(data.meals, "kcal")],
-            ["Protein", "g", sum(data.meals, "protein")],
-            ["Kohlenhydrate", "g", sum(data.meals, "carbs")],
-            ["Fett", "g", sum(data.meals, "fat")],
-          ] as const).map(([label, unit, value]) => (
-            <div key={label} className="rounded-xl bg-white/5 p-3">
-              <p className="text-xs text-muted">{label}</p>
-              <p className="text-xl font-bold">{format(value)} <span className="text-xs font-normal text-muted">{unit}</span></p>
-            </div>
-          ))}
-        </div>
-        {ownerId&&<HealthRecentMeals key={ownerId+":"+date} meals={recent.owner===ownerId?recent.meals:[]} date={date} today={today}
+        <HealthNutritionMacros key={"macros:"+ownerId} total={nutritionTotals} goals={macroGoalStore.value}
+          baseCalories={dailyTarget} calorieTarget={dailyTarget>0?dailyTarget+stepBonus:0} age={age}
+          ready={macroGoalStore.ready} onSaveGoals={next=>macroGoalStore.write(()=>next)} />
+        {dailyTarget<=0&&<a href="#health-calories" onClick={event=>chooseView(event,"health-calories")}
+          className="min-h-11 content-center text-sm text-accent underline underline-offset-4">Kalorienziel im Kaloriencoach festlegen</a>}
+        <HealthNutritionSupplements key={"food-supplements:"+ownerId+":"+date} entries={nutritionSupplementStore.value}
+          ready={nutritionSupplementStore.ready}
+          onAdd={entry=>nutritionSupplementStore.value.length< supplementLimit &&
+            nutritionSupplementStore.write(last=>last.length>=supplementLimit?last:[...last,entry])}
+          onRemove={id=>nutritionSupplementStore.write(last=>last.filter(entry=>entry.id!==id))} />
+        {ownerId&&<HealthRecentMeals key={"recent-meals:"+ownerId+":"+date} meals={recent.owner===ownerId?recent.meals:[]} date={date} today={today}
           onSave={meal=>save({...data,meals:[...data.meals,{...meal,id:crypto.randomUUID(),ownerId}]},true)} />}
         <HealthQuickMeal key={date} type={mealType} onType={setMealType} save={(name, totals) => {
           const {grams,...nutrients} = totals;
@@ -717,12 +715,12 @@ export default function HealthPage() {
       <div hidden={view!=="health-calories"}>
       <section className="card grid gap-3">
         <h2 id="health-calories" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Calculator className="text-accent" /> Kaloriencoach</h2>
-        <p className="text-sm text-muted">Dein Tagesbudget aus Profilziel, Mahlzeiten und optional zusätzlichen Schritten.</p>
+        <p className="text-sm text-muted">Dein Tagesbudget aus Profilziel, Mahlzeiten, erfassten Supplementportionen und optional zusätzlichen Schritten.</p>
         {dailyTarget > 0 ? (
           <div className="rounded-xl bg-white/5 p-4">
             <p className="text-sm text-muted">Noch verfügbar</p>
             <p className={`text-3xl font-bold ${remaining < 0 ? "text-red-400" : "text-accent"}`}>{format(remaining)} kcal</p>
-            <p className="text-sm text-muted">Ziel {format(dailyTarget)} − gegessen {format(eaten)} + Zusatzschritte {format(stepBonus)} kcal</p>
+            <p className="text-sm text-muted">Ziel {format(dailyTarget)} − erfasst {format(eaten)} + Zusatzschritte {format(stepBonus)} kcal</p>
           </div>
         ) : <p className="text-sm text-yellow-300">Noch kein Kalorienziel gespeichert. Nutze den Rechner unten.</p>}
         <label className="flex items-center gap-2 text-sm">

@@ -1,0 +1,7 @@
+# Makroübersicht und Supplementportionen
+
+Die vier Kacheln unter Ernährung zeigen erfasste Kalorien, Eiweiß, Kohlenhydrate und Fett. Vorhandene Kalorienziele kommen aus dem bisherigen Kaloriencoach. Makroziele sind optional und werden pro Konto und Browser gespeichert. Bei Erwachsenen ab 19 kann ein gespeichertes Kalorienziel eine ausdrücklich gewählte und editierbare Beispielaufteilung von 20/50/30 befüllen. Sie bleibt bis zum Speichern ein Entwurf, liegt in den [AMDR-Bereichen für Erwachsene](https://health.gov/sites/default/files/2022-01/Appendix-E3-1-Table-A4.pdf) und ist kein persönlicher Zielwert oder medizinischer Rat. Für die Umrechnung aus Kalorien werden 4 kcal/g für Eiweiß und Kohlenhydrate sowie 9 kcal/g für Fett angesetzt (siehe [Anhang XIV EU-Lebensmittelkennzeichnung](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX%3A32011R1169)).
+
+Supplements können separat von der bestehenden Einnahmeliste mit den eigenen Etikettwerten pro 100 g oder pro Portion eingetragen werden. Die Vorschau skaliert auf die verwendete Menge; erst der ausdrückliche Klick addiert sie. Entfernen nimmt sie aus der Summe. Fehlende Etikettwerte werden nicht erfunden, und eine Null ist ausdrücklich zulässig. Keine Änderung der Einheiten, des bisherigen Tagebuchformats, der Auth-Datenbank oder der Supplement-Einnahmeliste. Die neuen Einträge sind lokal und pro Konto und Kalendertag getrennt; die App synchronisiert sie nicht.
+
+Zur Prüfung: `node --test tests/*.test.mjs`, Fixture-Build und `node scripts/test-health-macros-browser.mjs`.
