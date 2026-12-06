@@ -567,17 +567,17 @@ export default function HealthPage() {
         <Link href="/pro-tipps" className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-accent underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
           Pro-Tipp: Mimouns Geheimtipps
         </Link>
-        <HealthNutritionMacros key={ownerId} total={nutritionTotals} goals={macroGoalStore.value}
+        <HealthNutritionMacros key={"macros:"+ownerId} total={nutritionTotals} goals={macroGoalStore.value}
           baseCalories={dailyTarget} calorieTarget={dailyTarget>0?dailyTarget+stepBonus:0} age={age}
           ready={macroGoalStore.ready} onSaveGoals={next=>macroGoalStore.write(()=>next)} />
         {dailyTarget<=0&&<a href="#health-calories" onClick={event=>chooseView(event,"health-calories")}
           className="min-h-11 content-center text-sm text-accent underline underline-offset-4">Kalorienziel im Kaloriencoach festlegen</a>}
-        <HealthNutritionSupplements key={ownerId+":"+date} entries={nutritionSupplementStore.value}
+        <HealthNutritionSupplements key={"food-supplements:"+ownerId+":"+date} entries={nutritionSupplementStore.value}
           ready={nutritionSupplementStore.ready}
           onAdd={entry=>nutritionSupplementStore.value.length< supplementLimit &&
             nutritionSupplementStore.write(last=>last.length>=supplementLimit?last:[...last,entry])}
           onRemove={id=>nutritionSupplementStore.write(last=>last.filter(entry=>entry.id!==id))} />
-        {ownerId&&<HealthRecentMeals key={ownerId+":"+date} meals={recent.owner===ownerId?recent.meals:[]} date={date} today={today}
+        {ownerId&&<HealthRecentMeals key={"recent-meals:"+ownerId+":"+date} meals={recent.owner===ownerId?recent.meals:[]} date={date} today={today}
           onSave={meal=>save({...data,meals:[...data.meals,{...meal,id:crypto.randomUUID(),ownerId}]},true)} />}
         <HealthQuickMeal key={date} type={mealType} onType={setMealType} save={(name, totals) => {
           const {grams,...nutrients} = totals;

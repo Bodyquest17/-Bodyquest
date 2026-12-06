@@ -42,6 +42,7 @@ try {
     await nutrient("fat").getByText("4,5 g über Ziel",{exact:true}).waitFor();
 
     const complements=page.locator("[data-bodyquest-food-supplements]");
+    assert.equal(await complements.count(),1,"one supplement form after goals update");
     await complements.locator("summary").click();
     await complements.getByLabel("Produktname",{exact:true}).fill("Fixture IsoClear");
     await complements.getByLabel("Verwendete Gramm",{exact:true}).fill("25");
