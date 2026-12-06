@@ -1,5 +1,5 @@
 export type MicroGroup="vitamins"|"minerals"|"trace"|"other";
-export type MicroKey="a"|"b1"|"b2"|"b3"|"b5"|"b6"|"b7"|"b9"|"b12"|"c"|"d"|"e"|"k"|"calcium"|"magnesium"|"potassium"|"sodium"|"phosphorus"|"chloride"|"iron"|"zinc"|"selenium"|"iodine"|"copper"|"manganese"|"chromium"|"molybdenum"|"fluoride"|"omega3"|"epa"|"dha"|"lutein"|"q10";
+export type MicroKey="a"|"b1"|"b2"|"b3"|"b5"|"b6"|"b7"|"b9"|"b12"|"c"|"d"|"e"|"k"|"calcium"|"magnesium"|"potassium"|"sodium"|"phosphorus"|"chloride"|"iron"|"zinc"|"selenium"|"iodine"|"copper"|"manganese"|"chromium"|"molybdenum"|"fluoride"|"omega3"|"epa"|"dha"|"lutein"|"q10"|"glycine"|"taurine"|"coconutPowder";
 export type MicroAmounts=Partial<Record<MicroKey,number>>;
 export type MicroFields=Partial<Record<MicroKey,string>>;
 export type MicroMeta={label:string;unit:string;group:MicroGroup};

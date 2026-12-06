@@ -53,7 +53,7 @@ test("creatine logs active mass separately; missing macros stay undeclared and d
 test("standard supplements are searchable by label nutrients and explicit product forms",async()=>{
   const {catalogSupplementDose}=await import("../lib/supplement-catalog.mjs");
   const {totalSupplementMicros,parseManualMicros,scaleMicroAmounts}=await import("../lib/supplement-micros.mjs");
-  assert.equal(supplementCatalog.filter(row=>row.dose).length,127);
+  assert.equal(supplementCatalog.filter(row=>row.dose).length,133);
   assert.match(searchSupplements("Doppelherz elektrolyte")[0].title,/Recharge/);
   const a=searchSupplements("esn magnesiumbisglycinat")[0].matches[0];
   const b=searchSupplements("mivolis a z komplett").flatMap(g=>g.matches).find(x=>x.id==="mivolis-az");
@@ -76,4 +76,25 @@ test("standard supplements are searchable by label nutrients and explicit produc
   assert.equal(parseManualMicros({d:"-2"}),null);
   assert.equal(catalogSupplementDose(a,"0"),null);
   assert.ok(!searchSupplements("Doppelherz K2").flatMap(g=>g.matches).some(x=>x.id==="dou-aktiv-a-z-depot"));
+});
+
+test("ESN Athlete Stack separates the declared pack/form and calculates the taken amount",async()=>{
+  const {catalogSupplementDose}=await import("../lib/supplement-catalog.mjs");
+  const groups=searchSupplements("Athlet Stack ESN");
+  assert.equal(groups.flatMap(g=>g.matches).length,6);
+  const rows=q=>searchSupplements(q).flatMap(g=>g.matches);
+  const men210=rows("athlete stack men 210")[0], men60=rows("athlete stack men 60")[0];
+  assert.equal(rows("athlete stack men 210").length,1);
+  assert.equal(rows("athlete stack women 210").length,1);
+  assert.equal(catalogSupplementDose(men210,"1").micros.magnesium,30);
+  assert.equal(catalogSupplementDose(men60,"1").micros.magnesium,30.5);
+  assert.notEqual(catalogSupplementDose(men210,"1").micros.a,catalogSupplementDose(men60,"1").micros.a);
+  const powder=rows("athlet stack women pulver")[0];
+  const half=catalogSupplementDose(powder,"6,5");
+  assert.equal(half.unit,"g");
+  assert.equal(half.micros.d,10);
+  assert.equal(half.micros.magnesium,105);
+  assert.equal(half.micros.taurine,500);
+  assert.equal(powder.per100,null);
+  assert.equal(rows("athlete stack women 210")[0].dose.values.b3,undefined);
 });
