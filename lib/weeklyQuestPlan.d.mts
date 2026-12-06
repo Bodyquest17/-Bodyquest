@@ -5,6 +5,7 @@ export type WeekSlot=WeekUnit&{more?:WeekUnit[]};
 export const maxDailyUnits:number;
 export function isWeekSport(kind:unknown):boolean;
 export function weekSportUnits(slot:unknown):WeekUnit[];
+export function nextTimedWeekUnit(week: WeekSlot[], today: number, time: string): { index: number; daysAway: number; unit: WeekUnit } | null;
 export function weekDayDescription(slot:unknown):string;
 export const weekDays: readonly {index: number; label: string; short: string}[];
 export const weekActivities: Readonly<Record<WeekActivity, string>>;

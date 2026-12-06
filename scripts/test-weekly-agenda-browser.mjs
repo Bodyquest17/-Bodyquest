@@ -33,6 +33,7 @@ try {
       },uid);
       await page.goto(origin+"/quests#quest-week");
       const planner=page.locator("[data-bodyquest-week-multiple-sports]");
+      await planner.locator("[data-bodyquest-week-next-start]").getByText(/Heute · 19:00 Uhr · Padel/).waitFor();
       const agenda=planner.locator("[data-bodyquest-week-agenda]");
       await agenda.getByText("Wochenübersicht · 3 Einheiten",{exact:true}).click();
       const whole=agenda.getByRole("list",{name:"Alle geplanten Einheiten der Woche"});
