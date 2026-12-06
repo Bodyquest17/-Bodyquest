@@ -68,7 +68,7 @@ try {
       assert.equal(await inbox.getAttribute("lang"),language);
       assert.equal(await inbox.getAttribute("dir"),language==="ar"?"rtl":"ltr");
       assert.equal(await inbox.locator("select").inputValue(),"pending");
-      await inbox.getByText(label,{exact:true}).waitFor();
+      await inbox.getByRole("list").getByText(label,{exact:true}).waitFor();
       assert.equal(await inbox.getByText("Abgeschlossene Testmission",{exact:true}).count(),0);
       assert.equal(await inbox.getByText("Erste Testmission",{exact:true}).isVisible(),true);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true);
