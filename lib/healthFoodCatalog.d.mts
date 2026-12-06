@@ -1,7 +1,9 @@
-export type FoodCategory = "all" | "meat" | "legumes" | "veg" | "fruit" | "fish" | "dairy" | "grain" | "fat" | "other";
-export type Food = {name:string;kcal:number;protein:number;carbs:number;fat:number};
+export type FoodCategory = "all" | "meat" | "legumes" | "veg" | "fruit" | "fish" | "dairy" | "grain" | "fat" | "dish" | "drink" | "condiment" | "other";
+export type FoodSource = {kind:"label" | "reference"; href:string; label:string; code?:string};
+export type Food = {name:string;kcal:number;protein:number;carbs:number;fat:number;source?:FoodSource};
 export type BasicFood = Food & {category:Exclude<FoodCategory,"all">;aliases?:string[];portionGrams?:number};
 export const foodCategories: Readonly<Record<FoodCategory,string>>;
+export const originalFoods: BasicFood[];
 export const basicFoods: BasicFood[];
 export function readFoodFavorites(raw: unknown): string[];
 export function findBasicFoods(category: FoodCategory, input: string): BasicFood[];

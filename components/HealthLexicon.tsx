@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState, type MouseEvent } from "react";
 import { BookOpen, ChevronRight, MessageCircle, Search, X } from "lucide-react";
 import { consultHealthLexicon, findHealthEntries, healthCategories, type HealthCategory, type HealthEntry } from "@/lib/healthLexicon.mjs";
 
+import { findBasicFoods, type BasicFood } from "@/lib/healthFoodCatalog.mjs";
 import { coachTopics, getCoachQuestions, type CoachTopic } from "@/lib/healthCoachQuestions.mjs";
 
 function EntryBody({ entry }: { entry: HealthEntry }) {
@@ -128,29 +129,41 @@ export function HealthCoach({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function HealthLexicon() {
+export function HealthLexicon({ onChooseFood }: { onChooseFood: (event: MouseEvent<HTMLAnchorElement>, food: BasicFood) => void }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<HealthCategory>("all");
   const [expanded, setExpanded] = useState(false);
   const entries = findHealthEntries(query, category);
   const visible = expanded ? entries : entries.slice(0, 5);
+  const [foodLimit, setFoodLimit] = useState(4);
+  const foods = useMemo(() => query.trim().length >= 2 && (category === "all" || category === "nutrition")
+    ? findBasicFoods("all", query) : [], [query, category]);
 
   return (
     <section className="card grid gap-4" aria-labelledby="health-lexicon">
       <header>
         <h2 id="health-lexicon" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><BookOpen className="text-accent" aria-hidden="true" /> Health-Lexikon</h2>
-        <p className="mt-1 text-sm text-muted">Kurz erklärt und mit Fachquellen: Ernährung, Supplements, Training und Erholung.</p>
+        <p className="mt-1 text-sm text-muted">Fachwissen zu Ernährung, Supplements, Training und Erholung. Lebensmittel findest du direkt über dieselbe Suche.</p>
       </header>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Lexikon-Themen">
         {(Object.entries(healthCategories) as [HealthCategory, string][]).map(([id, label]) => (
-          <button key={id} type="button" onClick={() => { setCategory(id); setExpanded(false); }}
+          <button key={id} type="button" onClick={() => { setCategory(id); setExpanded(false); setFoodLimit(4); }}
             className={`${category === id ? "btn-primary" : "btn-ghost"} px-3 text-sm`} aria-pressed={category === id}>{label}</button>
         ))}
       </div>
       <label htmlFor="health-lex-search" className="flex items-center gap-2 text-sm font-semibold"><Search size={16} aria-hidden="true" /> Stichwort suchen</label>
-      <input id="health-lex-search" type="search" value={query} onChange={event => { setQuery(event.target.value); setExpanded(false); }}
+      <input id="health-lex-search" type="search" value={query} onChange={event => { setQuery(event.target.value); setExpanded(false); setFoodLimit(4); }}
         maxLength={120} className="field" placeholder="Kreatin, Wasser, Schlaf …" />
+      {foods.length > 0 && <section className="grid gap-2 rounded-xl border border-accent/20 p-3" aria-labelledby="lex-food-results">
+        <h3 id="lex-food-results" className="font-semibold">Lebensmittel · {foods.length} Treffer</h3>
+        {foods.slice(0, foodLimit).map(food => <a key={food.name} href="#health-food"
+          onClick={event => onChooseFood(event, food)} className="min-h-11 break-words py-1 text-sm text-accent underline underline-offset-2">{food.name}</a>)}
+        {foods.length > 4 && <button className="btn-ghost" type="button"
+          onClick={() => setFoodLimit(foodLimit >= foods.length ? 4 : foodLimit + 8)}>
+          {foodLimit >= foods.length ? "Weniger Lebensmittel" : "Weitere Lebensmittel"}
+        </button>}
+      </section>}
       <p aria-live="polite" className="text-xs text-muted">{entries.length === 0 ? "Keine passenden Einträge" : `${entries.length} ${entries.length === 1 ? "Eintrag" : "Einträge"}`}</p>
       <div className="grid gap-2">
         {visible.map(entry => (

@@ -8,7 +8,7 @@ const authUser={id:uid,aud:"authenticated",role:"authenticated",app_metadata:{},
 const session={access_token:"fixture-token",refresh_token:"fixture-refresh",token_type:"bearer",expires_at:Math.floor(Date.now()/1000)+3600,user:authUser};
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 try {
-  for (const [mode,device] of [["desktop",{}],["mobile",devices["Pixel 7"]]]) {
+  for (const [mode,device] of [["desktop",{}],["mobile",{...devices["Pixel 7"],viewport:{width:320,height:680}}]]) {
     const context=await browser.newContext({...device,locale:"de-DE"});
     const external=[];
     await context.addInitScript(s=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s)),session);
@@ -42,6 +42,17 @@ try {
     await page.getByRole("link",{name:"Lexikon",exact:true}).click();
     await page.getByPlaceholder("Kreatin, Wasser, Schlaf …").fill("Zink");
     await page.getByText("Zink: Lebensmittel und Präparate",{exact:true}).waitFor();
+    await page.getByPlaceholder("Kreatin, Wasser, Schlaf …").fill("Sucuk");
+    const sucuk = page.getByRole("region", {name: /Lebensmittel/}).getByRole("link", {name: "Sucuk, Egemen (Egetürk)", exact: true});
+    await sucuk.click();
+    assert.equal(new URL(page.url()).hash,"#health-food");
+    await page.getByRole("link",{name:"Egetürk · Nährwertangaben"}).waitFor();
+    await page.getByLabel("Menge (g)").fill("50");
+    await page.getByText(/Protein 9 g · KH 1,9 g · Fett 17,4 g/).waitFor();
+    await page.getByRole("button",{name:"Nährwerte übernehmen"}).click();
+    assert.equal(await page.locator("#health-meal-name").inputValue(), "Sucuk, Egemen (Egetürk)");
+    await page.goBack();
+    await page.getByRole("heading",{name:"Health-Lexikon",exact:true}).waitFor();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
     assert.deepEqual(external,[]);
     await context.close();

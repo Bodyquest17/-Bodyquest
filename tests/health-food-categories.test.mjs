@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { findBasicFoods, basicFoods, foodCategories, parseFoodProducts } from "../lib/healthFoodCatalog.mjs";
 
 test("preserves the original 42 named entries and adds categorized foods without duplicates", () => {
-  assert.equal(basicFoods.length,131);
+  assert.ok(basicFoods.length >= 134);
   const names = new Set(basicFoods.map(food=>food.name));
   assert.equal(names.size,basicFoods.length);
   for (const name of ["Lachs, roh", "Thunfisch im eigenen Saft", "Toastbrot", "Gouda", "Skyr natur"]) {
@@ -31,7 +31,7 @@ test("common sandwich and fish terms find relevant foods with editable portion e
   assert.ok(findBasicFoods("fish","").length>=10);
   for (const food of basicFoods) {
     for (const key of ["protein","carbs","fat"]) assert.ok(food[key]>=0 && food[key]<=100,food.name);
-    assert.ok(food.portionGrams>0 && food.portionGrams <= 500,food.name);
+    if (food.portionGrams !== undefined) assert.ok(food.portionGrams>0 && food.portionGrams <= 500,food.name);
   }
 });
 test("everyday prepared meals and cooking variants are independently discoverable", () => {
@@ -58,4 +58,26 @@ test("packaged foods require four real values and may contain a genuine zero", (
   const full={product_name:"Fixture 1",brands:"Fixture",nutriments:{"energy-kcal_100g":0,proteins_100g:0,carbohydrates_100g:"0",fat_100g:0}};
   const missing={product_name:"Fixture 2",nutriments:{"energy-kcal_100g":50,carbohydrates_100g:5,fat_100g:0}};
   assert.deepEqual(parseFoodProducts([full,missing,full]),[{name:"Fixture 1 · Fixture",kcal:0,protein:0,carbs:0,fat:0}]);
+});
+
+test("Sucuk variants have traceable distinct manufacturer macros", () => {
+  const found = findBasicFoods("all", "sucuk");
+  assert.equal(found.filter(food => food.source?.kind === "label").length, 3);
+  assert.equal(findBasicFoods("meat", "egetuerk sirma")[0].source.href, "https://www.egetuerk.de/produkt/sirma-parmak-sucuk/");
+  assert.deepEqual([findBasicFoods("meat", "sucuk egemen")[0].carbs, findBasicFoods("meat", "egetat sucuk")[0].carbs], [3.8, 1]);
+});
+
+test("official reference rows cover every category, cite BLS codes and separate cooking states", () => {
+  const sources = basicFoods.filter(food => food.source?.kind === "reference");
+  assert.ok(sources.length >= 650);
+  assert.equal(new Set(sources.map(food => food.source.code)).size, sources.length);
+  assert.ok(sources.every(food => /^[A-Z][A-Z0-9]{6}$/.test(food.source.code)
+    && food.source.href === "https://blsdb.de/download"
+    && [food.kcal, food.protein, food.carbs, food.fat].every(Number.isFinite)));
+  for (const group of Object.keys(foodCategories).filter(group => group !== "all")) {
+    assert.ok(sources.filter(food => food.category === group).length >= 15, group);
+  }
+  assert.equal(findBasicFoods("grain", "bulgur roh")[0].kcal, 353);
+  assert.equal(findBasicFoods("grain", "bulgur gekocht")[0].kcal, 152);
+  assert.equal(findBasicFoods("meat", "sujuk")[0].source.kind, "label");
 });
