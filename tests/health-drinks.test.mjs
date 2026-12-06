@@ -8,7 +8,7 @@ test("verified ml-based labels calculate automatically; generic per-100g referen
   assert.equal(cola.basis,"per100ml");
   assert.deepEqual(computeDrinkNutrition(cola.basis,"250","",cola),{kcal:105,protein:0,carbs:26.5,fat:0});
   assert.equal(searchDiaryDrinks("cola zero")[0].kcal,0.2);
-  const oat=searchDiaryDrinks("Hafermilch")[0];
+  const oat=searchDiaryDrinks("Hafermilch").find(x=>x.source?.code==="C660000");
   assert.equal(oat.basis,"per100g");
   assert.equal(computeDrinkNutrition(oat.basis,"250","",oat),null);
   assert.deepEqual(computeDrinkNutrition(oat.basis,"250","200",oat),{kcal:58,protein:1.48,carbs:8,fat:2.02});
@@ -33,4 +33,58 @@ test("storage keys isolate account and local diary date",()=>{
   assert.equal(drinkStorageKey("user1","2024-02-29"),"bodyquest-drinks:v1:user1:2024-02-29");
   assert.notEqual(drinkStorageKey("user1","2026-12-01"),drinkStorageKey("user2","2026-12-01"));
   assert.notEqual(drinkStorageKey("user1","2026-12-01"),drinkStorageKey("user1","2026-12-02"));
+});
+
+test("official branded lexicon covers Fassbrause, regular and zero drinks without merging formulations",()=>{
+  const results=searchDiaryDrinks("Fassbrause");
+  assert.ok(results.some(x=>x.brand==="Gaffel"&&x.name.endsWith("Zitrone")));
+  assert.ok(results.some(x=>x.brand==="Krombacher"&&x.name.endsWith("Zitrone naturtrüb")));
+  assert.ok(results.every(x=>x.basis==="per100ml"&&x.source?.kind==="label"));
+  assert.equal(searchDiaryDrinks("Fanta Orange Zero Sugar")[0].carbs,.4);
+  assert.equal(searchDiaryDrinks("Pepsi Das Original")[0].kcal,28);
+  assert.equal(searchDiaryDrinks("fritz-kola original")[0].extra.sugar,10.5);
+});
+
+test("declared upper limits round up for diary amounts and never replace absent extras with zero",()=>{
+  const drink=searchDiaryDrinks("Gaffels Fassbrause Zitrone")[0];
+  assert.deepEqual(drink.upper,["protein"]);
+  assert.equal(drink.extra.fiber,undefined);
+  const nutrition=computeDrinkNutrition(drink.basis,"233","",drink);
+  assert.equal(nutrition.protein,.24);
+  assert.equal(nutrition.kcal,60.58);
+  const entries=parseDrinkEntries([{id:"a",ml:233,name:drink.name,nutrition,upper:["protein","sugar","unknown","protein"]}]);
+  assert.deepEqual(entries[0].upper,["protein"]);
+  assert.equal(searchDiaryDrinks("fritz kola super zero")[0].upper.includes("kcal"),true);
+});
+
+test("every curated drink has an HTTPS declaration, four valid core values, and consistent metadata",async()=>{
+  const {brandedDrinkLabels}=await import("../lib/branded-drink-labels.mjs");
+  const names=new Set();
+  for(const item of brandedDrinkLabels){
+    assert.ok(item.name.length>1&&item.name.length<=120&&!names.has(item.name),item.name);
+    names.add(item.name);
+    assert.equal(new URL(item.href).protocol,"https:",item.name);
+    for(const key of ["kcal","protein","carbs","fat"])assert.ok(Number.isFinite(item[key])&&item[key]>=0,item.name);
+    for(const key of item.upper??[])assert.ok((item[key]??item.extra?.[key])>0,item.name);
+  }
+  assert.ok(names.size>=95);
+  assert.equal(searchDiaryDrinks("krombacher fassbrause naturtrueb")[0].kcal,29);
+  assert.equal(searchDiaryDrinks("mezzo mix zero")[0].extra.sugar,.2);
+  assert.equal(searchDiaryDrinks("fuze tea pfirsich rose zero")[0].kcal,1);
+});
+
+test("expanded manufacturer catalogs have distinct labels, browsable brands, extras and retained sources",()=>{
+  assert.equal(searchDiaryDrinks("",{brand:"granini"}).length,37);
+  assert.equal(searchDiaryDrinks("",{brand:"Alpro"}).length,16);
+  const x=searchDiaryDrinks("granini cola orange")[0];
+  assert.equal(x.kcal,37);
+  assert.equal(x.basis,"per100ml");
+  assert.ok(Number.isFinite(x.extra.sugar));
+  const base={name:"Produkt",ml:200,nutrition:{kcal:2,protein:0,carbs:0,fat:0}};
+  const rows=parseDrinkEntries([
+    {...base,id:"good",sourceCode:"0123456789012"},
+    {...base,id:"bad-url",sourceCode:"https://openfoodfacts.org/product/0123456789012"},
+    {...base,id:"no-values",sourceCode:"0123456789012",nutrition:null},
+  ]);
+  assert.deepEqual(rows.map(row=>row.sourceCode),["0123456789012",undefined,undefined]);
 });

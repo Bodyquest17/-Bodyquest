@@ -1,10 +1,12 @@
 "use client";
 import {useState} from "react";
 import {macroNutrients,zeros,type MacroKey,type NutritionSupplement,type SupplementMode} from "@/lib/health-macros.mjs";
-import {catalogSupplementDose,catalogSupplementName,catalogSupplementNutrition,searchSupplements,supplementCatalogDate,type CatalogSupplement} from "@/lib/supplement-catalog.mjs";
+import {catalogSupplementDose,catalogSupplementName,catalogSupplementNutrition,searchSupplements,supplementCatalog,supplementCatalogDate,type CatalogSupplement} from "@/lib/supplement-catalog.mjs";
 
+import {HealthPublicProductSearch} from "@/components/HealthPublicProductSearch";
 import {labelledPortion,MicroRows,portionWords} from "@/components/HealthSupplementMicros";
 
+const brands=[...new Set(supplementCatalog.map(row=>row.brand))].sort((a,b)=>a.localeCompare(b,"de"));
 const fields="field min-h-11 w-full min-w-0 text-sm";
 const fmt=(n:number)=>n.toLocaleString("de-DE",{maximumFractionDigits:2});
 const names:Record<MacroKey,string>={kcal:"",protein:"Eiweiß ",carbs:"Kohlenhydrate ",fat:"Fett "};
@@ -14,21 +16,40 @@ export function HealthSupplementCatalog({ready,onAdd,onManual}:{ready:boolean;on
   const [family,setFamily]=useState("");
   const [variant,setVariant]=useState("");
   const [status,setStatus]=useState("");
-  const [showAll,setShowAll]=useState(false);
-  const groups=searchSupplements(query);
+  const [limit,setLimit]=useState(8);
+  const [brand,setBrand]=useState("");
+  const [kind,setKind]=useState<""|CatalogSupplement["kind"]>("");
+  const groups=searchSupplements(query,{brand,kind:kind||undefined});
+  const reset=()=>{setFamily("");setVariant("");setStatus("");setLimit(8);};
   const group=groups.find(g=>g.id===family)??(groups.length===1?groups[0]:null);
   const selected=group?.variants.find(v=>v.id===variant)??(group?.matches.length===1?group.matches[0]:null);
   return <section className="mt-2 grid min-w-0 gap-2" aria-label="Supplement-Suche" data-bodyquest-supplement-catalog>
     <label className="grid gap-1 text-xs font-semibold">Supplement suchen
       <input type="search" autoComplete="off" maxLength={100} className={fields} placeholder="z. B. Magnesium, Vitamin D3, Isoclear"
-        value={query} onChange={event=>{setQuery(event.target.value);setFamily("");setVariant("");setStatus("");setShowAll(false);}} />
+        value={query} onChange={event=>{setQuery(event.target.value);reset();}} />
     </label>
+    <details className="rounded-lg border border-accent/20 p-2.5">
+      <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Marke oder Produktart auswählen{brand||kind?" · gefiltert":""}</summary>
+      <div className="grid gap-2 min-[365px]:grid-cols-2">
+        <label className="grid min-w-0 gap-1 text-xs">Marke
+          <select aria-label="Supplement-Marke" className={fields} value={brand} onChange={event=>{setBrand(event.target.value);reset();}}>
+            <option value="">Alle Marken</option>{brands.map(item=><option key={item}>{item}</option>)}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-xs">Produktart
+          <select aria-label="Supplement-Produktart" className={fields} value={kind} onChange={event=>{setKind(event.target.value as typeof kind);reset();}}>
+            <option value="">Alle Arten</option><option value="micronutrients">Vitamine, Mineralstoffe & mehr</option><option value="protein">Proteinpulver</option><option value="creatine">Kreatin</option>
+          </select>
+        </label>
+      </div>
+    </details>
+    <p className="text-xs text-muted">{supplementCatalog.length} Varianten · {brands.length} Marken im lokalen Katalog</p>
     {!group&&groups.length>0&&<div className="grid gap-1" aria-label="Passende Produkte">
-      {(showAll?groups:groups.slice(0,8)).map(g=><button type="button" className="btn-ghost min-h-11 break-words text-start text-sm"
+      {groups.slice(0,limit).map(g=><button type="button" className="btn-ghost min-h-11 break-words text-start text-sm"
         key={g.id} onClick={()=>{setFamily(g.id);setVariant("");setStatus("");}}>{g.title} <span className="text-xs text-muted">· {g.matches.length} Varianten</span></button>)}
-      {!showAll&&groups.length>8&&<button type="button" className="btn-ghost min-h-11 text-xs" onClick={()=>setShowAll(true)}>Alle Treffer anzeigen ({groups.length})</button>}
+      {groups.length>limit&&<button type="button" className="btn-ghost min-h-11 text-xs" onClick={()=>setLimit(n=>n+8)}>Weitere Treffer anzeigen ({groups.length-limit})</button>}
     </div>}
-    {!group&&!groups.length&&query.trim()&&<p role="status" className="text-xs text-muted">Kein Treffer. Suche nach Produkt, Marke oder Nährstoff oder trage das Etikett manuell ein.</p>}
+    {!group&&!groups.length&&(query.trim()||brand||kind)&&<p role="status" className="text-xs text-muted">Kein Treffer. Suche nach Produkt, Marke oder Nährstoff oder trage das Etikett manuell ein.</p>}
     {group&&<div className="grid min-w-0 gap-2 rounded-lg bg-white/5 p-2.5">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <p className="font-semibold">{group.title}</p>
@@ -49,6 +70,7 @@ export function HealthSupplementCatalog({ready,onAdd,onManual}:{ready:boolean;on
         return ok;
       }}/>}
     </div>}
+    {query.trim().length>=2&&<HealthPublicProductSearch scope="supplements" query={query} onUse={item=>onManual(item.title,"portions")}/>}
     {status&&<p role="status" className="text-xs text-muted">{status}</p>}
   </section>;
 }

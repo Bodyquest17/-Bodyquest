@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
+import type {DrinkChoice} from "@/lib/healthDrinks.mjs";
 import { HealthDrinkDiary, useDrinkDiary } from "@/components/HealthDrinkDiary";
 import { HydrationReminder } from "@/components/HydrationReminder";
 import { HealthCoach, HealthLexicon } from "@/components/HealthLexicon";
@@ -270,6 +271,7 @@ export default function HealthPage() {
   const [foodResults, setFoodResults] = useState<Food[]>([]);
   const [foodLoading, setFoodLoading] = useState(false);
   const [foodError, setFoodError] = useState("");
+  const [lexiconDrink,setLexiconDrink]=useState<DrinkChoice|undefined>(undefined);
   const [chosenFood, setChosenFood] = useState<Food | null>(null);
   const [mealFormOpen, setMealFormOpen] = useState(false);
   const [foodGrams, setFoodGrams] = useState("100");
@@ -318,6 +320,11 @@ export default function HealthPage() {
     pendingFoodSelection.current = true;
     if (foodPicker.current) foodPicker.current.open = true;
     chooseView(event, "health-food");
+  }
+  function chooseLexiconDrink(event:MouseEvent<HTMLAnchorElement>, drink?:DrinkChoice) {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    setLexiconDrink(drink);
+    chooseView(event,"health-water");
   }
   async function searchFoods() {
     if (searchRequest.current || foodLoading) return;
@@ -613,6 +620,7 @@ export default function HealthPage() {
             ? `Getränke: ${format(drinkTotals.kcal)} kcal aus bekannten Nährwerten sind bereits eingerechnet.`
             : "Getränke erfasst, aber keine Getränkenährwerte bekannt."}
         </a>}
+        {drinkDiary.entries.some(entry=>entry.upper?.length)&&<p className="text-xs text-muted">Bei „kleiner als“ im Getränketagebuch wird die Obergrenze in den Tageswerten mitgerechnet.</p>}
         {dailyTarget>0&&<a href="#health-calories" onClick={event=>chooseView(event,"health-calories")} className="min-h-11 content-center text-sm text-accent underline underline-offset-4">Kalorienziel für diesen Tag anpassen</a>}
         {dailyTarget<=0&&<a href="#health-calories" onClick={event=>chooseView(event,"health-calories")}
           className="min-h-11 content-center text-sm text-accent underline underline-offset-4">Kalorienziel im Kaloriencoach festlegen</a>}
@@ -840,7 +848,7 @@ export default function HealthPage() {
         <p className="text-2xl font-bold" data-bodyquest-hydration-total>{new Intl.NumberFormat("de-DE",{maximumFractionDigits:3}).format(hydrationMl / 1000)} L <span className="text-sm font-normal text-muted">/ {format(WATER_GOAL / 1000)} L</span></p>
         <ProgressBar value={hydrationMl} goal={WATER_GOAL} label="Trinkziel" />
         <p className="text-sm text-muted">Getränke zählen zum Trinkziel. Bekannte Kalorien und Makros fließen direkt in Ernährung ein; bitte nicht zusätzlich als Mahlzeit buchen.</p>
-        <HealthDrinkDiary key={ownerId+":"+date} diary={drinkDiary} />
+        <HealthDrinkDiary key={ownerId+":"+date+":"+(lexiconDrink?.name??"")} diary={drinkDiary} initialProduct={lexiconDrink} />
         {data.waterMl>0&&<div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>Früher erfasstes Wasser: {format(data.waterMl)} ml</span>
           <button type="button" className="btn-ghost min-h-11 px-2 text-xs"
@@ -865,7 +873,8 @@ export default function HealthPage() {
       </section>
       </div>
 
-      <div hidden={view!=="health-lexicon"}><HealthLexicon onChooseFood={chooseLexiconFood} /></div>
+      <div hidden={view!=="health-lexicon"}><HealthLexicon onChooseFood={chooseLexiconFood} onChooseDrink={chooseLexiconDrink}
+        onOpenDrinks={event=>chooseLexiconDrink(event)} onOpenSupplements={event=>chooseView(event,"health-supplements")} /></div>
 
       <div hidden={view!=="health-supplements"}>
       <section className="card grid gap-3">
