@@ -50,7 +50,7 @@ async function run(label,device,locked=false){
     await editor.getByRole("button",{name:"Ergänzen",exact:true}).click();
     await editor.getByRole("button",{name:"Kopie speichern",exact:true}).click();
     await saved.getByText("Frühes Training",{exact:true}).waitFor();
-    assert.equal(await picker.getByText("17 passende Vorlagen").isVisible(),true);
+    assert.equal(await picker.getByText("10 passende Vorlagen").isVisible(),true);
     await page.reload();
     await open();
     await saved.getByRole("button",{name:"Frühes Training bearbeiten"}).click();

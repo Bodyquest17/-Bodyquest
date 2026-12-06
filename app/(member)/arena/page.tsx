@@ -7,7 +7,7 @@ import { getSupabase } from "@/lib/supabase";
 import { starterExercises, type Exercise } from "@/lib/arenaExercises";
 import { matchesArenaExercise } from "@/lib/arenaSearch.mjs";
 import { arenaGuide, findArenaGuide } from "@/lib/arenaGuide.mjs";
-import { ArenaRoutinePicker } from "@/components/ArenaRoutinePicker";
+import { ArenaRoutinePicker, type ArenaPlanSection } from "@/components/ArenaRoutinePicker";
 import { arenaWorkoutDraftKey, restoreArenaWorkoutDraft, sanitizeArenaWorkoutDraft } from "@/lib/arenaWorkoutDraft.mjs";
 import { mergeArenaExercises } from "@/lib/arenaRoutines.mjs";
 import { ArenaHistory } from "@/components/ArenaHistory";
@@ -24,12 +24,13 @@ import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 import { arenaDraftCopy } from "@/lib/arena-workout-draft-copy";
 const categories = [{id:"all",name:"Alle"},{id:"bodyweight",name:"Bodyweight"},{id:"gym",name:"Gym"},{id:"quick",name:"Quick"},{id:"recovery",name:"Mobility"},{id:"cardio",name:"Cardio"},{id:"regeneration",name:"Regeneration"}];
 // Existing Arena slugs: keep the server-side workout and XP contract unchanged.
+const planSectionsByExerciseCategory: Record<string,ArenaPlanSection> = {bodyweight:"home",gym:"gym",quick:"home",recovery:"mobility",cardio:"cardio",regeneration:"regeneration"};
 const cardioWorkoutSlugs = new Set(["bodyweight-22", "bodyweight-23", "bodyweight-29", "bodyweight-30"]);
 function ArenaContent(){
 const {language,direction}=useBodyQuestLocale();
 const [draftSaved,draftUnavailable,draftSaveOnFinish,draftResume,draftDiscard,draftConfirm,draftExplanation,draftKeep,draftRemove]=arenaDraftCopy[language];
 const draftLocale={lang:language,dir:direction};
-const search=useSearchParams();const requestedExercise=search.get("uebung");const exerciseSlug=normalizeArenaExerciseSlug(requestedExercise);const {profile,loading}=useProfile({requireOnboarding:true,arenaExerciseSlug:exerciseSlug??undefined});const [category,setCategory]=useState(() => {const requested=search.get("category");return categories.some(c=>c.id===requested)?requested!:"all";});const [query,setQuery]=useState("");const [muscle,setMuscle]=useState<MuscleFilter>("all");const [visibleCount,setVisibleCount]=useState(12);const [guideCount,setGuideCount]=useState(8);const [chosen,setChosen]=useState<Exercise[]>([]);const [active,setActive]=useState(false);const [done,setDone]=useState<Record<string,number>>({});const [weights,setWeights]=useState<Record<string,string>>({});const [msg,setMsg]=useState("");const [historyRefresh,setHistoryRefresh]=useState(0);const [access,setAccess]=useState(false);const [code,setCode]=useState("");const [busy,setBusy]=useState(false);
+const search=useSearchParams();const requestedExercise=search.get("uebung");const exerciseSlug=normalizeArenaExerciseSlug(requestedExercise);const {profile,loading}=useProfile({requireOnboarding:true,arenaExerciseSlug:exerciseSlug??undefined});const [category,setCategory]=useState(() => {const requested=search.get("category");return categories.some(c=>c.id===requested)?requested!:"all";});const [planSection,setPlanSection]=useState<ArenaPlanSection>(()=>planSectionsByExerciseCategory[category]??"home");const [query,setQuery]=useState("");const [muscle,setMuscle]=useState<MuscleFilter>("all");const [visibleCount,setVisibleCount]=useState(12);const [guideCount,setGuideCount]=useState(8);const [chosen,setChosen]=useState<Exercise[]>([]);const [active,setActive]=useState(false);const [done,setDone]=useState<Record<string,number>>({});const [weights,setWeights]=useState<Record<string,string>>({});const [msg,setMsg]=useState("");const [historyRefresh,setHistoryRefresh]=useState(0);const [access,setAccess]=useState(false);const [code,setCode]=useState("");const [busy,setBusy]=useState(false);
 useEffect(()=>{if(!profile)return;const sb=getSupabase();void sb.rpc("arena_has_access").then(({data})=>setAccess(data===true));},[profile]);
 const premium=(profile?.level||1)>=5&&!access;
 const [draftOwner,setDraftOwner]=useState<string|null>(null);
@@ -111,10 +112,10 @@ if(requestedExercise!==null&&!active) {
     </article>:<p className="card" role="status">Diese Übung wurde nicht gefunden. In der Trainings-Arena kannst du nach Übungen suchen.</p>}
   </section>;
 }
-return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold uppercase tracking-widest text-accent">BodyQuest</p><h1 className="font-display text-3xl font-bold">Trainings-Arena</h1><p className="text-sm text-muted">Zusätzlich trainieren – ohne Druck, in deinem Tempo.</p></div>{!active&&!recoveryView&&<ArenaRoutinePicker ownerId={profile?.onboarding_done?profile.id:null} chosen={chosen} canAdd={Boolean(profile?.onboarding_done) && !premium} onAdd={items=>setChosen(current=>mergeArenaExercises(current,items))}/>}
+return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold uppercase tracking-widest text-accent">BodyQuest</p><h1 className="font-display text-3xl font-bold">Trainings-Arena</h1><p className="text-sm text-muted">Zusätzlich trainieren – ohne Druck, in deinem Tempo.</p></div>{!active&&<ArenaRoutinePicker section={planSection} onSection={setPlanSection} ownerId={profile?.onboarding_done?profile.id:null} chosen={chosen} canAdd={Boolean(profile?.onboarding_done) && !premium} onAdd={items=>setChosen(current=>mergeArenaExercises(current,items))}/>}
 {msg&&<p role="status" className="card border border-accent/30 text-sm">{msg}</p>}
 {premium&&!recoveryView&&<section className="card space-y-3 border border-accent/30"><h2 className="text-xl font-bold">Level 5 erreicht 🔒</h2><p className="text-sm text-muted">Erweiterte Workouts benötigen deinen persönlichen Freischaltcode. Grundübungen bleiben nutzbar.</p><label className="block text-sm" htmlFor="unlock-code">Persönlicher Einmalcode</label><input id="unlock-code" className="field" value={code} onChange={e=>setCode(e.target.value)} placeholder="Code eingeben"/><button className="btn-primary w-full" disabled={busy||!code.trim()} onClick={()=>void redeem()}>Jetzt freischalten</button></section>}
-<div className="flex flex-wrap gap-2 pb-1" role="group" aria-label="Arena-Kategorien">{categories.map(c=><button key={c.id} onClick={()=>{setCategory(c.id);setVisibleCount(12);setGuideCount(8);}} aria-pressed={category===c.id} className={`btn whitespace-nowrap text-sm ${category===c.id?"btn-primary":"btn-ghost"}`}>{c.name}</button>)}</div>
+<div className="flex flex-wrap gap-2 pb-1" role="group" aria-label="Arena-Kategorien">{categories.map(c=><button key={c.id} onClick={()=>{setCategory(c.id);if(planSectionsByExerciseCategory[c.id]) setPlanSection(planSectionsByExerciseCategory[c.id]);setVisibleCount(12);setGuideCount(8);}} aria-pressed={category===c.id} className={`btn whitespace-nowrap text-sm ${category===c.id?"btn-primary":"btn-ghost"}`}>{c.name}</button>)}</div>
 {category==="quick"&&<p className="text-sm text-muted">Wähle 2–4 Übungen für ein kurzes Workout von etwa 5–20 Minuten.</p>}{category==="recovery"&&<p className="text-sm text-muted">Sanfte Übungen, ohne Schmerz und Leistungsdruck.</p>}
 {!active&&category==="cardio"&&<ArenaCardioTimer />}
 {!active&&recoveryView&&<section className="card space-y-2 border border-accent/30" aria-labelledby="arena-recovery-title" data-bodyquest-arena-recovery>

@@ -31,8 +31,15 @@ async function run(label,device,locked=false){
     await page.getByRole("heading",{name:"Trainings-Arena"}).waitFor();
     const picker=page.locator("#arena-workout-templates");
     await picker.locator(":scope > summary").click();
-    await picker.getByText("17 passende Vorlagen").waitFor();
-    await picker.getByLabel("Ort",{exact:true}).selectOption("home");
+    await picker.getByText("10 passende Vorlagen").waitFor();
+    const nav=picker.getByRole("group",{name:"Planbereiche"});
+    assert.equal(await nav.getByRole("button").count(),5);
+    for (const name of ["Gym","Mobilität","Cardio","Regeneration","Zuhause"]) {
+      const area=nav.getByRole("button",{name,exact:true});
+      await area.click();
+      assert.equal(await area.getAttribute("aria-pressed"),"true");
+      assert.equal(await picker.getByLabel("Vorlage wählen",{exact:true}).locator("option").count(),10);
+    }
     await picker.getByLabel("Trainingsziel",{exact:true}).selectOption("cardio");
     await picker.locator("summary",{hasText:"Zeit & Geräte filtern"}).click();
     await picker.getByLabel("Ungefähre Dauer",{exact:true}).selectOption("15");
@@ -57,7 +64,25 @@ async function run(label,device,locked=false){
     await picker.getByLabel("Verwendetes Gerät",{exact:true}).selectOption("cable");
     assert.equal(await picker.getByText("0 passende Vorlagen").isVisible(),true);
     await picker.getByRole("button",{name:"Vorlagenfilter zurücksetzen"}).click();
-    assert.equal(await picker.getByText("17 passende Vorlagen").isVisible(),true);
+    assert.equal(await picker.getByText("10 passende Vorlagen").isVisible(),true);
+    await page.getByRole("group",{name:"Arena-Kategorien"}).getByRole("button",{name:"Regeneration",exact:true}).click();
+    assert.equal(await nav.getByRole("button",{name:"Regeneration",exact:true}).getAttribute("aria-pressed"),"true");
+    const guide=picker.locator('[data-arena-guide-plans="regeneration"]');
+    await guide.getByLabel("Vorlage wählen",{exact:true}).selectOption("recovery-evening");
+    assert.equal(await guide.getByRole("list",{name:"Übungen dieser Vorlage"}).locator("li").count(),3);
+    await guide.getByRole("button",{name:"Plan starten",exact:true}).click();
+    await guide.getByText(/Schritt 1 von 3/).waitFor();
+    await page.waitForFunction(()=>document.activeElement?.tagName==="H3");
+    await guide.getByRole("button",{name:"Nächste Übung",exact:true}).click();
+    await guide.getByText(/Schritt 2 von 3/).waitFor();
+    await guide.getByRole("button",{name:"Vorherige Übung",exact:true}).click();
+    await guide.getByText(/Schritt 1 von 3/).waitFor();
+    for(let i=0;i<2;i++) await guide.getByRole("button",{name:"Nächste Übung",exact:true}).click();
+    await guide.getByRole("button",{name:"Plan beenden",exact:true}).click();
+    await guide.getByRole("heading",{name:"Plan beendet",exact:true}).waitFor();
+    await guide.getByRole("button",{name:"Zur Planauswahl",exact:true}).click();
+    await page.getByRole("group",{name:"Arena-Kategorien"}).getByRole("button",{name:"Bodyweight",exact:true}).click();
+    if (!locked) await page.getByRole("heading",{name:"Mein Workout (3 Übungen)",exact:true}).waitFor();
     assert.deepEqual(writes,[]);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     console.log("Workout template picker passed:",label);
@@ -66,6 +91,6 @@ async function run(label,device,locked=false){
 
 try{
   await run("desktop",{viewport:{width:1280,height:840}});
-  await run("mobile",{...devices["Pixel 7"],viewport:{width:360,height:800}});
+  await run("mobile",{...devices["Pixel 7"],viewport:{width:320,height:800}});
   await run("locked access",{viewport:{width:1280,height:840}},true);
 }finally{await browser.close();}

@@ -2,18 +2,39 @@
 
 import { useState } from "react";
 import { Check, ListStart } from "lucide-react";
+import { ArenaGuidePlanPicker } from "@/components/ArenaGuidePlanPicker";
+import type { GuidePlanCategory } from "@/lib/arenaGuidePlans.mjs";
 import { SavedArenaWorkouts } from "@/components/SavedArenaWorkouts";
 import { starterExercises, type Exercise } from "@/lib/arenaExercises";
 import {
-  arenaRoutines,filterArenaRoutines,routineEquipment,routineExercises,routineGoals,routinePlaces,routineTimes,
-  type RoutineEquipment,type RoutineGoal,type RoutinePlace,type RoutineTime,
+  arenaRoutines,filterArenaRoutines,routineEquipment,routineExercises,routineGoals,routineTimes,
+  type RoutineEquipment,type RoutineGoal,type RoutineTime,
 } from "@/lib/arenaRoutines.mjs";
 
 const timeOptions = ["all","15","25","35"] as const;
 const field = "field min-h-11 w-full min-w-0 text-sm";
-export function ArenaRoutinePicker({ chosen, canAdd, onAdd, ownerId }: {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void;ownerId:string|null}) {
+const planSections = [["home","Zuhause"],["gym","Gym"],["mobility","Mobilität"],["cardio","Cardio"],["regeneration","Regeneration"]] as const;
+export type ArenaPlanSection = typeof planSections[number][0];
+type Props = {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void;ownerId:string|null};
+
+export function ArenaRoutinePicker({section,onSection,...props}:Props&{section:ArenaPlanSection;onSection:(s:ArenaPlanSection)=>void}) {
+  const strength = section==="home"||section==="gym";
+  return <details id="arena-workout-templates" className="card scroll-m-4">
+    <summary className="min-h-11 cursor-pointer py-2 font-semibold text-accent"><ListStart size={18} aria-hidden="true" className="mr-2 inline"/> Workout-Vorlagen</summary>
+    <div className="mt-2 grid gap-2.5">
+      <p className="text-sm text-muted">Fertige Pläne für jeden Bereich. Du siehst nur die Auswahl der gewählten Kategorie.</p>
+      <div role="group" aria-label="Planbereiche" className="flex flex-wrap gap-1.5">
+        {planSections.map(([id,label])=><button type="button" key={id} aria-pressed={section===id} onClick={()=>onSection(id)}
+          className={`${section===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-sm`}>{label}</button>)}
+      </div>
+      {strength ? <StrengthPlans {...props} place={section} key={section}/> :
+        <ArenaGuidePlanPicker category={section as GuidePlanCategory} key={section}/>}
+    </div>
+  </details>;
+}
+
+function StrengthPlans({chosen,canAdd,onAdd,ownerId,place}:Props&{place:"home"|"gym"}) {
   const [picked,setPicked]=useState(arenaRoutines[0].id);
-  const [place,setPlace]=useState<RoutinePlace>("all");
   const [goal,setGoal]=useState<RoutineGoal>("all");
   const [equipment,setEquipment]=useState<RoutineEquipment>("all");
   const [maxMinutes,setMaxMinutes]=useState<RoutineTime>("all");
@@ -25,25 +46,17 @@ export function ArenaRoutinePicker({ chosen, canAdd, onAdd, ownerId }: {chosen:E
   const additions=items.filter(item=>!selected.has(item.slug));
 
   function reset(){
-    setPlace("all");setGoal("all");setEquipment("all");setMaxMinutes("all");
+    setGoal("all");setEquipment("all");setMaxMinutes("all");
     setPicked(arenaRoutines[0].id);setNotice("");
   }
 
-  return <details id="arena-workout-templates" className="card scroll-m-4">
-    <summary className="min-h-11 cursor-pointer py-2 font-semibold text-accent"><ListStart size={18} aria-hidden="true" className="mr-2 inline"/> Workout-Vorlagen</summary>
-    <div className="mt-2 grid gap-2.5">
-      <div className="grid grid-cols-2 gap-2">
-        <label className="grid min-w-0 gap-1 text-xs font-semibold">Ort
-          <select aria-label="Ort" className={field} value={place} onChange={event=>{setPlace(event.target.value as RoutinePlace);setNotice("");}}>
-            {Object.entries(routinePlaces).map(([id,label])=><option key={id} value={id}>{label}</option>)}
-          </select>
-        </label>
+  return <div className="grid gap-2.5" data-arena-strength-plans={place}>
+      <p className="text-xs text-muted">Starte mit der Empfehlung und einem leichten Widerstand. Du kannst früher aufhören oder länger pausieren.</p>
         <label className="grid min-w-0 gap-1 text-xs font-semibold">Trainingsziel
           <select aria-label="Trainingsziel" className={field} value={goal} onChange={event=>{setGoal(event.target.value as RoutineGoal);setNotice("");}}>
             {Object.entries(routineGoals).map(([id,label])=><option key={id} value={id}>{label}</option>)}
           </select>
         </label>
-      </div>
       <details className="rounded-lg border border-accent/20 p-2.5">
         <summary className="cursor-pointer text-sm font-medium">Zeit & Geräte filtern</summary>
         <div className="mt-2 grid grid-cols-2 gap-2">
@@ -73,7 +86,7 @@ export function ArenaRoutinePicker({ chosen, canAdd, onAdd, ownerId }: {chosen:E
         </div>
         <ol className="grid gap-1" aria-label="Übungen dieser Vorlage">
           {items.map(item=><li key={item.slug} className="flex items-start gap-1.5 rounded-lg border border-accent/20 px-2 py-1 text-xs text-muted">
-            <span className="min-w-0 flex-1 break-words">{item.name}</span>
+            <span className="min-w-0 flex-1 break-words">{item.name}<span className="block text-xs text-accent">{item.sets} Sätze · {item.reps}</span></span>
             {selected.has(item.slug) && <span className="flex shrink-0 items-center gap-1"><Check size={12} aria-hidden="true"/> Ausgewählt</span>}
           </li>)}
         </ol>
@@ -92,6 +105,5 @@ export function ArenaRoutinePicker({ chosen, canAdd, onAdd, ownerId }: {chosen:E
           "Deine bisherigen Übungen bleiben ausgewählt. Die Vorlage startet oder speichert nichts automatisch."}</p>
       </>}
       {ownerId && <SavedArenaWorkouts key={ownerId} ownerId={ownerId} routine={routine} canAdd={canAdd} onAdd={onAdd} chosen={chosen}/>}
-    </div>
-  </details>;
+  </div>;
 }

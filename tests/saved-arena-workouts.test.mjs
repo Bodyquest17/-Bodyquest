@@ -31,11 +31,11 @@ test("strict decoding, account-specific keys, no unbounded or duplicate data",()
   assert.equal(readWorkoutCopies(JSON.stringify([base,base,{},null]),catalog).length,1);
 });
 
-test("all 17 current built-in templates can be saved as-is",()=>{
+test("all 20 current built-in strength templates can be saved as-is",()=>{
   const source=readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"utf8");
   const rows=JSON.parse(source.slice(source.indexOf("[\n")).trim().replace(/;$/,""));
   const bySlug=new Map(rows.map(item=>[item.slug,item]));
-  assert.equal(arenaRoutines.length,17);
+  assert.equal(arenaRoutines.length,20);
   for(const item of arenaRoutines){
     const planned=validateWorkoutCopy({id:"routine-test",name:item.label,place:item.place,exercises:item.slugs.map(slug=>bySlug.get(slug))},rows);
     assert.ok(planned,item.id);
