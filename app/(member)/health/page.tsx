@@ -15,6 +15,8 @@ import { HydrationReminder } from "@/components/HydrationReminder";
 import { HealthCoach, HealthLexicon } from "@/components/HealthLexicon";
 import { HealthSupplementMicroDay } from "@/components/HealthSupplementMicros";
 import { HealthActivityTargets, HealthDailyMacroTargets, useActivityTarget, useDailyMacroTarget } from "@/components/HealthActivityTargets";
+import {HealthWorkoutEstimates,useWorkoutActivity} from "@/components/HealthWorkoutEstimates";
+import {canEstimateWorkout} from "@/lib/workout-activity.mjs";
 import { activityBudget } from "@/lib/health-activity-targets.mjs";
 import { HealthNutritionMacros, HealthNutritionSupplements, useNutritionMacros } from "@/components/HealthNutritionMacros";
 import { netNutrition, resolveMacroGoals, supplementLimit } from "@/lib/health-macros.mjs";
@@ -163,6 +165,7 @@ export default function HealthPage() {
   const navigation = HEALTH_NAVIGATION_COPY[language];
   const [diaryLabel, todayLabel, chooseDateLabel, goToTodayLabel, previousDayLabel, diaryDateLabel, nextDayLabel, overviewLabel] = HEALTH_DAY_COPY[language];
   const [view,setView] = useState<HealthView>("health-overview");
+  const [workoutEstimateOpen,setWorkoutEstimateOpen]=useState(false);
   const pendingHeading = useRef<HealthView|null>(null);
   useEffect(() => {
     if (pendingHeading.current !== view) return;
@@ -174,6 +177,7 @@ export default function HealthPage() {
     const sync = () => {
       const hash=window.location.hash;
       setView(resolveHealthView(hash));
+      setWorkoutEstimateOpen(hash==="#health-workout-calories");
       if(hash==="#health-food-search"||hash==="#health-food-picker"){
         setMealFormOpen(true);
         setFoodPickerOpen(true);
@@ -389,7 +393,8 @@ export default function HealthPage() {
   const dailyTarget = customTarget ?? savedTarget;
   const ownerId = user?.id ?? "";
   const dayActivity = useActivityTarget(ownerId,date);
-  const activeBudget = activityBudget(dailyTarget,data.steps,creditSteps,dayActivity.value);
+  const workoutDiary=useWorkoutActivity(ownerId,date);
+  const activeBudget = activityBudget(dailyTarget,data.steps,creditSteps,dayActivity.value,canEstimateWorkout(age,weight)?workoutDiary.value:null);
   const {goals:macroGoalStore,supplements:nutritionSupplementStore,microGoals}=useNutritionMacros(ownerId,date);
   const renderSupplementDiary=(fromLexicon=false)=> (<HealthNutritionSupplements key={"food-supplements:"+ownerId+":"+date+":"+(fromLexicon?lexiconSupplement.rev:0)}
           owner={ownerId} date={date} initial={fromLexicon?lexiconSupplement.item:undefined} entries={nutritionSupplementStore.value}
@@ -787,6 +792,8 @@ export default function HealthPage() {
           Zusätzliche Schritte über 6.000 pro Tag anrechnen (Schätzung)
         </label>
         <p className="text-xs text-muted">0,04 kcal je zusätzlichem Schritt als grobe Schätzung. Standardmäßig aus, um Bewegung nicht doppelt zu zählen.</p>
+        {view==="health-calories"&&<HealthWorkoutEstimates key={"workouts:"+ownerId+":"+date} diary={workoutDiary} age={age} weight={weight}
+          base={dailyTarget} manual={activeBudget.source==="manual"} steps={data.steps} open={workoutEstimateOpen}/>}
         <HealthActivityTargets key={ownerId+":"+date} base={dailyTarget} summary={activeBudget} value={dayActivity.value}
           ready={dayActivity.ready} onSave={dayActivity.save} />
         <HealthDailyMacroTargets key={"macros:"+ownerId+":"+date} value={dayMacros.value} baseline={usualMacroTargets}

@@ -90,7 +90,11 @@ export function HealthActivityTargets({base,summary,value,ready,onSave}:{base:nu
   const valid=preview!==null&&preview>=1000&&preview<=6000;
   return <section className="grid gap-2 rounded-xl border border-accent/20 p-3" aria-labelledby="health-activity-targets" data-bodyquest-activity-targets>
     <h3 id="health-activity-targets" tabIndex={-1} className="scroll-m-4 font-semibold">Tagesziel anpassen</h3>
-    <p className="text-sm text-muted">Schritte über 6.000: ca. {fmt(summary.stepEstimate)} kcal geschätzt{summary.source==="steps"?" · im Ziel enthalten":" · nicht im Ziel enthalten"}.</p>
+    <p className="text-sm text-muted">{summary.overlap===null?"Schrittbonus ausgesetzt, weil Workout-Schritte nicht getrennt vorliegen.":<>
+      Schritte über 6.000: ca. {fmt(summary.stepEstimate)} kcal geschätzt{summary.stepApplied?" · im Ziel enthalten":" · nicht im Ziel enthalten"}.
+      {summary.overlap>0&&<> {fmt(summary.overlap)} Workout-Schritte wurden vorher abgezogen.</>}
+    </>}</p>
+    {summary.workoutEstimate>0&&<p className="text-sm text-muted">Workouts: ca. {fmt(summary.workoutEstimate)} kcal geschätzt{summary.workoutApplied?" · im Ziel enthalten":" · nicht im Ziel enthalten"}.</p>}
     {summary.invalidManual&&<p role="status" className="text-sm text-yellow-300">Die gespeicherte Anpassung passt nicht zum aktuellen Basisziel und wird nicht angewendet.</p>}
     <form className="grid gap-2" onSubmit={event=>{
       event.preventDefault();
@@ -98,7 +102,7 @@ export function HealthActivityTargets({base,summary,value,ready,onSave}:{base:nu
       if(onSave({adjustment:parsed,reflow})){setDraft(null);setDraftReflow(null);setStatus("Tagesziel angepasst.");}
       else setStatus("Anpassung konnte nicht gespeichert werden.");
     }}>
-      <p className="text-xs text-muted">Nach dem Training oder an einem ruhigeren Tag kannst du Kalorien dazurechnen oder abziehen. Dieser Wert ersetzt für den Tag die Schrittanrechnung, damit Bewegung nicht doppelt zählt. Deine Einträge bleiben unverändert.</p>
+      <p className="text-xs text-muted">Nach dem Training oder an einem ruhigeren Tag kannst du Kalorien dazurechnen oder abziehen. Dieser Wert ersetzt für den Tag die Schritt- und Workout-Anrechnung, damit Bewegung nicht doppelt zählt. Deine Einträge bleiben unverändert.</p>
       <label className="grid gap-1 text-sm">Anpassung in kcal (+/−)
         <input className="field min-h-11 w-full" type="number" step={1} min={-2000} max={2000}
           value={raw} placeholder="z. B. +200 oder −150" onChange={event=>{setDraft(event.target.value);setStatus("");}} />
