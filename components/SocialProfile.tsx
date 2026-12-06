@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, Link2 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
+import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
+import { socialProfileCopy } from "@/lib/social-profile-copy";
 import { SOCIAL, socialEditorField, socialHandle, socialKeys, socialUrl, type SocialHandles, type SocialPreference, type SocialPlatform } from "@/lib/socialProfiles.mjs";
 
 type Fields = Record<SocialPlatform, { input: string; share: boolean }>;
@@ -13,17 +15,19 @@ const empty = (): Fields => ({
 });
 
 export function SocialProfileEditor({ userId, profileShared, title = "Social Media", titleLocale }: { userId: string; profileShared: boolean; title?: string; titleLocale?: { lang:string; dir:"ltr"|"rtl" } }) {
+  const { language, direction } = useBodyQuestLocale();
+  const [privacy, hidden, readError, retry, saved, validation, writeError, visibility, savingLabel, saveLabel, loading] = socialProfileCopy[language];
   const [fields, setFields] = useState(empty);
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [error, setError] = useState<"read"|"write"|{platform:SocialPlatform}|null>(null);
+  const [notice, setNotice] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
     setLoaded(false);
-    setError("");
+    setError(null);
     void (async () => {
       try {
         const { data, error: failure } = await getSupabase().from("bq_profile_social_links")
@@ -36,15 +40,15 @@ export function SocialProfileEditor({ userId, profileShared, title = "Social Med
         setFields(next);
         setLoaded(true);
       } catch {
-        if (active) setError("Social-Media-Links konnten nicht geladen werden. Es wurde nichts geändert.");
+        if (active) setError("read");
       }
     })();
     return () => { active = false; };
   }, [userId, attempt]);
 
   function update(key: SocialPlatform, field: Fields[SocialPlatform]) {
-    setError("");
-    setNotice("");
+    setError(null);
+    setNotice(false);
     setFields(current => ({ ...current, [key]: field }));
   }
 
@@ -54,12 +58,12 @@ export function SocialProfileEditor({ userId, profileShared, title = "Social Med
       instagram: null, tiktok: null, linkedin: null,
       share_instagram: false, share_tiktok: false, share_linkedin: false,
     };
-    setError("");
-    setNotice("");
+    setError(null);
+    setNotice(false);
     for (const key of socialKeys) {
       const value = socialHandle(key, fields[key].input);
       if (value === null) {
-        setError(`Bitte gib für ${SOCIAL[key].label} einen Profilnamen oder einen gültigen Profil-Link ein.`);
+        setError({platform:key});
         return;
       }
       row[key] = value || null;
@@ -75,35 +79,35 @@ export function SocialProfileEditor({ userId, profileShared, title = "Social Med
       const next = empty();
       for (const key of socialKeys) next[key] = socialEditorField(row[key],row[`share_${key}`]);
       setFields(next);
-      setNotice("Social-Media-Einstellungen gespeichert.");
+      setNotice(true);
     } catch {
-      setError("Änderungen konnten nicht gespeichert werden. Deine Eingaben sind noch da.");
+      setError("write");
     } finally { setSaving(false); }
   }
 
-  return <section id="profile-social" tabIndex={-1} className="card scroll-m-4 space-y-3" aria-labelledby="profile-social-heading">
+  return <section lang={language} dir={direction} id="profile-social" tabIndex={-1} className="card scroll-m-4 space-y-3" aria-labelledby="profile-social-heading">
     <h2 {...titleLocale} id="profile-social-heading" className="flex items-center gap-2 text-xl font-semibold"><Link2 size={20} aria-hidden="true" className="text-accent" /> {title}</h2>
-    <p className="text-sm text-muted">Neue Links sind zunächst privat. Setze pro Link den Haken und speichere, wenn angemeldete Mitglieder ihn in deinem sichtbaren Athletenprofil sehen dürfen. Entferne den Haken und speichere erneut, um die Freigabe zurückzunehmen.</p>
-    {!profileShared && <p className="text-xs text-accent">Dein Profil ist aktuell nicht für die Rangliste freigegeben. Deine Links bleiben privat.</p>}
-    {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
-    {!loaded && error && <button type="button" className="btn-ghost min-h-11" onClick={() => setAttempt(current => current + 1)}>Erneut laden</button>}
-    {notice && <p role="status" className="text-sm text-accent">{notice}</p>}
+    <p className="text-sm text-muted">{privacy}</p>
+    {!profileShared && <p className="text-xs text-accent">{hidden}</p>}
+    {error && <p role="alert" className="text-sm text-red-400">{error==="read" ? readError : error==="write" ? writeError : validation.replace("{name}",SOCIAL[error.platform].label)}</p>}
+    {!loaded && error && <button type="button" className="btn-ghost min-h-11" onClick={() => setAttempt(current => current + 1)}>{retry}</button>}
+    {notice && <p role="status" className="text-sm text-accent">{saved}</p>}
     {loaded ? <form onSubmit={event => { event.preventDefault(); void save(); }} className="space-y-3">
       <fieldset disabled={saving} className="space-y-3">
         {socialKeys.map(key => <div key={key} className="space-y-1">
           <label htmlFor={`social-${key}`} className="block text-sm font-semibold">{SOCIAL[key].label}</label>
-          <input id={`social-${key}`} className="field" placeholder={SOCIAL[key].example} value={fields[key].input}
+          <input id={`social-${key}`} dir="ltr" className="field" placeholder={SOCIAL[key].example} value={fields[key].input}
             autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={240}
             onChange={event => update(key,{ ...fields[key], input:event.target.value })} />
           <label className="flex items-center gap-2 py-2 text-sm text-muted">
             <input type="checkbox" checked={fields[key].share}
               onChange={event => update(key,{ ...fields[key], share:event.target.checked })} />
-            {SOCIAL[key].label} im Athletenprofil anzeigen
+            {visibility.replace("{name}",SOCIAL[key].label)}
           </label>
         </div>)}
-        <button type="submit" className="btn-primary w-full">{saving ? "Wird gespeichert …" : "Links und Sichtbarkeit speichern"}</button>
+        <button type="submit" className="btn-primary w-full">{saving ? savingLabel : saveLabel}</button>
       </fieldset>
-    </form> : !error && <p role="status" className="text-sm text-muted">Links werden geladen …</p>}
+    </form> : !error && <p role="status" className="text-sm text-muted">{loading}</p>}
   </section>;
 }
 
