@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import {catalogSupplementName,catalogSupplementNutrition,searchSupplements,supplementCatalog,supplementCatalogDate} from "../lib/supplement-catalog.mjs";
 import {parseSupplements,netNutrition} from "../lib/health-macros.mjs";
 
-test("verified catalogue covers twelve brands with distinct labels, traceable sources, and the full ESN flavour roster",()=>{
-  assert.equal(new Set(supplementCatalog.map(row=>row.brand)).size,12);
+test("verified catalogue covers at least twelve brands with distinct labels, traceable sources, and the full ESN flavour roster",()=>{
+  assert.ok(new Set(supplementCatalog.map(row=>row.brand)).size>=12);
   assert.equal(new Set(supplementCatalog.map(row=>row.id)).size,supplementCatalog.length);
   assert.match(supplementCatalogDate,/^\d{4}-\d{2}-\d{2}$/);
   for(const row of supplementCatalog){
@@ -53,7 +53,7 @@ test("creatine logs active mass separately; missing macros stay undeclared and d
 test("standard supplements are searchable by label nutrients and explicit product forms",async()=>{
   const {catalogSupplementDose}=await import("../lib/supplement-catalog.mjs");
   const {totalSupplementMicros,parseManualMicros,scaleMicroAmounts}=await import("../lib/supplement-micros.mjs");
-  assert.equal(supplementCatalog.filter(row=>row.dose).length,31);
+  assert.equal(supplementCatalog.filter(row=>row.dose).length,127);
   assert.match(searchSupplements("Doppelherz elektrolyte")[0].title,/Recharge/);
   const a=searchSupplements("esn magnesiumbisglycinat")[0].matches[0];
   const b=searchSupplements("mivolis a z komplett").flatMap(g=>g.matches).find(x=>x.id==="mivolis-az");

@@ -4,6 +4,7 @@ import { useId, useMemo, useRef, useState, type MouseEvent } from "react";
 import { BookOpen, ChevronRight, MessageCircle, Search, X } from "lucide-react";
 import { consultHealthLexicon, findHealthEntries, healthCategories, type HealthCategory, type HealthEntry } from "@/lib/healthLexicon.mjs";
 
+import {searchDiaryDrinks,type DrinkChoice} from "@/lib/healthDrinks.mjs";
 import { findBasicFoods, type BasicFood } from "@/lib/healthFoodCatalog.mjs";
 import { coachTopics, getCoachQuestions, type CoachTopic } from "@/lib/healthCoachQuestions.mjs";
 
@@ -129,13 +130,20 @@ export function HealthCoach({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function HealthLexicon({ onChooseFood }: { onChooseFood: (event: MouseEvent<HTMLAnchorElement>, food: BasicFood) => void }) {
+export function HealthLexicon({ onChooseFood,onChooseDrink,onOpenDrinks,onOpenSupplements }: {
+  onChooseFood: (event: MouseEvent<HTMLAnchorElement>, food: BasicFood) => void;
+  onChooseDrink: (event: MouseEvent<HTMLAnchorElement>, drink: DrinkChoice) => void;
+  onOpenDrinks: (event: MouseEvent<HTMLAnchorElement>) => void;
+  onOpenSupplements: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<HealthCategory>("all");
   const [expanded, setExpanded] = useState(false);
   const entries = findHealthEntries(query, category);
   const visible = expanded ? entries : entries.slice(0, 5);
   const [foodLimit, setFoodLimit] = useState(4);
+  const drinks = useMemo(() => query.trim().length >= 2 && (category === "all" || category === "nutrition")
+    ? searchDiaryDrinks(query).filter(item=>item.basis==="per100ml"&&item.source?.kind==="label") : [], [query, category]);
   const foods = useMemo(() => query.trim().length >= 2 && (category === "all" || category === "nutrition")
     ? findBasicFoods("all", query) : [], [query, category]);
 
@@ -152,9 +160,18 @@ export function HealthLexicon({ onChooseFood }: { onChooseFood: (event: MouseEve
             className={`${category === id ? "btn-primary" : "btn-ghost"} px-3 text-sm`} aria-pressed={category === id}>{label}</button>
         ))}
       </div>
+      <div className="flex flex-wrap gap-2" aria-label="Markenkataloge">
+        <a href="#health-water" onClick={onOpenDrinks} className="btn-ghost min-h-11 text-xs">Getränke-Katalog</a>
+        <a href="#health-supplements" onClick={onOpenSupplements} className="btn-ghost min-h-11 text-xs">Supplement-Katalog</a>
+      </div>
       <label htmlFor="health-lex-search" className="flex items-center gap-2 text-sm font-semibold"><Search size={16} aria-hidden="true" /> Stichwort suchen</label>
       <input id="health-lex-search" type="search" value={query} onChange={event => { setQuery(event.target.value); setExpanded(false); setFoodLimit(4); }}
         maxLength={120} className="field" placeholder="Kreatin, Wasser, Schlaf …" />
+      {drinks.length > 0 && <section className="grid gap-1 rounded-xl border border-accent/20 p-3" aria-labelledby="lex-drink-results" data-bodyquest-lex-drink-results>
+        <h3 id="lex-drink-results" className="font-semibold">Markengetränke</h3>
+        {drinks.slice(0,4).map(drink=><a key={drink.name} href="#health-water"
+          onClick={event => onChooseDrink(event,drink)} className="min-h-11 break-words py-1 text-sm text-accent underline underline-offset-2">{drink.name}</a>)}
+      </section>}
       {foods.length > 0 && <section className="grid gap-2 rounded-xl border border-accent/20 p-3" aria-labelledby="lex-food-results">
         <h3 id="lex-food-results" className="font-semibold">Lebensmittel · {foods.length} Treffer</h3>
         {foods.slice(0, foodLimit).map(food => <a key={food.name} href="#health-food"

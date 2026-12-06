@@ -1,0 +1,96 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import {parsePublicProductResults,publicProductSearchUrl,type ProductScope,type PublicProduct,type LabelExtras} from "@/lib/public-product-search.mjs";
+
+const fmt=new Intl.NumberFormat("de-DE",{maximumFractionDigits:4});
+const names={kcal:"Kalorien",protein:"Eiweiß",carbs:"Kohlenhydrate",fat:"Fett"};
+export const extraNames:Record<keyof LabelExtras,string>={sugar:"davon Zucker",saturated:"davon gesättigte Fettsäuren",salt:"Salz",fiber:"Ballaststoffe"};
+export function DrinkLabelExtras({extra,upper=[],factor=1}:{extra?:LabelExtras;upper?:readonly string[];factor?:number}){
+  if(!extra)return null;
+  const rows=(Object.keys(extraNames) as (keyof LabelExtras)[]).filter(key=>typeof extra[key]==="number");
+  if(!rows.length)return null;
+  return <dl className="grid gap-1 text-xs text-muted">
+    {rows.map(key=><div key={key} className="flex items-start justify-between gap-2">
+      <dt className="min-w-0 break-words">{extraNames[key]}</dt>
+      <dd className="shrink-0 text-end tabular-nums">{upper.includes(key)?"≤ ":""}{fmt.format(upper.includes(key)?Math.ceil(extra[key]!*factor*10000-1e-10)/10000:extra[key]!*factor)} g</dd>
+    </div>)}
+  </dl>;
+}
+
+export function HealthPublicProductSearch({scope,query,onUse}:{scope:ProductScope;query:string;onUse:(result:PublicProduct)=>void}){
+  const [results,setResults]=useState<PublicProduct[]>([]);
+  const [selected,setSelected]=useState("");
+  const [confirmed,setConfirmed]=useState(false);
+  const [loading,setLoading]=useState(false);
+  const [message,setMessage]=useState("");
+  const [page,setPage]=useState(0);
+  const [more,setMore]=useState(false);
+  const request=useRef<AbortController|null>(null);
+  const lastSearch=useRef(0);
+  const product=results.find(item=>item.code===selected);
+  useEffect(()=>{
+    request.current?.abort();request.current=null;
+    setResults([]);setPage(0);setMore(false);setSelected("");setConfirmed(false);setLoading(false);setMessage("");
+    return ()=>request.current?.abort();
+  },[query,scope]);
+
+  async function search(targetPage:number){
+    const href=publicProductSearchUrl(scope,query,targetPage);
+    if(!href||request.current)return;
+    if(Date.now()-lastSearch.current<6100){setMessage("Bitte warte einen Moment bis zur nächsten Suche.");return;}
+    const controller=new AbortController();
+    request.current=controller;lastSearch.current=Date.now();
+    setResults([]);setSelected("");setConfirmed(false);setLoading(true);setMessage("");
+    const timeout=setTimeout(()=>controller.abort(),7500);
+    try{
+      const response=await fetch(href,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"});
+      if(!response.ok)throw Error("search unavailable");
+      const data=parsePublicProductResults(await response.json(),scope);
+      if(request.current!==controller||controller.signal.aborted)return;
+      setResults(data.products);setMore(data.more);setPage(targetPage);
+      if(!data.products.length)setMessage("Auf dieser Seite gibt es keine passenden Produkte. Prüfe Marke und Sorte.");
+    }catch{
+      if(request.current===controller)setMessage("Online-Suche gerade nicht erreichbar. Die lokale Suche und eigene Etiketten funktionieren weiter.");
+    }finally{
+      clearTimeout(timeout);
+      if(request.current===controller){request.current=null;setLoading(false);}
+    }
+  }
+
+  return <details className="rounded-lg border border-accent/20 p-2.5" data-bodyquest-product-web-search={scope}>
+    <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Weitere Marken und Sorten online suchen</summary>
+    <div className="grid gap-2">
+      <p className="text-xs text-muted">Nur dein Suchbegriff wird an <a className="underline" href="https://world.openfoodfacts.org/" target="_blank" rel="noreferrer">Open Food Facts</a> gesendet. Keine Mengen, Profile oder Tagebuchdaten. Die Daten stammen aus einer offenen Datenbank. Prüfe sie an deiner Packung.</p>
+      <button type="button" className="btn-ghost min-h-11 text-sm" disabled={loading||!publicProductSearchUrl(scope,query)}
+        onClick={()=>void search(1)}>{loading?"Online-Suche läuft …":"Mit aktuellem Suchbegriff online suchen"}</button>
+      {message&&<p role="status" className="text-xs text-muted">{message}</p>}
+      {results.length>0&&<label className="grid min-w-0 gap-1 text-xs">Online-Ergebnis auswählen
+        <select aria-label="Online-Ergebnis auswählen" className="field min-h-11 w-full min-w-0 text-sm" value={selected}
+          onChange={event=>{setSelected(event.target.value);setConfirmed(false)}}>
+          <option value="">Bitte auswählen</option>
+          {results.map(item=><option key={item.code} value={item.code}>{item.title} · {item.code}</option>)}
+        </select>
+      </label>}
+      {page>0&&(page>1||more)&&<div className="flex flex-wrap gap-2" aria-label="Seiten der Online-Suche">
+        {page>1&&<button type="button" disabled={loading} className="btn-ghost min-h-11 text-xs" onClick={()=>void search(page-1)}>Vorherige Seite</button>}
+        {more&&<button type="button" disabled={loading} className="btn-ghost min-h-11 text-xs" onClick={()=>void search(page+1)}>Weitere Ergebnisse</button>}
+      </div>}
+      {product&&<div className="grid gap-1 rounded-lg bg-white/5 p-2.5 text-xs">
+        <p className="break-words font-semibold">{product.title} · {product.code}</p>
+        <a href={product.link} target="_blank" rel="noreferrer" className="min-h-11 content-center text-accent underline">Produkt und Etikett bei Open Food Facts ansehen</a>
+        {!!product.basis&&Object.keys(product.partial).length>0&&<p className="text-muted">
+          Pro {product.basis==="per100ml"?"100 ml":"100 g"}: {(Object.entries(product.partial) as [keyof typeof names,number][]).map(([key,n])=>`${names[key]} ${fmt.format(n)} ${key==="kcal"?"kcal":"g"}`).join(" · ")}
+        </p>}
+        <DrinkLabelExtras extra={product.extra}/>
+        {scope==="drinks"&&product.drink?<label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/>
+          Ich habe Sorte, Einheit und die vier Werte mit meiner Packung abgeglichen.
+        </label>:<p className="text-muted">{scope==="supplements"?"Bei Supplements kann die Portion je Packung abweichen. Übernimm die Mikronährstoffe aus deinem Etikett.":"Es fehlen vollständige Nährwerte oder eine eindeutige Bezugsmenge. Du kannst dein Etikett oder nur die Trinkmenge eintragen."}</p>}
+        <button type="button" className="btn-ghost min-h-11 text-sm" disabled={!!product.drink&&!confirmed} onClick={()=>onUse(product)}>
+          {product.drink?"Geprüfte Angaben übernehmen":"Produktname zur manuellen Eingabe übernehmen"}
+        </button>
+      </div>}
+      <p className="text-xs text-muted">Online-Daten: <a className="underline" href="https://world.openfoodfacts.org/data" target="_blank" rel="noreferrer">Open Food Facts · ODbL</a>. Die geprüften BodyQuest-Etiketten bleiben davon getrennt.</p>
+    </div>
+  </details>;
+}

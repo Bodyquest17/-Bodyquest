@@ -9,7 +9,7 @@ export type CatalogSupplement = {
 export type CatalogGroup = {id:string;title:string;matches:CatalogSupplement[];variants:CatalogSupplement[]};
 export const supplementCatalog:CatalogSupplement[];
 export const supplementCatalogDate:string;
-export function searchSupplements(raw:unknown):CatalogGroup[];
+export function searchSupplements(raw:unknown,options?:{brand?:string;kind?:CatalogSupplement["kind"]}):CatalogGroup[];
 export function catalogSupplementName(item:CatalogSupplement):string;
 export function catalogSupplementNutrition(item:CatalogSupplement|null,unit:"grams"|"scoops",rawAmount:string,rawScoop:string):
   {grams:number;macros:NutritionValues;active?:number;upper:MacroKey[];unknown:boolean}|null;
