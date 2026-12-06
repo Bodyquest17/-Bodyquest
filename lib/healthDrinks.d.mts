@@ -17,3 +17,6 @@ export const drinkBrands:readonly string[];
 export const drinkGroups:readonly string[];
 
 export const drinkGroupNames:Readonly<Record<string,string>>;
+export type RecentDrinkPortion=DrinkEntry&{recencyKey:string};
+export function recentDrinkStorageKeys(owner:unknown,date:unknown):string[];
+export function recentDrinkPortions(days:unknown):RecentDrinkPortion[];

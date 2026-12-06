@@ -411,7 +411,7 @@ export default function HealthPage() {
           onAdd={entry=>nutritionSupplementStore.value.length< supplementLimit &&
             nutritionSupplementStore.write(last=>last.length>=supplementLimit?last:[...last,entry])}
           onRemove={id=>nutritionSupplementStore.write(last=>last.filter(entry=>entry.id!==id))} />);
-  const drinkDiary=useDrinkDiary(ownerId,date);
+  const drinkDiary=useDrinkDiary(ownerId,date,view==="health-water");
   const drinkNutrition=drinkDiary.entries.flatMap(entry=>entry.nutrition?[entry.nutrition]:[]);
   const drinkTotals=netNutrition(drinkNutrition,[]);
   const hydrationMl=data.waterMl+drinkDiary.entries.reduce((sum,entry)=>sum+entry.ml,0);

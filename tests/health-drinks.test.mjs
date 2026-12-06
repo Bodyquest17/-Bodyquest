@@ -88,3 +88,18 @@ test("expanded manufacturer catalogs have distinct labels, browsable brands, ext
   ]);
   assert.deepEqual(rows.map(row=>row.sourceCode),["0123456789012",undefined,undefined]);
 });
+
+test("repeat suggestions are bounded to today's and earlier account keys and retain the last exact portion", async()=>{
+  const {recentDrinkStorageKeys,recentDrinkPortions}=await import("../lib/healthDrinks.mjs");
+  const dates=recentDrinkStorageKeys("accountA","2026-03-30");
+  assert.deepEqual(dates.map(key=>key.split(":").at(-1)),["2026-03-30","2026-03-29","2026-03-28","2026-03-27","2026-03-26","2026-03-25","2026-03-24"]);
+  assert.ok(dates.every(key=>key.includes(":accountA:")));
+  assert.deepEqual(recentDrinkStorageKeys("accountA","2026-02-31"),[]);
+  const known={name:"Fassbrause",id:"a",ml:200,nutrition:{kcal:60,protein:0.2,carbs:15,fat:0},upper:["protein"],sourceCode:"4008287943344"};
+  const newer={...known,id:"b",ml:300,nutrition:{...known.nutrition,kcal:90,protein:0.3,carbs:22.5}};
+  const unknown={id:"u",name:"Unbekannt",ml:150,nutrition:null};
+  const water={id:"w",name:"Wasser",ml:150,nutrition:{kcal:0,carbs:0,protein:0,fat:0}};
+  const list=recentDrinkPortions([[known,newer,water],null,[unknown,known],[],[],[],[],[{...unknown,id:"expired",name:"Zu alt"}]]);
+  assert.deepEqual(list.map(({recencyKey,...x})=>x),[newer,unknown]);
+  assert.equal(recentDrinkPortions([Array.from({length:8},(_,i)=>({...unknown,id:String(i),name:String(i)}))]).length,5);
+});
