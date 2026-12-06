@@ -128,34 +128,39 @@ function CatalogAmount(props:AmountProps){
   return props.item.dose ? <LabelAmount {...props}/> : <PowderAmount {...props}/>;
 }
 
+const labelBasis=(amount:number,unit:NonNullable<CatalogSupplement["dose"]>["unit"])=>unit==="g"?fmt(amount)+" g":labelledPortion(amount,unit);
 function LabelAmount({item,ready,onManual,onAdd}:AmountProps){
   const [amount,setAmount]=useState("");
   const dose=item.dose!;
   const name=catalogSupplementName(item);
   const preview=catalogSupplementDose(item,amount);
+  const macros=dose.unit==="g"?catalogSupplementNutrition(item,"grams",amount,""):null;
   return <form className="grid min-w-0 gap-2" onSubmit={event=>{
     event.preventDefault();
     if(!ready||!preview)return;
-    const saved=onAdd({id:crypto.randomUUID(),name:name.slice(0,100),mode:"portions",portionUnit:dose.unit,
-      amount:preview.amount,...zeros(),macroUnknown:true,micros:preview.micros});
+    const saved=onAdd({id:crypto.randomUUID(),name:name.slice(0,100),
+      ...(dose.unit==="g"?{mode:"grams"}:{mode:"portions",portionUnit:dose.unit}),
+      amount:preview.amount,...(macros?.macros??zeros()),...(macros&&!macros.unknown?{}:{macroUnknown:true}),
+      ...(macros?.upper.length?{macroUpper:macros.upper}:{}),micros:preview.micros});
     if(saved)setAmount("");
   }}>
-    <p className="text-xs text-muted">Etikettbasis: {labelledPortion(dose.count,dose.unit)}. Nur die tatsächlich eingenommene Menge erfassen.</p>
-    <label className="grid gap-1 text-xs">{dose.unit==="ml"?"Eingenommene Menge (ml)":`Anzahl eingenommener ${portionWords[dose.unit][1]}`}
+    <p className="text-xs text-muted">Etikettbasis: {labelBasis(dose.count,dose.unit)}. Nur die tatsächlich eingenommene Menge erfassen.</p>
+    <label className="grid gap-1 text-xs">{dose.unit==="g"?"Verwendete Gramm":dose.unit==="ml"?"Eingenommene Menge (ml)":`Anzahl eingenommener ${portionWords[dose.unit][1]}`}
       <input className={fields} autoComplete="off" inputMode="decimal" maxLength={9} value={amount} onChange={event=>setAmount(event.target.value)} />
     </label>
     <details className="rounded-lg border border-accent/20 p-2">
-      <summary className="min-h-10 cursor-pointer py-2 text-xs">Deklarierte Mengen für {labelledPortion(dose.count,dose.unit)}</summary>
+      <summary className="min-h-10 cursor-pointer py-2 text-xs">Deklarierte Mengen für {labelBasis(dose.count,dose.unit)}</summary>
       <MicroRows amounts={dose.values}/>
     </details>
     {preview&&<div className="grid gap-1" data-bodyquest-micro-preview>
-      <p className="text-xs font-semibold text-accent">Für deine Menge: {labelledPortion(preview.amount,dose.unit)}</p>
+      <p className="text-xs font-semibold text-accent">Für deine Menge: {labelBasis(preview.amount,dose.unit)}</p>
+      {macros&&!macros.unknown&&<p className="text-xs text-accent">{macroNutrients.map(key=>names[key]+(macros.upper.includes(key)?"≤ ":"")+fmt(macros.macros[key])+(key==="kcal"?" kcal":" g")).join(" · ")}</p>}
       <MicroRows amounts={preview.micros}/>
     </div>}
     <button type="submit" className="btn-primary min-h-11 text-sm" disabled={!ready||!preview}>Zum Ernährungstagebuch hinzufügen</button>
     <div className="flex flex-wrap items-center gap-2 text-xs">
       <a href={item.source} rel="noreferrer noopener" target="_blank" className="text-accent underline underline-offset-2">Herstellerangaben</a>
-      <button type="button" onClick={()=>onManual(name,"portions")} className="btn-ghost min-h-11 px-2 text-xs">Anderes Etikett? Manuell eintragen</button>
+      <button type="button" onClick={()=>onManual(name,dose.unit==="g"?"grams":"portions")} className="btn-ghost min-h-11 px-2 text-xs">Anderes Etikett? Manuell eintragen</button>
     </div>
   </form>;
 }
