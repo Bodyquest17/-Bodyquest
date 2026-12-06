@@ -34,3 +34,24 @@ test("only account-local goals and unchanged sealed meal values carry into the c
   assert.equal(scaleRecentMeal(meal,"75").foodMicroParts[0].magnesium,48);
   assert.deepEqual(scaleRecentMeal(meal,"75").foodMicroParts[1],{});
 });
+test("confirmed label micro amounts override rather than double-count, and unknown or incompatible values stay absent",async()=>{
+  const {mergePortionMicroLabel,parsePortionMicroLabel}=await import("../lib/daily-micros.mjs");
+  const {parseDrinkEntries,recentDrinkPortions}=await import("../lib/healthDrinks.mjs");
+  const fields={magnesium:"100,5",b12:"0.375",iodine:"",taurine:"800",sodium:"0"};
+  assert.deepEqual(parsePortionMicroLabel(fields),{magnesium:100.5,b12:.375,sodium:0});
+  assert.equal(parsePortionMicroLabel({magnesium:"<3"}),null);
+  assert.equal(parsePortionMicroLabel({magnesium:"-1"}),null);
+  assert.equal(parsePortionMicroLabel({magnesium:"25 %"}),null);
+  const merged=mergePortionMicroLabel([microFood],fields);
+  assert.deepEqual(merged,[{...microFood,magnesium:100.5,b12:.375,sodium:0}]);
+  assert.deepEqual(mergePortionMicroLabel([microFood,{}],fields),[microFood,{}]);
+  const drink={id:"drink",name:"Mineralwasser",ml:250,nutrition:null,micros:{magnesium:20,b12:.25,c:null,taurine:10}};
+  const drinks=parseDrinkEntries([drink]);
+  assert.deepEqual(drinks[0].micros,{magnesium:20,b12:.25});
+  assert.deepEqual(recentDrinkPortions([drinks])[0].micros,drinks[0].micros);
+  const args={meals:[{foodMicroParts:merged}],drinks,supplements:[],goals:{magnesium:300},showReference:false};
+  const rows=dailyMicroBalance(args);
+  assert.equal(rows.find(r=>r.id==="magnesium").delta,179.5);
+  assert.equal(rows.find(r=>r.id==="b12").total,.625);
+  assert.equal(rows.find(r=>r.id==="c").total,null);
+});

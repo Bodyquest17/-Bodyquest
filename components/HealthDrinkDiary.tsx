@@ -1,7 +1,9 @@
 "use client";
 
 import {useEffect,useMemo,useRef,useState} from "react";
-import {foodMicrosForPortion} from "@/lib/daily-micros.mjs";
+import {HealthPortionMicroLabel} from "@/components/HealthPortionMicroLabel";
+import type {MicroFields} from "@/lib/supplement-micros.mjs";
+import {foodMicrosForPortion,mergePortionMicroLabel} from "@/lib/daily-micros.mjs";
 import { drinkStorageKey,drinkLimit,brandedDrinkCount,drinkBrands,drinkGroups,drinkGroupNames,parseDrinkVolume,parseDrinkEntries,computeDrinkNutrition,searchDiaryDrinks,recentDrinkPortions,recentDrinkStorageKeys,type DrinkChoice,type DrinkEntry,type RecentDrinkPortion } from "@/lib/healthDrinks.mjs";
 import {DrinkLabelExtras,HealthPublicProductSearch} from "@/components/HealthPublicProductSearch";
 import type {PublicProduct} from "@/lib/public-product-search.mjs";
@@ -88,9 +90,14 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
     :selected&&kind==="catalog"?computeDrinkNutrition(selected.basis,ml,grams,selected):null;
   const validVolume=parseDrinkVolume(ml);
   const title=kind==="catalog"?selected?.name:name.trim();
-  const canAdd=diary.ready&&diary.entries.length<drinkLimit&&validVolume!==null&&!!title&&(kind==="unknown"||preview!==null);
+  const [microDraft,setMicroDraft]=useState<{key:string;fields:MicroFields}|null>(null);
+  const microKey=JSON.stringify([kind,title,validVolume,selected?.source?.href,kind==="catalog"&&selected?.basis==="per100g"?grams:null]);
+  const microFields=microDraft?.key===microKey?microDraft.fields:{};
+  const drinkReference=kind==="catalog"&&preview&&selected?.basis==="per100g"?foodMicrosForPortion(selected,parseDrinkVolume(grams)??undefined):{};
+  const mergedMicros=mergePortionMicroLabel([drinkReference],microFields);
+  const canAdd=mergedMicros!==null&&diary.ready&&diary.entries.length<drinkLimit&&validVolume!==null&&!!title&&(kind==="unknown"||preview!==null);
   function applyOnline(result:PublicProduct){
-    setGrams("");setChoice("");setLabel({});
+    setGrams("");setChoice("");setLabel({});setMicroDraft(null);
     if(result.drink){
       setOnline(result.drink);
       setStatus("Online-Etikett übernommen. Gib die getrunkene Menge ein.");
@@ -124,7 +131,7 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
       </div>
       {repeat&&<div className="mt-2 grid gap-2 rounded-lg bg-white/5 p-2.5">
         <p className="break-words text-sm font-semibold">{repeat.name} · {fmt(repeat.ml)} ml</p>
-        <p className="text-xs text-muted">{repeat.nutrition?describe(repeat.nutrition,repeat.upper):"Nur Trinkmenge; Nährwerte nicht erfasst."}</p>
+        <p className="text-xs text-muted">{repeat.nutrition?describe(repeat.nutrition,repeat.upper):"Kalorien und Makros nicht erfasst."}</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-primary min-h-11 text-xs" disabled={!diary.ready||diary.entries.length>=drinkLimit} onClick={()=>{
             const {name,ml,nutrition,upper,sourceCode,micros}=repeat;
@@ -142,14 +149,14 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
       <form className="mt-2 grid min-w-0 gap-2" onSubmit={event=>{
         event.preventDefault();
         if(!canAdd||validVolume===null||!title)return;
-        const micros=kind==="catalog"&&preview&&selected?.basis==="per100g"?foodMicrosForPortion(selected,parseDrinkVolume(grams)??undefined):{};
-        if(add({name:title,ml:validVolume,nutrition:preview,...(Object.keys(micros).length?{micros}:{}),...(kind==="catalog"&&coreUpper.length?{upper:coreUpper}:{}),...(kind==="catalog"&&sourceCode?{sourceCode}:{})})){setMl("");setGrams("");}
+        const micros=mergedMicros?.[0]??{};
+        if(add({name:title,ml:validVolume,nutrition:preview,...(Object.keys(micros).length?{micros}:{}),...(kind==="catalog"&&coreUpper.length?{upper:coreUpper}:{}),...(kind==="catalog"&&sourceCode?{sourceCode}:{})})){setMl("");setGrams("");setMicroDraft(null);}
       }}>
         <label className="grid gap-1 text-xs">Nährwerte
           <select aria-label="Nährwerte" className={fields} value={kind} onChange={event=>{setKind(event.target.value as typeof kind);setOnline(null);}}>
             <option value="catalog">Im Getränkekatalog suchen</option>
             <option value="label">Etikett: Nährwerte pro 100 ml</option>
-            <option value="unknown">Nur Trinkmenge, Nährwerte unbekannt</option>
+            <option value="unknown">Trinkmenge ohne Kalorien- und Makroangaben</option>
           </select>
         </label>
         {kind==="catalog"?<>
@@ -205,6 +212,8 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
           <DrinkLabelExtras extra={selected.extra} upper={selected.upper} factor={preview?(selected.basis==="per100g"?Number(grams.replace(",","."))/100:Number(ml.replace(",","."))/100):1}/>
         </details>}
         {kind==="catalog"&&coreUpper.length>0&&<p className="text-xs text-muted">≤ bedeutet: Für Tageswerte wird die Obergrenze des Etiketts verwendet.</p>}
+        {!!title&&validVolume!==null&&<HealthPortionMicroLabel key={microKey} value={microFields} valid={mergedMicros!==null}
+          onChange={fields=>setMicroDraft({key:microKey,fields})}/>}
         <button type="submit" className="btn-primary min-h-11" disabled={!canAdd}>Getränk hinzufügen</button>
       </form>
     </details>
@@ -216,7 +225,7 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
       <ul className="mt-2 grid min-w-0 gap-2">
         {[...diary.entries].reverse().map(record=><li key={record.id} className="flex min-w-0 items-center gap-2 rounded-lg bg-white/5 p-2">
           <div className="min-w-0 flex-1 break-words"><p className="text-sm font-semibold">{record.name} · {fmt(record.ml)} ml</p>
-            <p className="text-xs text-muted">{record.nutrition?describe(record.nutrition,record.upper):"Nährwerte nicht erfasst"}</p>
+            <p className="text-xs text-muted">{record.nutrition?describe(record.nutrition,record.upper):"Kalorien und Makros nicht erfasst"}</p>
             {record.sourceCode&&<a href={`https://de.openfoodfacts.org/produkt/${record.sourceCode}`} target="_blank" rel="noreferrer" className="text-xs text-accent underline">Open Food Facts · Quelle</a>}
           </div>
           <button type="button" className="btn-ghost min-h-11 px-2 text-xs" aria-label={`${record.name} aus Getränketagebuch entfernen`}
