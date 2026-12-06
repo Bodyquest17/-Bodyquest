@@ -28,10 +28,15 @@ try {
         assert.equal(url.pathname,"/api/v2/product/"+code);
         assert.equal(url.searchParams.get("cc"),"de");
         publicQueries.push(code);
+        if(code==="5449000000996")return route.fulfill({status:200,headers:{"access-control-allow-origin":origin},
+          json:{status:1,code,product:{code,product_name_de:"Test-Cola",quantity:"330 ml",
+            categories_tags:["en:beverages"],countries_tags:["en:germany","en:spain"],nutrition_data_per:"100g",
+            nutriments:{"energy-kcal_100g":44,fat_100g:0,carbohydrates_100g:10.9,proteins_100g:0,sugars_100g:10.9}}}});
+
         return route.fulfill({status:200,headers:{"access-control-allow-origin":origin},
           json:{status:1,code,product:{code,product_name_de:"Test-Fassbrause",brands:"Testmarke",
           categories_tags:["en:beverages"],countries_tags:["en:germany"],nutrition_data_per:"100ml",
-          nutriments:{"energy-kcal_100g":32,fat_100g:0,carbohydrates_100g:8,proteins_100g:0,sugars_100g:7}}}});
+          nutriments:{"energy-kcal_100g":32,fat_100g:0,carbohydrates_100g:8,proteins_100g:0.1,proteins_modifier:"<",sugars_100g:7}}}});
       }
       if(url.origin==="https://search.openfoodfacts.org"){
         assert.equal(req.method(),"GET");
@@ -73,15 +78,24 @@ try {
     await lookup.click();
     const transfer=online.getByRole("button",{name:"Geprüfte Angaben übernehmen",exact:true});
     await transfer.waitFor();
+    await online.getByText(/Eiweiß < 0,1 g/).waitFor();
     assert.equal(await transfer.isDisabled(),true);
     await online.getByRole("checkbox").check();
     await transfer.click();
     await diary.getByLabel("Getrunkene Menge (ml)",{exact:true}).fill("250");
-    await diary.getByText(/Für deine Portion: 80 kcal/).waitFor();
+    await diary.getByText(/Für deine Portion: 80 kcal.*≤ ?0,25 g Eiweiß/).waitFor();
     await diary.getByRole("button",{name:"Getränk hinzufügen",exact:true}).click();
     await diary.getByText("Getränke am gewählten Tag (1)",{exact:true}).click();
     assert.equal(await diary.getByRole("link",{name:"Open Food Facts · Quelle"}).getAttribute("href"),"https://de.openfoodfacts.org/produkt/4008287943344");
-    assert.deepEqual(publicQueries,["4008287943344"]);
+    await diary.getByText(/80 kcal.*≤ ?0,25 g Eiweiß/).last().waitFor();
+    await page.clock.setFixedTime(new Date("2026-12-06T09:00:10+01:00"));
+    await barcode.fill("5449000000996");
+    await lookup.click();
+    await online.locator("[data-bodyquest-drink-basis-conflict]").waitFor();
+    assert.equal(await transfer.count(),0);
+    await online.getByRole("button",{name:"Produktname zur manuellen Eingabe übernehmen"}).click();
+    assert.equal(await diary.getByRole("textbox",{name:"Getränkename"}).inputValue(),"Test-Cola");
+    assert.deepEqual(publicQueries,["4008287943344","5449000000996"]);
     assert.deepEqual(external,[]);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
     await context.close();
