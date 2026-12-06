@@ -37,7 +37,7 @@ try {
     await panel.locator("[data-bodyquest-micro-preview]").getByText("30 mg",{exact:true}).waitFor();
     await panel.getByRole("button",{name:"Zum Ernährungstagebuch hinzufügen",exact:true}).click();
     await search.fill("Athlet Stack Women Pulver");
-    await panel.getByLabel("Verwendete Gramm",{exact:true}).fill("6,5");
+    await panel.locator("[data-bodyquest-supplement-catalog]").getByLabel("Verwendete Gramm",{exact:true}).fill("6,5");
     await panel.locator("[data-bodyquest-micro-preview]").getByText("105 mg",{exact:true}).waitFor();
     await panel.getByRole("button",{name:"Zum Ernährungstagebuch hinzufügen",exact:true}).click();
     const totals=page.locator("[data-bodyquest-supplement-micro-day]:visible");
