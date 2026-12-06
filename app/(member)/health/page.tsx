@@ -19,6 +19,9 @@ import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
 import { healthGroupFor, healthGroups, resolveHealthView, type HealthView } from "@/lib/healthSections.mjs";
 
+import { HEALTH_NAVIGATION_COPY } from "@/lib/health-navigation-locale";
+import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
+
 type MealType = DiaryMealType;
 type Meal = DiaryMeal;
 type Supplement = {
@@ -143,6 +146,8 @@ function focusHealthHeading(view:HealthView) {
 }
 
 export default function HealthPage() {
+  const { language, direction } = useBodyQuestLocale();
+  const navigation = HEALTH_NAVIGATION_COPY[language];
   const [view,setView] = useState<HealthView>("health-overview");
   const pendingHeading = useRef<HealthView|null>(null);
   useEffect(() => {
@@ -484,27 +489,27 @@ export default function HealthPage() {
   if (loading || !profile?.onboarding_done || !ready) return <p role="status" className="text-muted">Health wird geladen …</p>;
   return (
     <div className="grid gap-5">
-      <header className="grid gap-1">
+      <header className="grid gap-1" lang={language} dir={direction}>
         <p className="text-xs font-bold uppercase tracking-widest text-accent">BodyQuest</p>
-        <h1 className="font-display text-3xl font-bold">Gesundheit</h1>
-        <p className="text-sm text-muted">Tagebuch, Ernährung und dein Health-Coach.</p>
+        <h1 className="font-display text-3xl font-bold">{navigation.title}</h1>
+        <p className="text-sm text-muted">{navigation.subtitle}</p>
       </header>
-      <nav className="grid grid-cols-2 gap-2" aria-label="Gesundheitsthemen" data-bodyquest-health-topics>
+      <nav className="grid grid-cols-2 gap-2" aria-label={navigation.topics} lang={language} dir={direction} data-bodyquest-health-topics>
         {healthGroups.map(group => {
           const Icon=groupIcons[group.id];
           const target=group.views[0][0];
           const active=group.id===currentGroup.id;
           return <a key={group.id} href={`#${target}`} onClick={event=>chooseView(event,target)}
             aria-current={active?"location":undefined}
-            className={`grid min-h-16 min-w-0 content-start gap-1 rounded-xl border p-2.5 text-left motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active?"border-accent/70 bg-accent/10":"border-accent/20 bg-surface hover:border-accent/55"}`}>
-            <span className={`flex items-center gap-1.5 text-sm font-bold ${active?"text-accent":""}`}><Icon size={16} aria-hidden="true" className="shrink-0 text-accent" />{group.label}</span>
-            <span className="text-xs leading-tight text-muted">{group.hint}</span>
+            className={`grid min-h-16 min-w-0 content-start gap-1 rounded-xl border p-2.5 text-start motion-safe:transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active?"border-accent/70 bg-accent/10":"border-accent/20 bg-surface hover:border-accent/55"}`}>
+            <span className={`flex items-center gap-1.5 text-sm font-bold ${active?"text-accent":""}`}><Icon size={16} aria-hidden="true" className="shrink-0 text-accent" /><span className="min-w-0 break-words">{navigation.groups[group.id][0]}</span></span>
+            <span className="text-xs leading-tight text-muted">{navigation.groups[group.id][1]}</span>
           </a>;
         })}
       </nav>
-      {currentGroup.views.length > 1 && <nav className="flex flex-wrap gap-1.5" aria-label="Unterbereiche">
-        {currentGroup.views.map(([id,label])=><a key={id} href={`#${id}`} onClick={event=>chooseView(event,id)} aria-current={view===id?"location":undefined}
-          className={`${view===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-xs`}>{label}</a>)}
+      {currentGroup.views.length > 1 && <nav className="flex flex-wrap gap-1.5" aria-label={navigation.sections} lang={language} dir={direction}>
+        {currentGroup.views.map(([id])=><a key={id} href={`#${id}`} onClick={event=>chooseView(event,id)} aria-current={view===id?"location":undefined}
+          className={`${view===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-xs`}>{navigation.views[id]}</a>)}
       </nav>}
       {currentGroup.id!=="knowledge"&&<details className="rounded-xl border border-accent/20 px-2">
         <summary className="min-h-11 cursor-pointer px-2 py-3 text-sm font-semibold">Tagebuch · {date===localDate()?"Heute":new Date(`${date}T12:00:00`).toLocaleDateString("de-DE",{day:"numeric",month:"long"})}</summary>
