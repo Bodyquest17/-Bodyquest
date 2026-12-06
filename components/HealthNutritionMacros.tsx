@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type {CatalogSupplement} from "@/lib/supplement-catalog.mjs";
+import {HealthRecentSupplements} from "@/components/HealthRecentSupplements";
 import {HealthSupplementCatalog} from "@/components/HealthSupplementCatalog";
 import {labelledPortion,ManualMicroFields,MicroRows} from "@/components/HealthSupplementMicros";
 import {parseManualMicros,scaleMicroAmounts,type MicroFields} from "@/lib/supplement-micros.mjs";
@@ -148,8 +149,8 @@ export function HealthNutritionMacros({total,goals,calorieTarget,baseCalories,ag
   </section>;
 }
 
-export function HealthNutritionSupplements({entries,ready,onAdd,onRemove,initial}:{
-  initial?:CatalogSupplement;
+export function HealthNutritionSupplements({entries,ready,onAdd,onRemove,initial,owner,date}:{
+  owner:string;date:string;initial?:CatalogSupplement;
   entries:NutritionSupplement[];ready:boolean;onAdd:(entry:NutritionSupplement)=>boolean;onRemove:(id:string)=>boolean;
 }) {
   const manual=useRef<HTMLDetailsElement>(null);
@@ -170,6 +171,7 @@ export function HealthNutritionSupplements({entries,ready,onAdd,onRemove,initial
     (k==="kcal"?"":names[k]+" ")+(upper.includes(k)?"≤ ":"")+x[k].toLocaleString("de-DE",{maximumFractionDigits:2})+" "+unit(k)).join(" · ");
   return <details className="rounded-xl border border-accent/20 p-2.5" data-bodyquest-food-supplements open={initial?true:undefined}>
     <summary className="min-h-9 cursor-pointer py-1 text-sm font-semibold">Supplement eintragen{entries.length?` · ${entries.length}`:""}</summary>
+    <HealthRecentSupplements owner={owner} date={date} entries={entries} ready={ready} onAdd={onAdd}/>
     <HealthSupplementCatalog initial={initial} ready={ready&&entries.length<supplementLimit} onAdd={onAdd} onManual={(value,manualMode="grams")=>{
       setName(value.slice(0,100));setAmount("");setMode(manualMode);setLabel(blank());setMicroFields({});setStatus("");
       if(manual.current)manual.current.open=true;

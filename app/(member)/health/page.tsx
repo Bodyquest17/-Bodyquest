@@ -370,10 +370,17 @@ export default function HealthPage() {
   const activeBudget = activityBudget(dailyTarget,data.steps,creditSteps,dayActivity.value);
   const {goals:macroGoalStore,supplements:nutritionSupplementStore}=useNutritionMacros(ownerId,date);
   const renderSupplementDiary=(fromLexicon=false)=> (<HealthNutritionSupplements key={"food-supplements:"+ownerId+":"+date+":"+(fromLexicon?lexiconSupplement.rev:0)}
-          initial={fromLexicon?lexiconSupplement.item:undefined} entries={nutritionSupplementStore.value}
+          owner={ownerId} date={date} initial={fromLexicon?lexiconSupplement.item:undefined} entries={nutritionSupplementStore.value}
           ready={nutritionSupplementStore.ready}
-          onAdd={entry=>nutritionSupplementStore.value.length< supplementLimit &&
-            nutritionSupplementStore.write(last=>last.length>=supplementLimit?last:[...last,entry])}
+          onAdd={entry=>{
+            let appended=false;
+            const saved=nutritionSupplementStore.write(last=>{
+              if(last.length>=supplementLimit)return last;
+              appended=true;
+              return [...last,entry];
+            });
+            return saved&&appended;
+          }}
           onRemove={id=>nutritionSupplementStore.write(last=>last.filter(entry=>entry.id!==id))} />);
   const drinkDiary=useDrinkDiary(ownerId,date,view==="health-water");
   const drinkNutrition=drinkDiary.entries.flatMap(entry=>entry.nutrition?[entry.nutrition]:[]);
