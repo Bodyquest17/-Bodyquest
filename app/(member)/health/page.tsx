@@ -19,6 +19,7 @@ import { DEFAULT_STEP_GOAL, parseStepCount } from "@/lib/healthSteps.mjs";
 import { computeHealthPortion } from "@/lib/healthPortion.mjs";
 import { healthGroupFor, healthGroups, resolveHealthView, type HealthView } from "@/lib/healthSections.mjs";
 
+import { HEALTH_DAY_COPY } from "@/lib/health-day-locale";
 import { HEALTH_NAVIGATION_COPY } from "@/lib/health-navigation-locale";
 import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 
@@ -148,6 +149,7 @@ function focusHealthHeading(view:HealthView) {
 export default function HealthPage() {
   const { language, direction } = useBodyQuestLocale();
   const navigation = HEALTH_NAVIGATION_COPY[language];
+  const [diaryLabel, todayLabel, chooseDateLabel, goToTodayLabel, previousDayLabel, diaryDateLabel, nextDayLabel, overviewLabel] = HEALTH_DAY_COPY[language];
   const [view,setView] = useState<HealthView>("health-overview");
   const pendingHeading = useRef<HealthView|null>(null);
   useEffect(() => {
@@ -487,6 +489,14 @@ export default function HealthPage() {
 
   if (error) return <p role="alert" className="text-red-400">Dein Tagebuch konnte nicht geöffnet werden. Lade die Seite neu.</p>;
   if (loading || !profile?.onboarding_done || !ready) return <p role="status" className="text-muted">Health wird geladen …</p>;
+  const isCurrentDay = date === localDate();
+  const diaryDate = new Date(`${date}T12:00:00`);
+  const diaryLocale = `${language}-u-ca-gregory`;
+  const summaryDate = diaryDate.toLocaleDateString(diaryLocale,{day:"numeric",month:"long"});
+  const shortDate = diaryDate.toLocaleDateString(diaryLocale,{weekday:"short",day:"numeric",month:"short"});
+  const wholeNumber = new Intl.NumberFormat(language);
+  const fraction = new Intl.NumberFormat(language,{maximumFractionDigits:1});
+
   return (
     <div className="grid gap-5">
       <header className="grid gap-1" lang={language} dir={direction}>
@@ -511,40 +521,40 @@ export default function HealthPage() {
         {currentGroup.views.map(([id])=><a key={id} href={`#${id}`} onClick={event=>chooseView(event,id)} aria-current={view===id?"location":undefined}
           className={`${view===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-xs`}>{navigation.views[id]}</a>)}
       </nav>}
-      {currentGroup.id!=="knowledge"&&<details className="rounded-xl border border-accent/20 px-2">
-        <summary className="min-h-11 cursor-pointer px-2 py-3 text-sm font-semibold">Tagebuch · {date===localDate()?"Heute":new Date(`${date}T12:00:00`).toLocaleDateString("de-DE",{day:"numeric",month:"long"})}</summary>
-        <div className="grid gap-2 rounded-xl border border-white/10 p-2" role="group" aria-label="Tagebuchdatum wählen">
-          <div className="flex items-center justify-between gap-2 px-1">
+      {currentGroup.id!=="knowledge"&&<details className="rounded-xl border border-accent/20 px-2" lang={language} dir={direction} data-bodyquest-health-diary>
+        <summary className="min-h-11 cursor-pointer px-2 py-3 text-sm font-semibold">{diaryLabel} · {isCurrentDay?todayLabel:summaryDate}</summary>
+        <div className="grid gap-2 rounded-xl border border-white/10 p-2" role="group" aria-label={chooseDateLabel}>
+          <div className="flex items-center justify-between gap-2 px-1 max-[380px]:flex-wrap">
             <div role="status" className="min-w-0 text-sm font-semibold"><time dateTime={date}>
-              {date === localDate() ? "Heute · " : ""}{new Date(`${date}T12:00:00`).toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"short"})}
+              {isCurrentDay ? `${todayLabel} · ` : ""}{shortDate}
             </time></div>
-            <button type="button" className="btn-ghost min-h-11 shrink-0 px-3 text-sm" disabled={date === localDate()}
-              onClick={() => openDiaryDay(localDate())}>Zu heute</button>
+            <button type="button" className="btn-ghost min-h-11 shrink-0 px-3 text-sm" disabled={isCurrentDay}
+              onClick={() => openDiaryDay(localDate())}>{goToTodayLabel}</button>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <button type="button" className="btn-ghost min-h-11 px-2" aria-label="Vorheriger Tag" onClick={() => openDiaryDay(shiftDate(date, -1))}><ChevronLeft /></button>
+            <button type="button" className="btn-ghost min-h-11 px-2" aria-label={previousDayLabel} onClick={() => openDiaryDay(shiftDate(date, -1))}><ChevronLeft className={direction==="rtl"?"rotate-180":undefined} aria-hidden="true" /></button>
             <label className="min-w-0 text-sm font-semibold">
-              <span className="sr-only">Tagebuchdatum</span>
+              <span className="sr-only">{diaryDateLabel}</span>
               <input type="date" value={date} max={localDate()} onChange={e => openDiaryDay(e.target.value)}
-                className="min-h-11 w-full max-w-[160px] bg-transparent text-center" />
+                className="min-h-11 w-full max-w-[160px] bg-transparent text-center" dir="ltr" />
             </label>
-            <button type="button" className="btn-ghost min-h-11 px-2" aria-label="Nächster Tag"
-              disabled={date >= localDate()} onClick={() => openDiaryDay(shiftDate(date, 1))}><ChevronRight /></button>
+            <button type="button" className="btn-ghost min-h-11 px-2" aria-label={nextDayLabel}
+              disabled={date >= localDate()} onClick={() => openDiaryDay(shiftDate(date, 1))}><ChevronRight className={direction==="rtl"?"rotate-180":undefined} aria-hidden="true" /></button>
           </div>
         </div>
       </details>}
       {message && <p role="status" className="text-sm text-accent">{message}</p>}
-      <div hidden={view!=="health-overview"}><section id="health-overview" className="card space-y-3" aria-labelledby="health-overview-title">
-        <h2 id="health-overview-title" tabIndex={-1} className="scroll-m-4 font-display text-xl font-semibold">Dein Tag im Überblick</h2>
+      <div hidden={view!=="health-overview"}><section id="health-overview" className="card space-y-3" aria-labelledby="health-overview-title" lang={language} dir={direction}>
+        <h2 id="health-overview-title" tabIndex={-1} className="scroll-m-4 font-display text-xl font-semibold">{overviewLabel}</h2>
         <div className="grid grid-cols-2 gap-2">
           {([
-            ["health-food","Kalorien",`${format(eaten)} kcal`,Utensils],
-            ["health-water","Wasser",`${format(data.waterMl / 1000)} L`,Droplets],
-            ["health-steps","Schritte",data.steps.toLocaleString("de-DE"),Footprints],
-            ["health-sleep","Schlaf",`${Math.floor(data.sleepMinutes/60)} h ${data.sleepMinutes%60} min`,Moon],
+            ["health-food",navigation.views["health-calories"],`${fraction.format(eaten)} kcal`,Utensils],
+            ["health-water",navigation.views["health-water"],`${fraction.format(data.waterMl/1000)} L`,Droplets],
+            ["health-steps",navigation.views["health-steps"],wholeNumber.format(data.steps),Footprints],
+            ["health-sleep",navigation.views["health-sleep"],`${wholeNumber.format(Math.floor(data.sleepMinutes/60))} h ${wholeNumber.format(data.sleepMinutes%60)} min`,Moon],
           ] as const).map(([id,label,value,Icon]) => <a key={id} href={`#${id}`} onClick={event=>chooseView(event,id)} className="min-w-0 rounded-xl border border-accent/20 bg-accent/5 p-2.5 hover:border-accent/60 focus-visible:outline focus-visible:outline-accent">
-            <span className="flex items-center gap-1.5 text-xs text-muted"><Icon size={15} aria-hidden="true" className="shrink-0 text-accent" />{label}</span>
-            <span className="mt-1 block break-words text-base font-semibold tabular-nums">{value}</span>
+            <span className="flex items-center gap-1.5 text-xs text-muted"><Icon size={15} aria-hidden="true" className="shrink-0 text-accent" /><span className="min-w-0 break-words">{label}</span></span>
+            <span className="mt-1 block break-words text-base font-semibold tabular-nums"><bdi>{value}</bdi></span>
           </a>)}
         </div>
       </section></div>
