@@ -63,3 +63,17 @@ export const ARENA_PLAN_DURATION_COPY:Record<HomeLanguage,readonly [string,strin
   uk:["Приблизна тривалість","Будь-яка тривалість","До {time}","Час орієнтовний. За потреби роби додаткові перерви."],
   ru:["Примерная длительность","Любая длительность","До {time}","Время приблизительное. При необходимости делай дополнительные перерывы."],
 };
+
+
+export const ARENA_STARTER_FILTER_COPY:Record<HomeLanguage,readonly [string,string]> = {
+  de:["Nur Einstieg und sanfte Pläne","Zeigt Vorlagen, die mit „Einstieg“ oder „Sanft“ gekennzeichnet sind."],
+  en:["Beginner and gentle plans only","Shows templates marked as beginner or gentle."],
+  tr:["Yalnızca başlangıç ve hafif planlar","Başlangıç veya hafif olarak işaretlenen şablonları gösterir."],
+  ar:["خطط المبتدئين والخطط الخفيفة فقط","يعرض القوالب التي تحمل علامة مبتدئ أو خفيف."],
+  fr:["Programmes débutants et doux uniquement","Affiche les programmes marqués comme débutants ou doux."],
+  es:["Solo planes para principiantes y suaves","Muestra las plantillas marcadas como para principiantes o suaves."],
+  it:["Solo piani per principianti e leggeri","Mostra i modelli contrassegnati come adatti ai principianti o leggeri."],
+  pl:["Tylko plany dla początkujących i łagodne","Pokazuje plany oznaczone jako dla początkujących lub łagodne."],
+  uk:["Лише плани для початківців і легкі плани","Показує плани, позначені як початкові або легкі."],
+  ru:["Только планы для новичков и щадящие планы","Показывает планы с отметкой для новичков или щадящие."],
+};
