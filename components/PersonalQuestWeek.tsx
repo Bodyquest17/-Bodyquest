@@ -6,9 +6,10 @@ import { FeaturedWeeklyQuest } from "@/components/FeaturedWeeklyQuest";
 import type {WeeklyQuestNotice} from "@/lib/questReminder.mjs";
 import { goalLabel } from "@/lib/goals";
 import { questDay, type Readiness } from "@/lib/adaptiveQuests.mjs";
-import { buildWeeklyQuests, plannedActivity, sanitizeQuestWeek, weekActivities, weekDayIndex, weekDays, type WeekActivity, type WeekSlot } from "@/lib/weeklyQuestPlan.mjs";
+import { buildWeeklyQuests, isWeekSport, maxDailyUnits, sanitizeQuestWeek, weekActivities, weekDayIndex, weekDays, weekDayDescription, weekSportUnits, type WeekActivity, type WeekSlot, type WeekUnit } from "@/lib/weeklyQuestPlan.mjs";
 
 type Saved = { week: WeekSlot[]; check?: { day: string; value: Readiness } };
+const emptyUnit:WeekUnit={kind:"flexible",time:"",sport:""};
 const readinessChoices = { ready: "Fit", easy: "Wenig Energie", rest: "Pause" } as const;
 
 export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderChange?:(notice:WeeklyQuestNotice|null)=>void; profile: { id: string; goal_primary: string | null; limitations: string | null; level?: number | null } }) {
@@ -19,6 +20,7 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
   const [day, setDay] = useState("");
   const [status, setStatus] = useState("");
   const [editing, setEditing] = useState(false);
+  const [selectedDay,setSelectedDay]=useState<number|null>(null);
 
   useEffect(() => {
     function refreshDay() { setDay(questDay()); }
@@ -49,19 +51,32 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
     }
   }
 
-  function change(index: number, patch: Partial<WeekSlot>) {
-    setDraft(current => current.map((slot, i) => i === index ? { ...slot, ...patch } : slot));
+  function change(index:number,entry:number,patch:Partial<WeekUnit>){
+    setDraft(current=>current.map((slot,i)=>i!==index?slot:entry===0?{...slot,...patch}:
+      {...slot,more:slot.more?.map((unit,j)=>j===entry-1?{...unit,...patch}:unit)}));
+  }
+  function addUnit(index:number){
+    setDraft(current=>current.map((slot,i)=>i!==index||!isWeekSport(slot.kind)||(slot.more?.length??0)>=maxDailyUnits-1?
+      slot:{...slot,more:[...slot.more??[],{...emptyUnit}]}));
+  }
+  function removeUnit(index:number,entry:number){
+    setDraft(current=>current.map((slot,i)=>{
+      if(i!==index)return slot;
+      if(entry===0){const [next,...rest]=slot.more??[];return next?{...next,more:rest}:emptyUnit;}
+      return {...slot,more:slot.more?.filter((_,j)=>j!==entry-1)};
+    }));
   }
 
   const todayIndex = day ? weekDayIndex(day) : -1;
   const readiness = saved?.check?.day === day ? saved?.check?.value : undefined;
+  const shownDay=selectedDay??todayIndex;
   const nextIndex = saved && todayIndex >= 0
     ? Array.from({ length: 7 }, (_, offset) => (todayIndex + offset + 1) % 7)
-        .find(index => saved.week[index].kind !== "flexible" && saved.week[index].kind !== "recovery")
+        .find(index => weekSportUnits(saved.week[index]).length>0)
     : undefined;
   const suggestions = saved && day ? buildWeeklyQuests(profile, saved.week, readiness ?? "easy", day) : [];
   return (
-    <section id="quest-week" className="card mb-4 grid scroll-m-4 gap-3" aria-labelledby="quest-week-title">
+    <section id="quest-week" className="card mb-4 grid scroll-m-4 gap-3" aria-labelledby="quest-week-title" data-bodyquest-week-multiple-sports>
       <header className="flex items-start gap-2">
         <CalendarDays size={21} className="mt-1 shrink-0 text-accent" aria-hidden="true" />
         <div>
@@ -74,29 +89,54 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
         <summary className="cursor-pointer font-semibold text-accent">{saved ? "Sporttage und Erholung ändern" : "Sporttage und Erholung eintragen"}</summary>
         <form className="mt-3 grid gap-2" onSubmit={event => {
           event.preventDefault();
+          if(draft.some(slot=>slot.more?.some(unit=>!isWeekSport(unit.kind)))){
+            setStatus("Wähle für jede zusätzliche Einheit eine Sportart oder entferne die leere Einheit.");
+            return;
+          }
           const week = sanitizeQuestWeek(draft);
           setDraft(week);
           persist({ week, check: saved?.check }, "Wochenplan übernommen.");
           setEditing(false);
         }}>
-          <p className="text-sm text-muted">Wann hast du Fußball, Kraftsport oder einen anderen Sport? Trag auch feste Ruhetage ein. Uhrzeiten sind freiwillig.</p>
-          {weekDays.map(({ index, label }) => {
-            const slot = draft[index];
-            return <fieldset key={label} className="grid min-w-0 grid-cols-2 gap-2 rounded-lg border border-accent/20 p-2">
+          <p className="text-sm text-muted">Plane bis zu {maxDailyUnits} Einheiten pro Tag, zum Beispiel Krafttraining am Morgen und Padel am Abend. Uhrzeiten sind freiwillig. Ein Ruhetag bleibt frei.</p>
+          {weekDays.map(({index,label})=>{
+            const slot=draft[index];
+            const units=[slot,...slot.more??[]];
+            return <fieldset key={label} className="grid min-w-0 gap-2 rounded-lg border border-accent/20 p-2">
               <legend className="px-1 text-sm font-semibold">{label}</legend>
-              <label className="grid min-w-0 gap-1 text-xs text-muted">
-                <span>Schwerpunkt</span>
-                <select aria-label={`Sport oder Erholung am ${label}`} className="field min-h-11 w-full px-1.5" value={slot.kind} onChange={event => change(index, { kind: event.target.value as WeekActivity })}>
-                  {Object.entries(weekActivities).map(([id, name]) => <option value={id} key={id}>{name}</option>)}
-                </select>
-              </label>
-              {slot.kind !== "recovery" && slot.kind !== "flexible" && <label className="grid min-w-0 gap-1 text-xs text-muted">
-                <span>Uhrzeit</span><input aria-label={`Uhrzeit am ${label}`} type="time" className="field min-h-11 min-w-0 w-full px-1.5" value={slot.time} onChange={event => change(index, { time: event.target.value })} />
-              </label>}
-              {slot.kind === "other" && <label className="col-span-2 grid min-w-0 gap-1 text-xs text-muted">
-                Welche Sportart?
-                <input aria-label={`Andere Sportart am ${label}`} maxLength={30} className="field w-full" value={slot.sport} placeholder="Z. B. Padel" onChange={event => change(index, { sport: event.target.value })} />
-              </label>}
+              {units.map((unit,entry)=><div key={entry} className={entry>0?"grid min-w-0 gap-1.5 border-t border-accent/20 pt-2":"grid min-w-0 gap-1.5"}>
+                {units.length>1&&<div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-muted">Einheit {entry+1}</span>
+                  <button type="button" className="btn-ghost min-h-11 px-2 text-xs" aria-label={`Einheit ${entry+1} am ${label} entfernen`} onClick={()=>removeUnit(index,entry)}>Entfernen</button>
+                </div>}
+                <div className="grid min-w-0 grid-cols-2 gap-2">
+                  <label className="grid min-w-0 gap-1 text-xs text-muted">
+                    <span>Sportart</span>
+                    <select aria-label={entry===0?`Sport oder Erholung am ${label}`:`Sportart für Einheit ${entry+1} am ${label}`}
+                      className="field min-h-11 min-w-0 w-full px-1.5" value={unit.kind}
+                      onChange={event=>{const kind=event.target.value as WeekActivity;change(index,entry,{kind,...(!isWeekSport(kind)?{time:"",sport:""}:{})});}}>
+                      {Object.entries(weekActivities).map(([id,name])=>{
+                        if(entry>0&&id==="recovery")return null;
+                        const placeholder=entry>0&&id==="flexible";
+                        const blocked=entry===0&&units.length>1&&!isWeekSport(id);
+                        return <option value={id} key={id} disabled={placeholder||blocked}>{placeholder?"Sport wählen":name}</option>;
+                      })}
+                    </select>
+                  </label>
+                  {isWeekSport(unit.kind)&&<label className="grid min-w-0 gap-1 text-xs text-muted">
+                    <span>Uhrzeit</span><input aria-label={entry===0?`Uhrzeit am ${label}`:`Uhrzeit für Einheit ${entry+1} am ${label}`}
+                      type="time" className="field min-h-11 min-w-0 w-full px-1.5" value={unit.time}
+                      onChange={event=>change(index,entry,{time:event.target.value})} />
+                  </label>}
+                  {unit.kind==="other"&&<label className="col-span-2 grid min-w-0 gap-1 text-xs text-muted">
+                    Welche Sportart?
+                    <input aria-label={entry===0?`Andere Sportart am ${label}`:`Andere Sportart für Einheit ${entry+1} am ${label}`} maxLength={30}
+                      className="field min-w-0 w-full" value={unit.sport} placeholder="Z. B. Schwimmen" onChange={event=>change(index,entry,{sport:event.target.value})} />
+                  </label>}
+                </div>
+              </div>)}
+              {isWeekSport(slot.kind)&&units.length<maxDailyUnits&&<button type="button" className="btn-ghost min-h-11 justify-self-start px-2 text-sm text-accent"
+                aria-label={`Einheit am ${label} hinzufügen`} onClick={()=>addUnit(index)}>+ Einheit hinzufügen</button>}
             </fieldset>;
           })}
           <button type="submit" className="btn-primary">Wochenplan speichern</button>
@@ -105,17 +145,23 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
       {status && <p role="status" className="text-xs text-accent">{status}</p>}
       {saved && day && <>
         <ul className="grid grid-cols-7 gap-1" aria-label="Deine Sportwoche">
-          {weekDays.map(({ index, short, label }) => {
-            const slot = saved.week[index];
-            return <li key={label} aria-current={index === todayIndex ? "date" : undefined} aria-label={`${label}: ${plannedActivity(slot)}${slot.time ? ", " + slot.time : ""}`}
-              className={`grid h-10 place-items-center rounded-lg border text-xs ${index === todayIndex ? "border-accent bg-accent/15 font-bold text-accent" : "border-accent/20 text-muted"}`}>
-              {short}<span aria-hidden="true" className={`-mt-1 h-1 w-1 rounded-full ${slot.kind === "flexible" ? "bg-transparent" : "bg-accent"}`} />
+          {weekDays.map(({index,short,label})=>{
+            const slot=saved.week[index],count=weekSportUnits(slot).length;
+            return <li key={label} className="min-w-0">
+              <button type="button" aria-current={index===todayIndex?"date":undefined} aria-pressed={index===shownDay}
+                aria-label={label+": "+weekDayDescription(slot)} onClick={()=>setSelectedDay(index)}
+                className={`grid h-11 w-full place-items-center rounded-lg border text-xs ${index===shownDay?"border-accent bg-accent/15 font-bold text-accent":"border-accent/20 text-muted"}`}>
+                {short}{count>1?<span aria-hidden="true" className="-mt-1 text-[10px]">{count}</span>:
+                  <span aria-hidden="true" className={`-mt-1 h-1 w-1 rounded-full ${slot.kind==="flexible"?"bg-transparent":"bg-accent"}`}/>}
+              </button>
             </li>;
           })}
         </ul>
-        <p className="text-sm text-muted">Heute: {weekDays[todayIndex]?.label} · {plannedActivity(saved.week[todayIndex])}{saved.week[todayIndex].time && ` · ${saved.week[todayIndex].time} Uhr`}</p>
-        {nextIndex !== undefined && nextIndex !== todayIndex && <p className="text-xs text-muted">
-          Als Nächstes: {weekDays[nextIndex].label} · {plannedActivity(saved.week[nextIndex])}{saved.week[nextIndex].time && ` · ${saved.week[nextIndex].time} Uhr`}
+        <p className="break-words text-sm text-muted">
+          {shownDay===todayIndex?"Heute: ":""}{weekDays[shownDay]?.label} · {weekDayDescription(saved.week[shownDay])}
+        </p>
+        {nextIndex!==undefined&&nextIndex!==todayIndex&&<p className="break-words text-xs text-muted">
+          Als Nächstes: {weekDays[nextIndex].label} · {weekDayDescription(saved.week[nextIndex])}
         </p>}
         <div role="group" aria-label="Wie fühlst du dich heute?" className="grid gap-1.5">
           <p className="text-sm font-semibold">Wie fühlst du dich heute?</p>

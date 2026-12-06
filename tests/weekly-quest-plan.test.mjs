@@ -43,3 +43,30 @@ test("sanitizes account-local records and ignores unknown fields and invalid tim
   assert.equal(records[2].time, "23:59");
   assert.equal(records[3].time, "");
 });
+
+test("keeps a legacy first activity and multiple independent same-day sessions",async()=>{
+  const {weekSportUnits,weekDayDescription,maxDailyUnits}=await import("../lib/weeklyQuestPlan.mjs");
+  const [day]=sanitizeQuestWeek([{kind:"other",time:"19:00",sport:"Padel",more:[
+    {kind:"strength",time:"08:00"},{kind:"boxing",time:"21:00"},{kind:"recovery",time:"11:00"},
+    {kind:"football",time:"invalid"},{kind:"padel",time:"10:00"},
+  ]}]);
+  assert.equal(day.kind,"other");
+  assert.deepEqual(weekSportUnits(day).map(({kind,time})=>[kind,time]),[["strength","08:00"],["other","19:00"],["boxing","21:00"],["football",""]]);
+  assert.equal(weekDayDescription(day),"Krafttraining um 08:00 · Padel um 19:00 · Boxen um 21:00 · Fußball");
+  assert.equal(maxDailyUnits,5);
+  assert.deepEqual(sanitizeQuestWeek([{kind:"recovery",more:[{kind:"boxing"}]}])[0],{kind:"recovery",time:"",sport:""});
+  const [today]=buildWeeklyQuests({},[day],"ready","2026-12-07");
+  assert.equal(today.key,"week-multiple");
+  assert.match(today.detail,/Krafttraining um 08:00.*Padel um 19:00/);
+  assert.match(today.detail,/Kein Extra-Workout nötig/);
+});
+
+test("secondary sessions count for weekly focus without counting the same day twice",async()=>{
+  const {getFeaturedWeeklyQuest}=await import("../lib/featuredWeeklyQuest.mjs");
+  const schedule=sanitizeQuestWeek([{kind:"strength",more:[{kind:"padel"},{kind:"football"}]},
+    {kind:"strength",more:[{kind:"boxing"}]}]);
+  const featured=getFeaturedWeeklyQuest({goal_primary:"leistung",level:8},schedule,"2026-12-07");
+  assert.deepEqual(featured.days,[0,1]);
+  assert.equal(featured.target,2);
+  assert.equal(featured.family,"sport");
+});

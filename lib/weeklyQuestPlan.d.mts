@@ -1,6 +1,11 @@
 import type { AdaptiveQuest, Readiness } from "./adaptiveQuests.mjs";
-export type WeekActivity = "flexible" | "football" | "strength" | "recovery" | "other";
-export type WeekSlot = { kind: WeekActivity; time: string; sport: string };
+export type WeekActivity = "flexible" | "football" | "strength"|"padel"|"boxing" | "recovery" | "other";
+export type WeekUnit = { kind: WeekActivity; time: string; sport: string };
+export type WeekSlot=WeekUnit&{more?:WeekUnit[]};
+export const maxDailyUnits:number;
+export function isWeekSport(kind:unknown):boolean;
+export function weekSportUnits(slot:unknown):WeekUnit[];
+export function weekDayDescription(slot:unknown):string;
 export const weekDays: readonly {index: number; label: string; short: string}[];
 export const weekActivities: Readonly<Record<WeekActivity, string>>;
 export function sanitizeQuestWeek(value?: unknown): WeekSlot[];
