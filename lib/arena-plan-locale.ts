@@ -36,3 +36,16 @@ export function arenaPlanDuration(seconds:number,language:HomeLanguage){
   const minutes=Math.floor(seconds/60), rest=seconds%60;
   return [minutes>0?`${number.format(minutes)} ${min}`:"",rest||!minutes?`${number.format(rest)} ${sec}`:""].filter(Boolean).join(" ");
 }
+
+export const ARENA_PLAN_SEARCH_COPY:Record<HomeLanguage,readonly [string,string,string]> = {
+  de:["Trainingspläne suchen","Suche nach Planname, Übung oder Gerät.","Suche löschen"],
+  en:["Search workout plans","Search by plan name, exercise, or equipment.","Clear search"],
+  tr:["Antrenman planı ara","Plan adı, egzersiz veya ekipmanla ara.","Aramayı temizle"],
+  ar:["البحث عن خطط التمرين","ابحث باسم الخطة أو التمرين أو المعدات.","مسح البحث"],
+  fr:["Rechercher un programme","Recherche par nom de programme, exercice ou matériel.","Effacer la recherche"],
+  es:["Buscar planes de entrenamiento","Busca por nombre del plan, ejercicio o equipo.","Borrar búsqueda"],
+  it:["Cerca programmi di allenamento","Cerca per nome del programma, esercizio o attrezzo.","Cancella ricerca"],
+  pl:["Szukaj planów treningowych","Szukaj według nazwy planu, ćwiczenia lub sprzętu.","Wyczyść wyszukiwanie"],
+  uk:["Пошук планів тренувань","Шукай за назвою плану, вправою чи обладнанням.","Очистити пошук"],
+  ru:["Поиск планов тренировок","Ищи по названию плана, упражнению или оборудованию.","Очистить поиск"],
+};

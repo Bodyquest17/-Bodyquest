@@ -1,16 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Check, ListStart } from "lucide-react";
-import { ARENA_PLAN_COPY, ARENA_PLAN_SECTIONS, type ArenaPlanSection } from "@/lib/arena-plan-locale";
+import { ARENA_PLAN_COPY, ARENA_PLAN_SEARCH_COPY, ARENA_PLAN_SECTIONS, arenaPlanNumber, type ArenaPlanSection } from "@/lib/arena-plan-locale";
 import { homeDirection, type HomeLanguage } from "@/lib/home-locale";
 import { ArenaGuidePlanPicker } from "@/components/ArenaGuidePlanPicker";
-import type { GuidePlanCategory } from "@/lib/arenaGuidePlans.mjs";
+import {guidePlanGroups,type GuidePlanCategory} from "@/lib/arenaGuidePlans.mjs";
+import {arenaGuide} from "@/lib/arenaGuide.mjs";
+import {makeArenaPlanSearchIndex,searchArenaPlans} from "@/lib/arenaPlanSearch.mjs";
 import { SavedArenaWorkouts } from "@/components/SavedArenaWorkouts";
 import { starterExercises, type Exercise } from "@/lib/arenaExercises";
 import {
   arenaRoutines,filterArenaRoutines,routineEquipment,routineExercises,routineGoals,routineTimes,
-  type RoutineEquipment,type RoutineGoal,type RoutineTime,
+  type ArenaRoutine,type RoutineEquipment,type RoutineGoal,type RoutineTime,
 } from "@/lib/arenaRoutines.mjs";
 
 const timeOptions = ["all","15","25","35"] as const;
@@ -18,37 +20,71 @@ const field = "field min-h-11 w-full min-w-0 text-sm";
 export type { ArenaPlanSection } from "@/lib/arena-plan-locale";
 type Props = {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void;ownerId:string|null};
 
+const guideExerciseNames=new Map(arenaGuide.map(item=>[item.slug,item.name]));
+const strengthIndex=makeArenaPlanSearchIndex(arenaRoutines,item=>[
+  item.label,item.level,item.gear,item.description,routineGoals[item.goal],
+  ...routineExercises(item,starterExercises).map(exercise=>exercise.name),
+]);
+const guideIndexes={
+  mobility:makeArenaPlanSearchIndex(guidePlanGroups.mobility,guideFields),
+  cardio:makeArenaPlanSearchIndex(guidePlanGroups.cardio,guideFields),
+  regeneration:makeArenaPlanSearchIndex(guidePlanGroups.regeneration,guideFields),
+};
+function guideFields(item:{label:string;level:string;gear:string;steps:{slug:string}[]}){
+  return [item.label,item.level,item.gear,...item.steps.map(step=>guideExerciseNames.get(step.slug))];
+}
+
 export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{section:ArenaPlanSection;onSection:(s:ArenaPlanSection)=>void;language:HomeLanguage}) {
   const [summary,intro,group,...labels]=ARENA_PLAN_COPY[language];
   const strength = section==="home"||section==="gym";
+  const [query,setQuery]=useState("");
+  const input=useRef<HTMLInputElement>(null);
+  const [searchLabel,searchHint,clearLabel]=ARENA_PLAN_SEARCH_COPY[language];
+  const numbers=arenaPlanNumber(language);
+  const filtered=useMemo(()=>{
+    const routines=searchArenaPlans(strengthIndex,query);
+    return {routines,mobility:searchArenaPlans(guideIndexes.mobility,query),cardio:searchArenaPlans(guideIndexes.cardio,query),
+      regeneration:searchArenaPlans(guideIndexes.regeneration,query)};
+  },[query]);
   return <details id="arena-workout-templates" lang={language} dir={homeDirection(language)} className="card scroll-m-4">
     <summary className="min-h-11 cursor-pointer py-2 font-semibold text-accent"><ListStart size={18} aria-hidden="true" className="me-2 inline"/> {summary}</summary>
     <div className="mt-2 grid gap-2.5">
       <p className="text-sm text-muted">{intro}</p>
-      <div role="group" aria-label={group} className="flex flex-wrap gap-1.5">
-        {ARENA_PLAN_SECTIONS.map((id,i)=><button type="button" key={id} aria-pressed={section===id} onClick={()=>onSection(id)}
-          className={`${section===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-sm`}>{labels[i]}</button>)}
+      <div className="grid gap-1">
+        <label className="grid gap-1 text-xs font-semibold">{searchLabel}
+          <input ref={input} id="arena-plan-search" type="search" dir="auto" aria-describedby="arena-plan-search-hint" className={field}
+            value={query} maxLength={100} onChange={event=>setQuery(event.target.value)} data-bodyquest-plan-search/>
+        </label>
+        <p id="arena-plan-search-hint" className="text-xs text-muted">{searchHint}</p>
+        {query&&<button type="button" className="btn-ghost min-h-11 justify-self-start text-xs" onClick={()=>{setQuery("");input.current?.focus();}}>{clearLabel}</button>}
       </div>
-      {strength ? <div dir="ltr" lang="de"><StrengthPlans {...props} place={section} key={section}/></div> :
-        <ArenaGuidePlanPicker category={section as GuidePlanCategory} language={language} key={section}/>}
+      <div role="group" aria-label={group} className="flex flex-wrap gap-1.5">
+        {ARENA_PLAN_SECTIONS.map((id,i)=>{
+          const n=id==="home"||id==="gym"?filtered.routines.filter(item=>item.place===id).length:filtered[id].length;
+          return <button type="button" key={id} aria-label={labels[i]} aria-pressed={section===id} onClick={()=>onSection(id)}
+            className={`${section===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-sm`}>{labels[i]}{query.trim()&&<span aria-hidden="true"> · {numbers.format(n)}</span>}</button>;
+        })}
+      </div>
+      {strength ? <div dir="ltr" lang="de"><StrengthPlans {...props} searchMatches={filtered.routines} clearSearch={()=>setQuery("")} place={section} key={section}/></div> :
+        <ArenaGuidePlanPicker category={section as GuidePlanCategory} visiblePlans={filtered[section as GuidePlanCategory]} language={language} key={section}/>}
     </div>
   </details>;
 }
 
-function StrengthPlans({chosen,canAdd,onAdd,ownerId,place}:Props&{place:"home"|"gym"}) {
+function StrengthPlans({chosen,canAdd,onAdd,ownerId,place,searchMatches,clearSearch}:Props&{place:"home"|"gym";searchMatches:ArenaRoutine[];clearSearch:()=>void}) {
   const [picked,setPicked]=useState(arenaRoutines[0].id);
   const [goal,setGoal]=useState<RoutineGoal>("all");
   const [equipment,setEquipment]=useState<RoutineEquipment>("all");
   const [maxMinutes,setMaxMinutes]=useState<RoutineTime>("all");
   const [notice,setNotice]=useState("");
-  const available=filterArenaRoutines({place,goal,equipment,maxMinutes});
+  const available=filterArenaRoutines({place,goal,equipment,maxMinutes}).filter(item=>searchMatches.includes(item));
   const routine=available.find(item=>item.id===picked) ?? available[0];
   const items=routine ? routineExercises(routine,starterExercises) : [];
   const selected=new Set(chosen.map(item=>item.slug));
   const additions=items.filter(item=>!selected.has(item.slug));
 
   function reset(){
-    setGoal("all");setEquipment("all");setMaxMinutes("all");
+    clearSearch();setGoal("all");setEquipment("all");setMaxMinutes("all");
     setPicked(arenaRoutines[0].id);setNotice("");
   }
 
