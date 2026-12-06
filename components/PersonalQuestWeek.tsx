@@ -11,6 +11,8 @@ import { buildWeeklyQuests, copyWeekUnit, isWeekSport, maxDailyUnits, nextTimedW
 
 type Saved = { week: WeekSlot[]; check?: { day: string; value: Readiness } };
 const emptyUnit:WeekUnit={kind:"flexible",time:"",sport:""};
+// Use the same zone as questDay, even when the device is travelling.
+const questClock = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const readinessChoices = { ready: "Fit", easy: "Wenig Energie", rest: "Pause" } as const;
 
 export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderChange?:(notice:WeeklyQuestNotice|null)=>void; profile: { id: string; goal_primary: string | null; limitations: string | null; level?: number | null } }) {
@@ -31,7 +33,7 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
     function refreshDay() {
       const now = new Date();
       setDay(questDay(now));
-      setTime([now.getHours(), now.getMinutes()].map(value => String(value).padStart(2, "0")).join(":"));
+      setTime(questClock.format(now));
     }
     refreshDay();
     const timer = window.setInterval(refreshDay, 30_000);
