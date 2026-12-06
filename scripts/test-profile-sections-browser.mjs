@@ -7,7 +7,7 @@ const session={access_token:"fixture-token",refresh_token:"fixture-refresh",toke
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 try {
   for(const [name,opts] of [["desktop",{viewport:{width:1360,height:850}}],["mobile",{...devices["Pixel 7"],viewport:{width:320,height:780}}]]){
-    const context=await browser.newContext(opts);
+    const context=await browser.newContext({...opts,locale:"de-DE"});
     const writes=[];
     let profile={id:uid,username:"Fixture",level:5,total_xp:1500,onboarding_done:true,goals_secondary:[],notifications:{},is_public:false,show_in_leaderboard:false,goal_primary:"abnehmen"};
     await context.addInitScript(s=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s)),session);
@@ -68,6 +68,35 @@ try {
       await page.waitForURL(/#profile-training$/);
       await heading("Training").waitFor();
       assert.equal(writes.length,0);
+
+      if(name==="mobile"){
+        await links("Übersicht").click();
+        const selector=page.getByRole("combobox");
+        const values = {
+          en:["Profile sections","My profile","Overview"],
+          tr:["Profil bölümleri","Profilim","Genel bakış"],
+          ar:["أقسام الملف الشخصي","ملفي الشخصي","نظرة عامة"],
+          fr:["Rubriques du profil","Mon profil","Vue d’ensemble"],
+          es:["Secciones del perfil","Mi perfil","Resumen"],
+          it:["Sezioni del profilo","Il mio profilo","Panoramica"],
+          pl:["Sekcje profilu","Mój profil","Przegląd"],
+          uk:["Розділи профілю","Мій профіль","Огляд"],
+          ru:["Разделы профиля","Мой профиль","Обзор"],
+          de:["Profilbereiche","Mein Profil","Übersicht"]
+        };
+        for(const [code,[navName,title,overview]] of Object.entries(values)){
+          await selector.selectOption(code);
+          const localizedNav=page.getByRole("navigation",{name:navName,exact:true});
+          await page.getByRole("heading",{name:title,exact:true}).waitFor();
+          assert.equal(await localizedNav.getAttribute("lang"),code);
+          assert.equal(await localizedNav.getAttribute("dir"),code==="ar"?"rtl":"ltr");
+          assert.equal(await localizedNav.getByRole("link",{name:overview,exact:true}).getAttribute("aria-current"),"location");
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+        }
+        await links("Über mich").click();
+        assert.equal(await page.getByLabel("Benutzername",{exact:true}).inputValue(),"BodyQuest Test");
+        assert.equal(writes.length,0);
+      }
 
       await links("Privatsphäre").click();
       assert.equal(await ranking.isChecked(),true);

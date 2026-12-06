@@ -12,7 +12,7 @@ const empty = (): Fields => ({
   linkedin: socialEditorField(),
 });
 
-export function SocialProfileEditor({ userId, profileShared }: { userId: string; profileShared: boolean }) {
+export function SocialProfileEditor({ userId, profileShared, title = "Social Media", titleLocale }: { userId: string; profileShared: boolean; title?: string; titleLocale?: { lang:string; dir:"ltr"|"rtl" } }) {
   const [fields, setFields] = useState(empty);
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -82,7 +82,7 @@ export function SocialProfileEditor({ userId, profileShared }: { userId: string;
   }
 
   return <section id="profile-social" tabIndex={-1} className="card scroll-m-4 space-y-3" aria-labelledby="profile-social-heading">
-    <h2 id="profile-social-heading" className="flex items-center gap-2 text-xl font-semibold"><Link2 size={20} aria-hidden="true" className="text-accent" /> Social Media</h2>
+    <h2 {...titleLocale} id="profile-social-heading" className="flex items-center gap-2 text-xl font-semibold"><Link2 size={20} aria-hidden="true" className="text-accent" /> {title}</h2>
     <p className="text-sm text-muted">Neue Links sind zunächst privat. Setze pro Link den Haken und speichere, wenn angemeldete Mitglieder ihn in deinem sichtbaren Athletenprofil sehen dürfen. Entferne den Haken und speichere erneut, um die Freigabe zurückzunehmen.</p>
     {!profileShared && <p className="text-xs text-accent">Dein Profil ist aktuell nicht für die Rangliste freigegeben. Deine Links bleiben privat.</p>}
     {error && <p role="alert" className="text-sm text-red-400">{error}</p>}

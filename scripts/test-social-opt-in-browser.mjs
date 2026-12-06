@@ -7,7 +7,7 @@ const session={access_token:"fixture-token",refresh_token:"fixture-refresh",toke
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 try {
   for(const [name,opts] of [["desktop",{viewport:{width:1360,height:850}}],["mobile",devices["Pixel 7"]]]){
-    const context=await browser.newContext(opts);
+    const context=await browser.newContext({...opts,locale:"de-DE"});
     const writes=[];
     let row={instagram:null,tiktok:"privat_test",linkedin:"bestehend-test",share_instagram:false,share_tiktok:false,share_linkedin:true};
     await context.addInitScript(s=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s)),session);
