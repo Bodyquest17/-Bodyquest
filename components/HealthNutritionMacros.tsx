@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import {microGoalStorageKey,parseMicroGoals} from "@/lib/daily-micros.mjs";
 import type {CatalogSupplement} from "@/lib/supplement-catalog.mjs";
 import {HealthRecentSupplements} from "@/components/HealthRecentSupplements";
 import {HealthSupplementCatalog} from "@/components/HealthSupplementCatalog";
@@ -49,7 +50,8 @@ function useLocalNutrition<T>(key:string|null,parse:(raw:unknown)=>T) {
 export function useNutritionMacros(ownerId:string,date:string) {
   const goals=useLocalNutrition(nutritionStorageKey(ownerId,"goals"),parseMacroGoals);
   const supplements=useLocalNutrition(nutritionStorageKey(ownerId,"supplements",date),parseSupplements);
-  return {goals,supplements};
+  const microGoals=useLocalNutrition(microGoalStorageKey(ownerId),parseMicroGoals);
+  return {goals,supplements,microGoals};
 }
 
 export function HealthNutritionMacros({total,goals,calorieTarget,baseCalories,age,onSaveGoals,ready,dayTargets={}}:{

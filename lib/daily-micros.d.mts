@@ -1,0 +1,15 @@
+import type {MicroAmounts,MicroKey,MicroGroup} from "./supplement-micros.mjs";
+import type {Food} from "./healthFoodCatalog.mjs";
+export const adultMicroReference:Readonly<MicroAmounts>;
+export const microReferenceSource:string;
+export const dailyMicroKeys:readonly MicroKey[];
+export function foodMicrosForPortion(food:Food|null|undefined,grams:number|undefined):MicroAmounts;
+export function normalizeFoodMicroParts(raw:unknown):MicroAmounts[];
+export function scaleFoodMicroParts(raw:unknown,factor:number):MicroAmounts[];
+export function mealMicrosFingerprint(draft:{name:string;amount:string;kcal:number|string;protein:number|string;carbs:number|string;fat:number|string}):string;
+export function microGoalStorageKey(owner:string):string|null;
+export function parseMicroGoals(raw:unknown):MicroAmounts;
+export type DailyMicroBalanceRow={id:MicroKey;label:string;unit:string;group:MicroGroup;food:number|null;supplement:number|null;
+  total:number|null;goal:number|null;targetKind:"personal"|"reference"|null;delta:number|null;covered:number;recorded:number};
+export function dailyMicroBalance(args:{meals:readonly {foodMicroParts?:MicroAmounts[]}[];supplements:readonly {micros?:MicroAmounts}[];
+  drinks:readonly {micros?:MicroAmounts}[];goals:unknown;showReference:boolean}):DailyMicroBalanceRow[];

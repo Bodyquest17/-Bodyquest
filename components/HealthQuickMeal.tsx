@@ -8,7 +8,7 @@ import {HealthMealPhoto} from "@/components/HealthMealPhoto";
 const field="w-full min-w-0 rounded-lg border border-white/20 bg-surface px-2.5 py-2 text-sm";
 const meals=["Frühstück","Mittagessen","Abendessen","Snacks"] as const;
 export type QuickMealType=typeof meals[number];
-export function HealthQuickMeal({type,onType,save}:{type:QuickMealType;onType:(type:QuickMealType)=>void;save:(name:string,totals:QuickMealTotals)=>void}){
+export function HealthQuickMeal({type,onType,save}:{type:QuickMealType;onType:(type:QuickMealType)=>void;save:(name:string,totals:QuickMealTotals,ingredients:readonly QuickMealRow[])=>boolean}){
   const [text,setText]=useState("");
   const [edited,setEdited]=useState<QuickMealRow[]|null>(null);
   const [addText,setAddText]=useState("");
@@ -90,7 +90,7 @@ export function HealthQuickMeal({type,onType,save}:{type:QuickMealType;onType:(t
       <button type="button" className="btn-primary min-h-11 px-2 text-sm" disabled={!total||saved} onClick={()=>{
         if(!total || saved) return;
         const name = photoSource ? rows.map(row=>row.food.name).join(" + ") : text.trim()||rows.map(row=>row.food.name).join(" + ");
-        save(name.slice(0,120),total);setSaved(true);
+        if(save(name.slice(0,120),total,rows))setSaved(true);
       }}>{saved?"Übernommen":"Ins Tagebuch"}</button>
     </div>}
     <details className="text-xs text-muted">

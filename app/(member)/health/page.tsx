@@ -18,6 +18,9 @@ import { HealthActivityTargets, HealthDailyMacroTargets, useActivityTarget, useD
 import { activityBudget } from "@/lib/health-activity-targets.mjs";
 import { HealthNutritionMacros, HealthNutritionSupplements, useNutritionMacros } from "@/components/HealthNutritionMacros";
 import { netNutrition, resolveMacroGoals, supplementLimit } from "@/lib/health-macros.mjs";
+import { HealthDailyMicros } from "@/components/HealthDailyMicros";
+import {foodMicrosForPortion,mealMicrosFingerprint,normalizeFoodMicroParts} from "@/lib/daily-micros.mjs";
+import type {MicroAmounts} from "@/lib/supplement-micros.mjs";
 import { HealthFoodPortionDetails } from "@/components/HealthFoodPortionDetails";
 import { HealthPublicProductSearch } from "@/components/HealthPublicProductSearch";
 import { HealthMealIdeas } from "@/components/HealthMealIdeas";
@@ -122,6 +125,7 @@ function normalize(raw: unknown): DayData {
     ).map(x => ({
       ...x, kcal: safeNumber(x.kcal), protein: safeNumber(x.protein),
       carbs: safeNumber(x.carbs), fat: safeNumber(x.fat),
+      foodMicroParts:normalizeFoodMicroParts(x.foodMicroParts),
     })) : [],
     supplements: Array.isArray(p.supplements) ? p.supplements.filter((x): x is Supplement =>
       !!x && typeof x.id === "string" && typeof x.name === "string"
@@ -320,6 +324,8 @@ export default function HealthPage() {
     chooseView(event,"health-water");
   }
   function fillMeal(meal: Omit<Meal, "id">) {
+    const parts=normalizeFoodMicroParts(meal.foodMicroParts);
+    setMealMicroDraft(parts.length?{key:ownerId+":"+date,signature:mealMicrosFingerprint(meal),parts}:null);
     setMealType(meal.type);
     setMealName(meal.name.slice(0, 120));
     setMealAmount(meal.amount);
@@ -334,7 +340,9 @@ export default function HealthPage() {
 
   function useFood() {
     if (!chosenFood || !portion) return;
-    fillMeal({ ...portion, name: chosenFood.name, type: mealType, amount: format(portion.grams) + " g" });
+    const values=foodMicrosForPortion(chosenFood,portion.grams);
+    fillMeal({ ...portion, name: chosenFood.name, type: mealType, amount: portion.grams.toLocaleString("de-DE",{maximumFractionDigits:3}) + " g",
+      ...(Object.keys(values).length?{foodMicroParts:[values]}:{}) });
   }
 
   const [date, setDate] = useState("");
@@ -345,6 +353,7 @@ export default function HealthPage() {
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
   const [mealType, setMealType] = useState<MealType>("Frühstück");
+  const [mealMicroDraft, setMealMicroDraft] = useState<{key:string;signature:string;parts:MicroAmounts[]}|null>(null);
   const [mealName, setMealName] = useState("");
   const [mealAmount, setMealAmount] = useState("");
   const [mealKcal, setMealKcal] = useState("");
@@ -369,7 +378,7 @@ export default function HealthPage() {
   const ownerId = user?.id ?? "";
   const dayActivity = useActivityTarget(ownerId,date);
   const activeBudget = activityBudget(dailyTarget,data.steps,creditSteps,dayActivity.value);
-  const {goals:macroGoalStore,supplements:nutritionSupplementStore}=useNutritionMacros(ownerId,date);
+  const {goals:macroGoalStore,supplements:nutritionSupplementStore,microGoals}=useNutritionMacros(ownerId,date);
   const renderSupplementDiary=(fromLexicon=false)=> (<HealthNutritionSupplements key={"food-supplements:"+ownerId+":"+date+":"+(fromLexicon?lexiconSupplement.rev:0)}
           owner={ownerId} date={date} initial={fromLexicon?lexiconSupplement.item:undefined} entries={nutritionSupplementStore.value}
           ready={nutritionSupplementStore.ready}
@@ -384,6 +393,7 @@ export default function HealthPage() {
           }}
           onRemove={id=>nutritionSupplementStore.write(last=>last.filter(entry=>entry.id!==id))} />);
   const drinkDiary=useDrinkDiary(ownerId,date,view==="health-water");
+  const ownMeals=useMemo(()=>ownerId?data.meals.filter(meal=>meal.ownerId===ownerId):[],[data.meals,ownerId]);
   const drinkNutrition=drinkDiary.entries.flatMap(entry=>entry.nutrition?[entry.nutrition]:[]);
   const drinkTotals=netNutrition(drinkNutrition,[]);
   const hydrationMl=data.waterMl+drinkDiary.entries.reduce((sum,entry)=>sum+entry.ml,0);
@@ -461,6 +471,9 @@ export default function HealthPage() {
     }
     save({ ...data, sleepMinutes: h * 60 + m });
   }
+  const unchangedMealMicros=mealMicroDraft?.key===ownerId+":"+date&&mealMicroDraft.signature===mealMicrosFingerprint({
+    name:mealName,amount:mealAmount,kcal:mealKcal,protein:mealProtein,carbs:mealCarbs,fat:mealFat,
+  })?mealMicroDraft.parts:undefined;
   function addMeal() {
     if (!mealName.trim()) {
       setMessage("Bitte ein Lebensmittel oder Gericht eingeben.");
@@ -475,9 +488,10 @@ export default function HealthPage() {
       id: crypto.randomUUID(), type: mealType, name: mealName.trim(), ownerId: ownerId || undefined,
       amount: mealAmount.trim(), kcal: Number(mealKcal),
       protein: Number(mealProtein), carbs: Number(mealCarbs), fat: Number(mealFat),
+      ...(unchangedMealMicros?{foodMicroParts:unchangedMealMicros}:{}),
     };
-    save({ ...data, meals: [...data.meals, meal] });
-    setMealName(""); setMealAmount(""); setMealKcal("");
+    if(!save({ ...data, meals: [...data.meals, meal] },true))return;
+    setMealMicroDraft(null);setMealName(""); setMealAmount(""); setMealKcal("");
     setMealProtein(""); setMealCarbs(""); setMealFat("");
   }
   const matchingSupplements = CATALOG.filter(s =>
@@ -596,13 +610,18 @@ export default function HealthPage() {
         {dailyTarget>0&&<a href="#health-calories" onClick={event=>chooseView(event,"health-calories")} className="min-h-11 content-center text-sm text-accent underline underline-offset-4">Kalorienziel für diesen Tag anpassen</a>}
         {dailyTarget<=0&&<a href="#health-calories" onClick={event=>chooseView(event,"health-calories")}
           className="min-h-11 content-center text-sm text-accent underline underline-offset-4">Kalorienziel im Kaloriencoach festlegen</a>}
+        {view==="health-food"&&<HealthDailyMicros key={"micro:"+ownerId+":"+date} meals={ownMeals} drinks={drinkDiary.entries}
+          supplements={nutritionSupplementStore.value} age={age} goals={microGoals.value}
+          ready={ready&&nutritionSupplementStore.ready&&drinkDiary.ready} goalsReady={microGoals.ready}
+          onSaveGoals={next=>microGoals.write(()=>next)}/>}
         <HealthSupplementMicroDay entries={nutritionSupplementStore.value} ready={nutritionSupplementStore.ready}/>
         {view==="health-food"&&renderSupplementDiary()}
         {ownerId&&<HealthRecentMeals key={"recent-meals:"+ownerId+":"+date} meals={recent.owner===ownerId?recent.meals:[]} date={date} today={today}
           onSave={meal=>save({...data,meals:[...data.meals,{...meal,id:crypto.randomUUID(),ownerId}]},true)} />}
-        <HealthQuickMeal key={date} type={mealType} onType={setMealType} save={(name, totals) => {
+        <HealthQuickMeal key={date} type={mealType} onType={setMealType} save={(name, totals,ingredients) => {
           const {grams,...nutrients} = totals;
-          save({...data, meals:[...data.meals,{...nutrients,id:crypto.randomUUID(),type:mealType,ownerId:ownerId || undefined,name,amount:`ca. ${format(grams)} g`}]});
+          const foodMicroParts=ingredients.map(({food,grams})=>foodMicrosForPortion(food,computeHealthPortion(food,grams)?.grams));
+          return save({...data, meals:[...data.meals,{...nutrients,id:crypto.randomUUID(),type:mealType,ownerId:ownerId || undefined,name,foodMicroParts,amount:`ca. ${format(grams)} g`}]},true);
         }} />
         <details ref={foodPicker} className="rounded-xl border border-accent/20 p-3">
           <summary className="cursor-pointer font-semibold">Einzelne Lebensmittel auswählen</summary>
@@ -651,7 +670,7 @@ export default function HealthPage() {
           {!favoritesOnly && <HealthPublicProductSearch scope="foods" query={foodQuery} onUse={product=>{
             if(product.food){chooseFood(product.food);return;}
             chooseFood(null);
-            setMealName(product.title);
+            setMealMicroDraft(null);setMealName(product.title);
             setMealAmount("");setMealKcal("");setMealProtein("");setMealCarbs("");setMealFat("");
             setMealFormOpen(true);
             requestAnimationFrame(()=>document.getElementById("health-meal-name")?.focus());
@@ -699,6 +718,8 @@ export default function HealthPage() {
               </label>
             ))}
           </div>
+          {unchangedMealMicros&&<p className="text-xs text-muted">Bekannte Mikronährstoffe aus der gewählten Portion werden mitgespeichert.</p>}
+          {mealMicroDraft&&!unchangedMealMicros&&<p className="text-xs text-muted">Der Eintrag wurde geändert. Mikronährstoffe werden nur für unveränderte Katalogportionen übernommen.</p>}
           <button type="button" className="btn-primary" onClick={addMeal}>Mahlzeit speichern</button>
           </div>
         </details>
