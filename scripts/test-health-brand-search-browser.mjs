@@ -74,7 +74,7 @@ try {
     const online=diary.locator('[data-bodyquest-product-web-search="drinks"]');
     await online.locator(":scope > summary").click();
     assert.equal(publicQueries.length,0);
-    await online.getByRole("button",{name:"Mit aktuellem Suchbegriff online suchen"}).click();
+    await online.getByRole("button",{name:"Online suchen",exact:true}).click();
     const select=online.getByLabel("Online-Ergebnis auswählen",{exact:true});
     await select.selectOption("1234567890124");
     await online.getByText(/Diese Online-Angaben lassen sich nicht sicher übernehmen/).waitFor();
@@ -102,7 +102,7 @@ try {
     await catalog.getByLabel("Supplement suchen",{exact:true}).fill("Test Mikronährstoff");
     const supOnline=catalog.locator('[data-bodyquest-product-web-search="supplements"]');
     await supOnline.locator(":scope > summary").click();
-    await supOnline.getByRole("button",{name:"Mit aktuellem Suchbegriff online suchen"}).click();
+    await supOnline.getByRole("button",{name:"Online suchen",exact:true}).click();
     await supOnline.getByLabel("Online-Ergebnis auswählen",{exact:true}).selectOption("1234567890123");
     await supOnline.getByRole("button",{name:"Produktname zur manuellen Eingabe übernehmen"}).click();
     assert.equal(await sup.getByLabel("Produktname",{exact:true}).inputValue(),"Test-Mikronährstoff · Beispiel");

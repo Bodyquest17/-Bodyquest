@@ -109,7 +109,7 @@ try {
     const online=page.locator('[data-bodyquest-product-web-search="foods"]');
     await online.locator("summary").click();
     assert.equal(productRequests.length,0);
-    await online.getByRole("button",{name:"Mit aktuellem Suchbegriff online suchen"}).click();
+    await online.getByRole("button",{name:"Online suchen",exact:true}).click();
     const chooser=online.getByLabel("Online-Ergebnis auswählen",{exact:true});
     await chooser.selectOption("1234567890124");
     assert.equal(await online.getByRole("checkbox").count(),0);
