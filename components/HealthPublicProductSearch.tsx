@@ -140,6 +140,7 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
           Pro {product.basis==="per100ml"?"100 ml":"100 g"}: {(Object.entries(product.partial) as [keyof typeof names,number][]).map(([key,n])=>`${names[key]} ${product.modifiers[key]?product.modifiers[key]+" ":""}${fmt.format(n)} ${key==="kcal"?"kcal":"g"}`).join(" · ")}
         </p>}
         <DrinkLabelExtras extra={product.extra} modifiers={product.modifiers}/>
+        {product.marketUnverified&&<p role="status" data-bodyquest-barcode-market-fallback className="text-muted">Barcode gefunden, aber nicht für den deutschen Markt bestätigt. Nur der Produktname ist übernehmbar. Trage die Werte von deiner Packung ein.</p>}
         {drinkMatch&&<p className="text-muted">Als Getränk gefunden. Du kannst es direkt bei Getränke eintragen.</p>}
         {(scope==="drinks"||drinkMatch)&&product.volumeConflict&&<p data-bodyquest-drink-basis-conflict className="text-muted">Online stehen Werte pro 100 g, die Packungsgröße ist aber in ml angegeben. Prüfe die Einheit auf deiner Packung. Es wird nichts umgerechnet oder übernommen.</p>}
         {(scope==="drinks"||drinkMatch)&&Object.values(product.modifiers).some(value=>value==="<"||value==="≤")&&<p className="text-muted">Übernehmbare Obergrenzen bleiben bei Portion und Tageswerten als „höchstens“ markiert.</p>}
@@ -147,7 +148,7 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
         {transferable?<label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/>
           Ich habe Sorte, Einheit und die angezeigten Werte mit meiner Packung abgeglichen.
-        </label>:<p className="text-muted">{scope==="supplements"?"Bei Supplements kann die Portion je Packung abweichen. Übernimm die Mikronährstoffe aus deinem Etikett.":"Diese Online-Angaben lassen sich nicht sicher übernehmen. "+(scope==="foods"?"Trage deine Packungswerte manuell ein.":"Du kannst dein Etikett oder nur die Trinkmenge eintragen.")}</p>}
+        </label>:!product.marketUnverified&&<p className="text-muted">{scope==="supplements"?"Bei Supplements kann die Portion je Packung abweichen. Übernimm die Mikronährstoffe aus deinem Etikett.":"Diese Online-Angaben lassen sich nicht sicher übernehmen. "+(scope==="foods"?"Trage deine Packungswerte manuell ein.":"Du kannst dein Etikett oder nur die Trinkmenge eintragen.")}</p>}
         {drinkMatch&&onUseDrink
           ?transferable&&!confirmed
             ?<button type="button" className="btn-ghost min-h-11 text-sm" disabled>Geprüfte Angaben bei Getränke übernehmen</button>
