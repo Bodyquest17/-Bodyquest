@@ -5,7 +5,7 @@ import Link from "next/link";
 import { CheckCircle2, TriangleAlert } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { getSupabase } from "@/lib/supabase";
-import { readRegistrationCallback, resolveRegistrationConfirmation } from "@/lib/registrationConfirmation.mjs";
+import { cleanRegistrationCallbackPath, readRegistrationCallback, resolveRegistrationConfirmation } from "@/lib/registrationConfirmation.mjs";
 import { BodyQuestLanguageSelector } from "@/components/BodyQuestLanguageSelector";
 import { ACCOUNT_COPY } from "@/lib/account-copy";
 import { HOME_COPY } from "@/lib/home-locale";
@@ -22,17 +22,23 @@ export default function ConfirmedPage() {
     if (!callbackResult.current) {
       // Read callback parameters before the SDK initializes and clears them.
       const callback = readRegistrationCallback(window.location.search, window.location.hash);
+      const cleanAddress = () => {
+        const path = cleanRegistrationCallbackPath(window.location.href);
+        if (!path) return;
+        // Replace, rather than push, so returning with Back cannot reveal the callback.
+        window.history.replaceState(window.history.state, "", path);
+      };
       callbackResult.current = Promise.resolve().then(async () => {
         if (callback.kind === "none" || callback.kind === "error") return callback.kind;
-        const state = await resolveRegistrationConfirmation(callback, getSupabase().auth);
-        if (callback.kind === "code" && state === "ok") {
-          const url = new URL(window.location.href);
-          url.searchParams.delete("code");
-          url.searchParams.delete("sb_flow_id");
-          window.history.replaceState(window.history.state, "", url);
-        }
-        return state;
-      }).catch(() => "error");
+        // This page explicitly exchanges the captured PKCE code. Remove it before
+        // creating the SDK client so auto-detection cannot also consume it.
+        if (callback.kind === "code") cleanAddress();
+        // Implicit signup still needs the fragment while the SDK initializes.
+        return await resolveRegistrationConfirmation(callback, getSupabase().auth);
+      }).catch(() => "error" as const).finally(() => {
+        try { cleanAddress(); }
+        catch { /* Do not hide the confirmation result if history access is unavailable. */ }
+      });
     }
     void callbackResult.current.then(result => { if (active) setState(result); });
     return () => { active = false; };
