@@ -1,0 +1,15 @@
+import type { HomeLanguage } from "./home-locale";
+
+type FocusCopy = Record<"stretching" | "functional", { label: string; hint: string }>;
+export const arenaFocusCopy: Record<HomeLanguage, FocusCopy> = {
+  de: { stretching:{label:"Dehnen",hint:"Sanfte Dehnübungen aus Mobilität und Regeneration. Ohne Trainingseintrag oder XP."}, functional:{label:"Functional",hint:"Übungen für Aufstehen, Heben, Tragen, Schritte und Rumpfstabilität. Anleitungen und buchbare Übungen bleiben getrennt."} },
+  en: { stretching:{label:"Stretching",hint:"Gentle stretches from Mobility and Recovery. No workout entry or XP."}, functional:{label:"Functional",hint:"Practise standing up, lifting, carrying, stepping and core stability. Guides and loggable exercises stay separate."} },
+  tr: { stretching:{label:"Esneme",hint:"Hareketlilik ve toparlanma için hafif esneme. Antrenman kaydı veya XP yok."}, functional:{label:"Fonksiyonel",hint:"Ayağa kalkma, kaldırma, taşıma, adım atma ve gövde dengesi. Rehberler ile kaydedilebilir egzersizler ayrıdır."} },
+  ar: { stretching:{label:"الإطالة",hint:"تمارين إطالة لطيفة من قسمَي الحركة والتعافي. دون تسجيل تمرين أو نقاط خبرة."}, functional:{label:"تدريب وظيفي",hint:"تمارين للوقوف والرفع والحمل والخطوات وثبات الجذع. الشروحات منفصلة عن التمارين القابلة للتسجيل."} },
+  fr: { stretching:{label:"Étirements",hint:"Étirements doux des rubriques Mobilité et Récupération. Sans séance enregistrée ni XP."}, functional:{label:"Fonctionnel",hint:"Se lever, soulever, porter, faire des pas et stabiliser le tronc. Guides et exercices enregistrables restent distincts."} },
+  es: { stretching:{label:"Estiramientos",hint:"Estiramientos suaves de Movilidad y Recuperación. Sin registrar entrenamientos ni ganar XP."}, functional:{label:"Funcional",hint:"Practica levantarte, levantar objetos, cargar, dar pasos y estabilizar el tronco. Las guías y los ejercicios registrables están separados."} },
+  it: { stretching:{label:"Stretching",hint:"Allungamenti dolci da Mobilità e Recupero. Senza registrare allenamenti o ottenere XP."}, functional:{label:"Funzionale",hint:"Alzarsi, sollevare, trasportare, fare passi e stabilizzare il busto. Guide ed esercizi registrabili restano separati."} },
+  pl: { stretching:{label:"Rozciąganie",hint:"Łagodne rozciąganie z sekcji mobilności i regeneracji. Bez zapisu treningu i bez XP."}, functional:{label:"Funkcjonalne",hint:"Wstawanie, podnoszenie, noszenie, kroki i stabilizacja tułowia. Instrukcje są oddzielone od ćwiczeń z możliwością zapisu."} },
+  uk: { stretching:{label:"Розтягування",hint:"М’які розтягування з розділів рухливості й відновлення. Без запису тренування та XP."}, functional:{label:"Функціональні",hint:"Вставання, піднімання, перенесення, кроки й стабілізація корпусу. Інструкції відокремлено від вправ, які можна записати."} },
+  ru: { stretching:{label:"Растяжка",hint:"Мягкая растяжка из разделов подвижности и восстановления. Без записи тренировки и XP."}, functional:{label:"Функциональные",hint:"Вставание, подъём, перенос, шаги и стабилизация корпуса. Инструкции отделены от упражнений, которые можно записать."} },
+};
