@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {arenaRoutines,filterArenaRoutines,routineDifficulties,routineEquipment,routineExercises,routineGoals,routinePlaces} from "../lib/arenaRoutines.mjs";
+
+// The catalog is a typed export of a JSON-compatible array.
+const raw=readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"utf8");
+const {1:entries}=raw.match(/export const starterExercises:[^=]+=(\s*\[[\s\S]*\]);\s*$/);
+const starterExercises=JSON.parse(entries);
+
+test("each strength area offers all five explicit difficulty levels",()=>{
+  assert.deepEqual(routineDifficulties,{1:"Anfänger",2:"Mittel",3:"Fortgeschritten",4:"Schwer",5:"Sehr schwer"});
+  assert.equal(routinePlaces.calisthenics,"Calisthenics");
+  for(const [place,count] of [["home",20],["gym",20],["calisthenics",15]]){
+    const choices=filterArenaRoutines({place});
+    assert.ok(choices.length>=count,place);
+    for(const difficulty of [1,2,3,4,5]){
+      const matches=filterArenaRoutines({place,difficulty});
+      assert.ok(matches.length>0,place+"/"+difficulty);
+      assert.ok(matches.every(item=>item.place===place&&item.difficulty===difficulty));
+    }
+  }
+  assert.equal(filterArenaRoutines({place:"home",difficulty:5,maxMinutes:"15"}).length,0);
+  assert.deepEqual(filterArenaRoutines({place:"calisthenics",goal:"upper",equipment:"none",difficulty:4,maxMinutes:"35"}).map(x=>x.id),["calisthenics-pike-push"]);
+});
+
+test("templates are distinct and only contain independently verified assignable exercises",()=>{
+  for(const key of [r=>r.id,r=>r.label,r=>[...r.slugs].sort().join(",")]){
+    assert.equal(new Set(arenaRoutines.map(key)).size,arenaRoutines.length);
+  }
+  for(const r of arenaRoutines){
+    const rows=routineExercises(r,starterExercises);
+    assert.ok(r.slugs.length>=2&&r.slugs.length<=4,r.id);
+    assert.deepEqual(rows.map(ex=>ex.slug),r.slugs,r.id);
+    assert.ok(rows.every(ex=>ex.category===(r.place==="gym"?"gym":"bodyweight")),r.id);
+    assert.ok(Object.hasOwn(routineGoals,r.goal),r.id);
+    assert.ok(r.equipment.length>0&&r.equipment.every(e=>Object.hasOwn(routineEquipment,e)&&e!=="all"),r.id);
+    assert.ok(r.label&&r.gear&&r.description&&r.level,r.id);
+    assert.ok(r.minutes.every(Number.isSafeInteger)&&r.minutes[0]>0&&r.minutes[0]<=r.minutes[1],r.id);
+  }
+});
+
+test("the existing templates are preserved in order",()=>{
+  assert.deepEqual(arenaRoutines.slice(0,20).map(r=>r.id),[
+    "home-start","home-easy","gym-upper","gym-lower","home-express","home-upper","home-legs","home-core",
+    "home-low-impact","home-legs-static","gym-full-machines","gym-full-dumbbell","gym-push-free","gym-pull-cable",
+    "gym-legs-posterior","gym-core-cable","gym-arm-dumbbell","home-glute-core","home-legs-foundation","gym-upper-start",
+  ]);
+  assert.deepEqual(filterArenaRoutines({place:"gym",goal:"upper",equipment:"dumbbells",maxMinutes:"15"}).map(r=>r.id),["gym-arm-dumbbell"]);
+  assert.deepEqual(filterArenaRoutines({place:"home",goal:"cardio",equipment:"none",maxMinutes:"15"}).map(r=>r.id),["home-low-impact"]);
+});

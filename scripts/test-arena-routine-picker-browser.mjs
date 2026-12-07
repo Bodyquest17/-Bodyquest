@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import {filterArenaRoutines} from "../lib/arenaRoutines.mjs";
+import {isArenaStarterPlan} from "../lib/arenaPlanSearch.mjs";
+import {matchesArenaMuscle} from "../lib/arenaMuscles.mjs";
 const {chromium,devices}=await import(process.env.PLAYWRIGHT_TEST_MODULE??"playwright");
 
 // All auth/access and history responses are local fixtures; no real user, XP or workout writes.
@@ -31,21 +34,43 @@ async function run(label,device,locked=false,checkLocales=false){
     await page.getByRole("heading",{name:"Trainings-Arena"}).waitFor();
     const picker=page.locator("#arena-workout-templates");
     await picker.locator(":scope > summary").click();
-    await picker.getByText("10 passende Vorlagen").waitFor();
+    const strengthCounts={Zuhause:filterArenaRoutines({place:"home"}).length,Gym:filterArenaRoutines({place:"gym"}).length,Calisthenics:filterArenaRoutines({place:"calisthenics"}).length};
     const nav=picker.getByRole("group",{name:"Planbereiche"});
-    assert.equal(await nav.getByRole("button").count(),5);
-    for (const name of ["Gym","Mobilität","Cardio","Regeneration","Zuhause"]) {
+    await picker.getByText(strengthCounts.Zuhause+" passende Vorlagen",{exact:true}).waitFor();
+    assert.equal(await nav.getByRole("button").count(),6);
+    for (const name of ["Gym","Mobilität","Cardio","Regeneration","Calisthenics","Zuhause"]) {
       const area=nav.getByRole("button",{name,exact:true});
       await area.click();
       assert.equal(await area.getAttribute("aria-pressed"),"true");
-      assert.equal(await picker.getByLabel("Vorlage wählen",{exact:true}).locator("option").count(),10);
+      assert.equal(await picker.getByLabel("Vorlage wählen",{exact:true}).locator("option").count(),strengthCounts[name]??10);
     }
+    await page.getByRole("group",{name:"Arena-Kategorien"}).getByRole("button",{name:"Calisthenics",exact:true}).click();
+    await page.locator("[data-bodyquest-calisthenics]").waitFor();
+    await nav.getByRole("button",{name:"Calisthenics",exact:true}).waitFor();
+    assert.equal(await nav.getByRole("button",{name:"Calisthenics",exact:true}).getAttribute("aria-pressed"),"true");
+    const levels=picker.getByRole("combobox",{name:"Schwierigkeit",exact:true});
+    const muscles=picker.getByRole("combobox",{name:"Muskelgruppe im Plan",exact:true});
+    const visibleOptions=()=>picker.getByLabel("Vorlage wählen",{exact:true}).locator("option").evaluateAll(options=>options.map(option=>option.value));
+    assert.deepEqual(await levels.locator("option").allTextContents(),["Alle Schwierigkeitsstufen","Anfänger","Mittel","Fortgeschritten","Schwer","Sehr schwer"]);
+    for(const level of ["1","2","3","4","5"]){
+      await levels.selectOption(level);
+      const matching=filterArenaRoutines({place:"calisthenics"}).filter(r=>String(r.difficulty)===level);
+      assert.ok(matching.length);
+      assert.deepEqual(await visibleOptions(),matching.map(r=>r.id));
+    }
+    await levels.selectOption("all");
+    await muscles.selectOption("chest");
+    assert.deepEqual(await visibleOptions(),filterArenaRoutines({place:"calisthenics"}).filter(r=>r.slugs.some(slug=>matchesArenaMuscle(slug,"chest"))).map(r=>r.id));
+    await picker.getByRole("button",{name:"Alle Planfilter zurücksetzen",exact:true}).click();
+    assert.equal(await muscles.inputValue(),"all");
+    assert.equal(await levels.inputValue(),"all");
+    await page.getByRole("group",{name:"Arena-Kategorien"}).getByRole("button",{name:"Bodyweight",exact:true}).click();
     const starter=picker.getByRole("checkbox",{name:"Nur Einstieg und sanfte Pläne",exact:true});
     await starter.check();
-    await picker.getByText("5 passende Vorlagen",{exact:true}).waitFor();
+    await picker.getByText(filterArenaRoutines({place:"home"}).filter(isArenaStarterPlan).length+" passende Vorlagen",{exact:true}).waitFor();
     await nav.getByRole("button",{name:"Gym",exact:true}).click();
     assert.equal(await starter.isChecked(),true);
-    assert.deepEqual(await picker.getByLabel("Vorlage wählen",{exact:true}).locator("option").evaluateAll(options=>options.map(option=>option.value)),["gym-full-machines","gym-upper-start"]);
+    assert.deepEqual(await picker.getByLabel("Vorlage wählen",{exact:true}).locator("option").evaluateAll(options=>options.map(option=>option.value)),filterArenaRoutines({place:"gym"}).filter(isArenaStarterPlan).map(r=>r.id));
     await nav.getByRole("button",{name:"Mobilität",exact:true}).click();
     const beginnerMobility=picker.locator('[data-arena-guide-plans="mobility"]');
     assert.equal(await beginnerMobility.getByRole("combobox").locator("option").count(),9);
@@ -62,7 +87,7 @@ async function run(label,device,locked=false,checkLocales=false){
     const planSearch=picker.getByRole("searchbox",{name:"Trainingspläne suchen",exact:true});
     const time=picker.getByRole("combobox",{name:"Ungefähre Dauer",exact:true});
     await time.selectOption("10");
-    await picker.getByText("0 passende Vorlagen",{exact:true}).waitFor();
+    await picker.getByText(filterArenaRoutines({place:"home"}).filter(r=>r.minutes[1]<=10).length+" passende Vorlagen",{exact:true}).waitFor();
     await nav.getByRole("button",{name:"Cardio",exact:true}).click();
     assert.equal(await time.inputValue(),"10");
     const cardio=picker.locator('[data-arena-guide-plans="cardio"]');
@@ -112,7 +137,7 @@ async function run(label,device,locked=false,checkLocales=false){
     await planSearch.fill("Skater");
     assert.equal(await picker.getByText("0 passende Vorlagen").isVisible(),true);
     await picker.getByRole("button",{name:"Alle Planfilter zurücksetzen"}).click();
-    assert.equal(await picker.getByText("10 passende Vorlagen").isVisible(),true);
+    assert.equal(await picker.getByText(strengthCounts.Zuhause+" passende Vorlagen",{exact:true}).isVisible(),true);
     assert.equal(await starter.isChecked(),false);
     assert.equal(await time.inputValue(),"all");
     assert.equal(await planSearch.inputValue(),"");

@@ -23,6 +23,12 @@ test("reject malformed sets, ranges, cross-location, unknown and duplicate exerc
   ])assert.equal(validateWorkoutCopy({...base,exercises:edits},catalog),null);
   assert.equal(workoutRepGoal("8 bis 12",false),null);
 });
+test("Calisthenics copies retain their label and accept only assignable bodyweight exercises",()=>{
+  const plan=validateWorkoutCopy({...base,place:"calisthenics"},catalog);
+  assert.equal(plan.place,"calisthenics");
+  assert.equal(validateWorkoutCopy({...base,place:"calisthenics",exercises:[{slug:"c",sets:2,reps:"8"}]},catalog),null);
+  assert.equal(readWorkoutCopies(JSON.stringify([plan]),catalog)[0].place,"calisthenics");
+});
 test("strict decoding, account-specific keys, no unbounded or duplicate data",()=>{
   assert.equal(savedArenaWorkoutsKey("../account"),null);
   assert.notEqual(savedArenaWorkoutsKey("account-aa"),savedArenaWorkoutsKey("account-bb"));
@@ -31,11 +37,11 @@ test("strict decoding, account-specific keys, no unbounded or duplicate data",()
   assert.equal(readWorkoutCopies(JSON.stringify([base,base,{},null]),catalog).length,1);
 });
 
-test("all 20 current built-in strength templates can be saved as-is",()=>{
+test("all 55 current built-in strength templates can be saved as-is",()=>{
   const source=readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"utf8");
   const rows=JSON.parse(source.slice(source.indexOf("[\n")).trim().replace(/;$/,""));
   const bySlug=new Map(rows.map(item=>[item.slug,item]));
-  assert.equal(arenaRoutines.length,20);
+  assert.equal(arenaRoutines.length,55);
   for(const item of arenaRoutines){
     const planned=validateWorkoutCopy({id:"routine-test",name:item.label,place:item.place,exercises:item.slugs.map(slug=>bySlug.get(slug))},rows);
     assert.ok(planned,item.id);

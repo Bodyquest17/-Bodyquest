@@ -1,6 +1,6 @@
 import type { HomeLanguage } from "./home-locale";
 
-export const ARENA_PLAN_SECTIONS = ["home","gym","mobility","cardio","regeneration"] as const;
+export const ARENA_PLAN_SECTIONS = ["home","gym","calisthenics","mobility","cardio","regeneration"] as const;
 export type ArenaPlanSection = typeof ARENA_PLAN_SECTIONS[number];
 
 type Copy = readonly [
@@ -84,3 +84,23 @@ export const ARENA_PLAN_RESET_COPY:Record<HomeLanguage,string> = {
   ar:"إعادة ضبط كل فلاتر الخطط",fr:"Réinitialiser tous les filtres",es:"Restablecer todos los filtros",
   it:"Azzera tutti i filtri",pl:"Wyczyść wszystkie filtry planów",uk:"Скинути всі фільтри планів",ru:"Сбросить все фильтры планов",
 };
+
+
+type VarietyCopy=readonly [
+  calisthenics:string,difficulty:string,allLevels:string,
+  beginner:string,intermediate:string,advanced:string,hard:string,veryHard:string,
+  muscle:string,allMuscles:string,chest:string,back:string,shoulders:string,arms:string,
+  torso:string,legs:string,hips:string,neck:string
+];
+export const ARENA_PLAN_VARIETY_COPY={
+  de:["Calisthenics","Schwierigkeit","Alle Schwierigkeitsstufen","Anfänger","Mittel","Fortgeschritten","Schwer","Sehr schwer","Muskelgruppe im Plan","Alle Muskelgruppen","Brust","Rücken","Schultern","Arme","Bauch & Rumpf","Beine","Gesäß & Hüfte","Nacken"],
+  en:["Calisthenics","Difficulty","All difficulty levels","Beginner","Intermediate","Advanced","Hard","Very hard","Muscle group in plan","All muscle groups","Chest","Back","Shoulders","Arms","Abs & core","Legs","Glutes & hips","Neck"],
+  tr:["Kalistenik","Zorluk","Tüm zorluk seviyeleri","Başlangıç","Orta","İleri","Zor","Çok zor","Plandaki kas grubu","Tüm kas grupları","Göğüs","Sırt","Omuzlar","Kollar","Karın ve gövde","Bacaklar","Kalça","Boyun"],
+  ar:["تمارين وزن الجسم","الصعوبة","كل مستويات الصعوبة","مبتدئ","متوسط","متقدم","صعب","صعب جدًا","المجموعة العضلية في الخطة","كل المجموعات العضلية","الصدر","الظهر","الكتفان","الذراعان","البطن والجذع","الساقان","الأرداف والوركان","الرقبة"],
+  fr:["Callisthénie","Difficulté","Tous les niveaux","Débutant","Intermédiaire","Avancé","Difficile","Très difficile","Groupe musculaire du programme","Tous les groupes musculaires","Pectoraux","Dos","Épaules","Bras","Abdos et gainage","Jambes","Fessiers et hanches","Cou"],
+  es:["Calistenia","Dificultad","Todos los niveles","Principiante","Intermedio","Avanzado","Difícil","Muy difícil","Grupo muscular del plan","Todos los grupos musculares","Pecho","Espalda","Hombros","Brazos","Abdomen y tronco","Piernas","Glúteos y caderas","Cuello"],
+  it:["Calisthenics","Difficoltà","Tutti i livelli","Principiante","Intermedio","Avanzato","Difficile","Molto difficile","Gruppo muscolare nel piano","Tutti i gruppi muscolari","Petto","Schiena","Spalle","Braccia","Addome e tronco","Gambe","Glutei e anche","Collo"],
+  pl:["Kalistenika","Trudność","Wszystkie poziomy","Początkujący","Średniozaawansowany","Zaawansowany","Trudny","Bardzo trudny","Grupa mięśni w planie","Wszystkie grupy mięśni","Klatka piersiowa","Plecy","Barki","Ramiona","Brzuch i tułów","Nogi","Pośladki i biodra","Szyja"],
+  uk:["Калістеніка","Складність","Усі рівні складності","Початковий","Середній","Просунутий","Складний","Дуже складний","Група м’язів у плані","Усі групи м’язів","Груди","Спина","Плечі","Руки","Прес і корпус","Ноги","Сідниці та стегна","Шия"],
+  ru:["Калистеника","Сложность","Все уровни сложности","Начальный","Средний","Продвинутый","Сложный","Очень сложный","Группа мышц в плане","Все группы мышц","Грудь","Спина","Плечи","Руки","Пресс и корпус","Ноги","Ягодицы и бёдра","Шея"],
+} as const satisfies Record<HomeLanguage,VarietyCopy>;

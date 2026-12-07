@@ -60,3 +60,9 @@ Neue exklusive Counts ohne Mehrfachzählung: Zuhause 49, Gym 45, Mobilität 40, 
 19 neue Karten ergänzen leichte Roll- und Ballbewegungen für unterschiedliche Regionen, gezielte Dehn- und Lockerungspositionen im Sitzen, Stehen und Liegen sowie abgestützte, ruhige Bewegungen und Atemabläufe. Die Karten versprechen keine medizinische Wirkung und setzen weder Tempo noch Wiederholungszahlen oder XP voraus. Die Bilder markieren Hände/Finger und Füße/Zehen dort, wo sie tatsächlich der Bewegungsfokus sind. Geräteclips zeigen jeweils, wo Rolle oder Ball Kontakt haben und wann der Druck wieder gelöst wird.
 
 Neue exklusive Counts ohne Mehrfachzählung: Zuhause 49, Gym 45, Mobilität 40, Cardio 40, Regeneration 40 (214 insgesamt).
+
+## Ausbau der Vorlagen und Calisthenics
+
+85 Vorlagen: 20 Zuhause, 20 Gym, 15 Calisthenics und weiterhin je zehn für Mobilität, Cardio und Regeneration. Kraftvorlagen lassen sich nach fünf Schwierigkeitsstufen filtern, alle Bereiche nach primärem Muskelziel. Die Schwierigkeit beschreibt die Bewegungsanforderung, nicht eine Pflicht zu hohem Gewicht oder Training bis zum Versagen.
+
+Calisthenics gruppiert vorhandene geeignete Anleitungen separat und ergänzt fünf feste-Stange-/Barren-Anleitungen mit eigener schematischer Dreiphasenfigur. Dies sind Anleitungen, keine neuen buchbaren Trainings-/XP-IDs. Keine Cross-Listings doppelt gezählt: 219 eigenständige Übungen im Gesamtkatalog. Die fünf neuen Übungen liegen kanonisch unter Zuhause und sind auch über Calisthenics erreichbar. Die Gym-Übungsliste bleibt bei 45; die Zahl der Gym-Vorlagen ist von zehn auf zwanzig gestiegen.

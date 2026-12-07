@@ -37,7 +37,7 @@ export function SavedArenaWorkouts({ownerId,routine,canAdd,onAdd,chosen}:{
 
   if(!key||!checked)return null;
   const available=routine?routineExercises(routine,starterExercises):[];
-  const eligible=draft?starterExercises.filter(exercise=>exercise.category===(draft.place==="home"?"bodyweight":"gym")&&
+  const eligible=draft?starterExercises.filter(exercise=>exercise.category===(draft.place==="gym"?"gym":"bodyweight")&&
     !draft.exercises.some(row=>row.slug===exercise.slug)):[];
   const shortName=(slug:string)=>exerciseIndex.get(slug)?.name??"Übung";
   const selected=new Set(chosen.map(item=>item.slug));
@@ -157,7 +157,7 @@ export function SavedArenaWorkouts({ownerId,routine,canAdd,onAdd,chosen}:{
     {copies&&copies.length>0&&<ul className="grid gap-2" aria-label="Gespeicherte Workout-Kopien">
       {copies.map(copy=><li key={copy.id} className="grid gap-1 rounded-lg border border-accent/20 p-2">
         <strong className="min-w-0 break-words text-sm">{copy.name}</strong>
-        <p className="text-xs text-muted">{copy.place==="home"?"Zuhause":"Gym"} · {copy.exercises.length} {copy.exercises.length===1?"Übung":"Übungen"}</p>
+        <p className="text-xs text-muted">{copy.place==="home"?"Zuhause":copy.place==="gym"?"Gym":"Calisthenics"} · {copy.exercises.length} {copy.exercises.length===1?"Übung":"Übungen"}</p>
         <div className="flex flex-wrap gap-1">
           <button type="button" aria-label={copy.name+" bearbeiten"} className="btn-ghost min-h-11 px-2 text-xs" disabled={Boolean(draft)} onClick={()=>begin(copy,true)}>Bearbeiten</button>
           <button type="button" aria-label={copy.name+" zum Workout hinzufügen"} className="btn-ghost min-h-11 px-2 text-xs" disabled={!canAdd||copy.exercises.every(item=>selected.has(item.slug))}
