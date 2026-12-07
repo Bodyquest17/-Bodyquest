@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="warrior-name warrior-description">
+  <title id="warrior-name">Warrior · Rang III</title>
+  <desc id="warrior-description">Schild, drei übereinanderliegende Winkel</desc>
+  <path d="M32 5 55 15v20q-1 14-23 23Q10 49 9 35V15Z" fill="#161519" stroke="#F4D691" stroke-width="2.2" stroke-linejoin="round"/>
+  <g fill="none" stroke="#F4D691" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 39 13-9 13 9M19 48l13-9 13 9M21 25l11-6 11 6"/><path d="M32 9v5"/></g>
+</svg>

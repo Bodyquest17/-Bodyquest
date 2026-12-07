@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>BodyQuest · Rangsystem-Vorschau</title>
+  <link rel="stylesheet" href="./preview.css">
+  <script type="module" src="./preview.mjs"></script>
+</head>
+<body>
+  <main>
+    <p class="brand">BODYQUEST · RANGVORSCHAU</p>
+    <h1>Von Recruit bis Immortal</h1>
+    <p>Teste die sieben vorgesehenen Ränge bis Level 100 mit Beispiel-XP. Die Vorschau ändert weder Konten noch Premium oder die echte XP-Vergabe.</p>
+    <section aria-labelledby="calc">
+      <h2 id="calc">Level simulieren</h2>
+      <label for="xp">Beispiel-XP</label>
+      <input id="xp" type="number" inputmode="numeric" min="0" max="9007199254740991" step="1" value="0" aria-describedby="hint">
+      <small id="hint">Nur ganze, nicht negative Zahlen. Keine Eingabe wird gespeichert.</small>
+      <div id="result" role="status" aria-atomic="true"></div>
+      <div class="samples" id="samples" aria-label="Ranggrenzen testen" role="group"></div>
+    </section>
+    <section aria-labelledby="ladder">
+      <h2 id="ladder">Ranggrenzen</h2>
+      <table>
+        <caption>Geplante Level und XP an der Untergrenze</caption>
+        <thead><tr><th scope="col">Rang</th><th scope="col">Level</th><th scope="col">XP ab</th></tr></thead>
+        <tbody id="ranges"></tbody>
+      </table>
+    </section>
+    <nav aria-label="Rangvorschau"><a href="/rangvorschau/abzeichen/index.html">Zu den sieben Rangabzeichen</a></nav>
+  </main>
+</body>
+</html>

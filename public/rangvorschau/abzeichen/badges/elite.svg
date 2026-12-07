@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="elite-name elite-description">
+  <title id="elite-name">Elite · Rang IV</title>
+  <desc id="elite-description">Raute, drei gestufte Balken</desc>
+  <path d="M32 3 61 32 32 61 3 32Z" fill="#161519" stroke="#F4D691" stroke-width="2.2" stroke-linejoin="round"/>
+  <g fill="none" stroke="#F4D691" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 37h7v8h-7zM29 30h7v15h-7zM40 23h7v22h-7z" fill="#F4D691"/><path d="M23 22l9-8 9 8"/></g>
+</svg>

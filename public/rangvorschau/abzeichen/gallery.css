@@ -1,0 +1,18 @@
+:root{color-scheme:dark;font:100%/1.5 system-ui,sans-serif;background:#101014;color:#f7f4ed}
+*,*::before,*::after{box-sizing:border-box}
+main{width:min(100%,65rem);margin-inline:auto;padding:clamp(.85rem,4vw,2.4rem)}
+.brand,.tier{font-size:.77rem;letter-spacing:.085em;font-weight:750;color:#f4d691}
+h1,h2,p{margin:0 0 .45rem}
+h1{font-size:clamp(1.7rem,6vw,2.65rem);line-height:1.13}
+h2{font-size:1.25rem}
+label{display:inline-grid;align-content:center;min-height:44px;margin-block:.6rem;cursor:pointer}
+input{accent-color:#f4d691}
+:focus-visible{outline:2px solid #f4d691;outline-offset:3px}
+.gallery{padding:0;margin:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15.5rem),1fr));gap:.75rem}
+.gallery li{background:#1b191e;border:1px solid #8a713d;border-radius:.9rem;display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:.65rem;min-height:7.3rem;padding:.7rem;overflow-wrap:anywhere;break-inside:avoid}
+.art{display:grid;place-items:center}
+.art img{display:block;width:76px;height:76px}
+small{display:block;color:#e3ddd1}
+#mono:checked ~ .gallery .art{filter:grayscale(1)}
+
+nav{margin-block:1.25rem}nav a{color:#f4d691;display:inline-grid;align-content:center;min-height:44px;padding:.2rem .1rem;text-underline-offset:.2em}

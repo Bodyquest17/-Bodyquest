@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="recruit-name recruit-description">
+  <title id="recruit-name">Recruit · Rang I</title>
+  <desc id="recruit-description">Runder Rahmen, ein Aufwärtspfeil</desc>
+  <path d="M32 4a28 28 0 1 1 0 56a28 28 0 0 1 0-56Z" fill="#161519" stroke="#F4D691" stroke-width="2.2" stroke-linejoin="round"/>
+  <g fill="none" stroke="#F4D691" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 35l10-11 10 11M32 25v18"/><circle cx="32" cy="15" r="1" fill="#F4D691"/></g>
+</svg>

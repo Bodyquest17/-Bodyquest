@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import {ArenaEnergyForecast} from "@/components/ArenaEnergyEstimate";
+import {ArenaGuideStepTimer} from "@/components/ArenaGuideStepTimer";
 import { ArenaExerciseDetails } from "@/components/ExerciseAnatomy";
 import { ArenaExerciseTechnique } from "@/components/ArenaExerciseTechnique";
 import { ARENA_PLAN_COPY, arenaPlanDuration, arenaPlanNumber } from "@/lib/arena-plan-locale";
@@ -69,6 +70,7 @@ export function ArenaGuidePlanPicker({category,language,visiblePlans,age,weight}
       <h3 ref={heading} tabIndex={-1} className="scroll-m-4 break-words text-lg font-semibold" lang="de" dir="auto">{active.exercise!.name}</h3>
       {phase(step)&&<p className="text-sm font-semibold" lang="de" dir="auto">{phase(step)}</p>}
       <p className="text-xs text-muted">{practice}</p>
+      <ArenaGuideStepTimer key={selected.id+":"+step} language={language} seconds={active.seconds}/>
       <div lang="de" dir="ltr"><ArenaExerciseDetails key={step} initiallyOpen slug={active.slug} label="Ausführung & Hinweise" className="text-sm" summaryClassName="cursor-pointer text-accent">
         <ArenaExerciseTechnique slug={active.slug} instructions={active.exercise!.instructions} cue={active.exercise!.cue}/>
       </ArenaExerciseDetails></div>
