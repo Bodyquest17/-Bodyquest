@@ -15,10 +15,25 @@ try{
     const context=await browser.newContext({...device,locale:"de-DE",timezoneId:"Europe/Berlin"});
     const network=[];
     await context.addInitScript(s=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s)),session);
-    let responseKind="grams";
+    let responseKind="grams", failPageTwo=true, emptyPageTwo=false;
     await context.route("**/*",async route=>{
       const req=route.request(), url=new URL(req.url());
       if(url.origin===origin)return route.continue();
+      if(url.origin==="https://search.openfoodfacts.org"){
+        assert.equal(url.pathname,"/search");assert.equal(req.method(),"GET");assert.equal(req.postData(),null);
+        for(const key of ["authorization","cookie","referer"])assert.ok(!req.headers()[key]);
+        assert.match(url.searchParams.get("q"),/"Testmarke" AND "Hafer"/);
+        const resultPage=Number(url.searchParams.get("page"));
+        network.push("words:"+resultPage);
+        const headers={"access-control-allow-origin":origin};
+        await new Promise(resolve=>setTimeout(resolve,300));
+        if(resultPage===2&&failPageTwo)return route.fulfill({status:503,headers,json:{}});
+        if(resultPage===2&&emptyPageTwo)return route.fulfill({status:200,headers,json:{page:2,page_count:2,hits:[]}});
+        return route.fulfill({status:200,headers,json:{page:resultPage,page_count:2,hits:[{
+          code:resultPage===1?"12345678":"12345679",product_name:resultPage===1?"Hafer Keks":"Hafer Riegel",
+          brands:["Testmarke"],countries:["en:germany"],categories:["en:cereals"],
+        }]}});
+      }
       if(url.origin==="https://world.openfoodfacts.org"){
         assert.equal(url.pathname,"/api/v2/product/"+code);assert.equal(req.method(),"GET");assert.equal(req.postData(),null);
         for(const key of ["authorization","cookie","referer"])assert.ok(!req.headers()[key]);
@@ -95,7 +110,44 @@ try{
         assert.ok(await drink.getByRole("button",{name:"Getränk hinzufügen",exact:true}).isDisabled());
         assert.equal(new URL(page.url()).hash,"#health-water");
       }
-      assert.deepEqual(network,Array(6).fill("barcode"));
+      await page.goto(origin+"/health#health-food");
+      await page.getByRole("link",{name:"Zum Barcode-Scanner",exact:true}).click();
+      const query=online.getByRole("searchbox",{name:"Marke oder Produkt online suchen",exact:true});
+      const result=online.getByRole("combobox",{name:"Online-Ergebnis auswählen",exact:true});
+      const next=online.getByRole("button",{name:"Weitere Ergebnisse",exact:true});
+      const previous=online.getByRole("button",{name:"Vorherige Seite",exact:true});
+      const time=Date.now();
+      await page.clock.setFixedTime(time);
+      await query.fill("Testmarke Hafer");
+      await query.press("Enter");
+      await result.waitFor();
+      assert.match(await result.innerText(),/Hafer Keks · Testmarke/);
+      await result.selectOption("12345678");
+      await online.getByRole("button",{name:"Produktname zur manuellen Eingabe übernehmen",exact:true}).waitFor();
+      await page.clock.setFixedTime(time+7000);
+      await next.click();
+      assert.equal(await result.isDisabled(),true);
+      await online.getByText(/Seite konnte nicht geladen werden/).waitFor();
+      assert.match(await result.innerText(),/Hafer Keks · Testmarke/);
+      assert.equal(await result.inputValue(),"");
+      assert.equal(await next.isEnabled(),true);
+      failPageTwo=false;
+      await page.clock.setFixedTime(time+14000);
+      await next.click();
+      await previous.waitFor();
+      assert.match(await result.innerText(),/Hafer Riegel · Testmarke/);
+      assert.doesNotMatch(await result.innerText(),/Hafer Keks/);
+      await page.clock.setFixedTime(time+21000);
+      await previous.click();
+      await next.waitFor();
+      assert.match(await result.innerText(),/Hafer Keks · Testmarke/);
+      emptyPageTwo=true;
+      await page.clock.setFixedTime(time+28000);
+      await next.click();
+      await online.getByText(/Auf der angefragten Seite gibt es keine passenden Produkte/).waitFor();
+      assert.match(await result.innerText(),/Hafer Keks · Testmarke/);
+      assert.equal(await previous.count(),0);
+      assert.deepEqual(network,[...Array(6).fill("barcode"),"words:1","words:2","words:2","words:1","words:2"]);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
       console.log("Barcode lookup "+mode+": drink handoff, mismatch, confirmation, network failure, missing code, name-only market fallback and no auto-booking.");
     }finally{await context.close();}

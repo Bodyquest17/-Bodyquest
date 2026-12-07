@@ -62,14 +62,15 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
     setOnlineQuery(value);setLoading(null);setDrinkMatch(false);setResults([]);setSelected("");setConfirmed(false);setMessage("");setPage(0);setMore(false);
   }
 
-  async function search(targetPage:number,code?:string){
+  async function search(targetPage:number,code?:string,keepPage=false){
     const href=code?publicProductBarcodeUrl(code):publicProductSearchUrl(scope,onlineQuery,targetPage);
     if(!href||request.current)return;
     const type=code?"barcode":"words";
     if(Date.now()-lastSearch.current[type]<(code?1200:6100)){setMessage("Bitte warte einen Moment bis zur nächsten Suche.");return;}
     const controller=new AbortController();
     request.current=controller;lastSearch.current[type]=Date.now();
-    setDrinkMatch(false);setResults([]);setSelected("");setPage(0);setMore(false);setConfirmed(false);setLoading(type);setMessage("");
+    setDrinkMatch(false);setSelected("");setConfirmed(false);setLoading(type);setMessage("");
+    if(!keepPage){setResults([]);setPage(0);setMore(false);}
     const timeout=setTimeout(()=>controller.abort(),7500);
     try{
       const response=await fetch(href,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"});
@@ -80,11 +81,15 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
         ?parsePublicBarcodeProduct(raw,code,"drinks"):null;
       if(alternate?.products.length)data=alternate;
       if(request.current!==controller||controller.signal.aborted)return;
+      if(keepPage&&!data.products.length){
+        setMessage("Auf der angefragten Seite gibt es keine passenden Produkte. Die bisherige Trefferliste bleibt geöffnet.");
+        return;
+      }
       setDrinkMatch(Boolean(alternate?.products.length));setResults(data.products);setMore(data.more);setPage(code?0:targetPage);
       if(code&&data.products.length===1)setSelected(data.products[0].code);
       if(!data.products.length)setMessage(code?"Kein passender Eintrag zu diesem Barcode. Such nach dem Namen oder trage die Werte vom Etikett ein.":"Auf dieser Seite gibt es keine passenden Produkte. Prüfe Marke und Sorte.");
     }catch{
-      if(request.current===controller)setMessage(code?"Barcode erkannt, aber die Online-Datenbank antwortet gerade nicht. Versuch es erneut oder suche nach dem Produktnamen.":"Online-Suche gerade nicht erreichbar. Die lokale Suche und eigene Etiketten funktionieren weiter.");
+      if(request.current===controller)setMessage(code?"Barcode erkannt, aber die Online-Datenbank antwortet gerade nicht. Versuch es erneut oder suche nach dem Produktnamen.":keepPage?"Seite konnte nicht geladen werden. Die bisherige Trefferliste bleibt geöffnet. Versuch es erneut.":"Online-Suche gerade nicht erreichbar. Die lokale Suche und eigene Etiketten funktionieren weiter.");
     }finally{
       clearTimeout(timeout);
       if(request.current===controller){request.current=null;setLoading(null);}
@@ -123,15 +128,15 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
       </div>}
       {message&&<p role="status" className="text-xs text-muted">{message}</p>}
       {results.length>0&&<label className="grid min-w-0 gap-1 text-xs">Online-Ergebnis auswählen
-        <select aria-label="Online-Ergebnis auswählen" className="field min-h-11 w-full min-w-0 text-sm" value={selected}
+        <select aria-label="Online-Ergebnis auswählen" className="field min-h-11 w-full min-w-0 text-sm" value={selected} disabled={Boolean(loading)}
           onChange={event=>{setSelected(event.target.value);setConfirmed(false)}}>
           <option value="">Bitte auswählen</option>
           {results.map(item=><option key={item.code} value={item.code}>{item.title} · {item.code}</option>)}
         </select>
       </label>}
       {page>0&&(page>1||more)&&<div className="flex flex-wrap gap-2" aria-label="Seiten der Online-Suche">
-        {page>1&&<button type="button" disabled={Boolean(loading)} className="btn-ghost min-h-11 text-xs" onClick={()=>void search(page-1)}>Vorherige Seite</button>}
-        {more&&<button type="button" disabled={Boolean(loading)} className="btn-ghost min-h-11 text-xs" onClick={()=>void search(page+1)}>Weitere Ergebnisse</button>}
+        {page>1&&<button type="button" disabled={Boolean(loading)} className="btn-ghost min-h-11 text-xs" onClick={()=>void search(page-1,undefined,true)}>Vorherige Seite</button>}
+        {more&&<button type="button" disabled={Boolean(loading)} className="btn-ghost min-h-11 text-xs" onClick={()=>void search(page+1,undefined,true)}>Weitere Ergebnisse</button>}
       </div>}
       {product&&<div className="grid gap-1 rounded-lg bg-white/5 p-2.5 text-xs">
         <p className="break-words font-semibold">{product.title} · {product.code}</p>
