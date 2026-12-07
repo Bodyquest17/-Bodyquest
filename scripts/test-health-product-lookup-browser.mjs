@@ -27,7 +27,9 @@ try{
         await new Promise(resolve=>setTimeout(resolve,300));
         if(responseKind==="offline")return route.fulfill({status:503,headers,json:{}});
         if(responseKind==="missing")return route.fulfill({status:404,headers,json:{status:0}});
-        return route.fulfill({status:200,headers,json:{status:1,code,product:{...baseProduct,nutrition_data_per:responseKind==="grams"?"100g":"100ml"}}});
+        return route.fulfill({status:200,headers,json:{status:1,code,product:{...baseProduct,countries_tags:responseKind==="foreignDrink"?["en:france"]:responseKind==="untaggedBread"?undefined:baseProduct.countries_tags,
+          ...(responseKind==="untaggedBread"?{product_name_de:"Test Brot",categories_tags:["en:breads"]}:{}),
+          nutrition_data_per:responseKind==="grams"||responseKind==="untaggedBread"?"100g":"100ml"}}});
       }
       if(url.origin!==fixture){network.push("unexpected "+url.origin);return route.abort();}
       const headers={"access-control-allow-origin":origin,"access-control-allow-methods":"*","access-control-allow-headers":"*"};
@@ -46,7 +48,7 @@ try{
         await online.getByRole("button",{name:"Produkt per Strichcode suchen",exact:true}).click();
         await online.getByText("Barcode wird online gesucht …",{exact:true}).waitFor();
       };
-      for(const kind of ["grams","volume","offline","missing"]){
+      for(const kind of ["grams","volume","offline","missing","foreignDrink","untaggedBread"]){
         responseKind=kind;
         await scannerForm();
         if(kind==="offline"){
@@ -58,12 +60,30 @@ try{
           await online.getByText(/Kein passender Eintrag zu diesem Barcode/).waitFor();
           continue;
         }
+        if(kind==="foreignDrink"||kind==="untaggedBread"){
+          const market=online.locator("[data-bodyquest-barcode-market-fallback]");
+          await market.waitFor();
+          assert.match(await market.textContent(),/Nur der Produktname ist übernehmbar/);
+          assert.equal(await online.getByText(/42 kcal/).count(),0);
+          assert.equal(await online.getByRole("checkbox",{name:/mit meiner Packung abgeglichen/}).count(),0);
+          assert.equal(await online.getByRole("link",{name:/Produkt und Etikett bei Open Food Facts/}).getAttribute("href"),
+            "https://de.openfoodfacts.org/produkt/"+code);
+          if(kind==="untaggedBread"){
+            await online.getByRole("button",{name:"Produktname zur manuellen Eingabe übernehmen",exact:true}).click();
+            assert.equal(await page.locator("#health-meal-name").inputValue(),"Test Brot");
+            for(const label of ["Kalorien (kcal)","Protein (g)","Kohlenhydrate (g)","Fett (g)"]){
+              assert.equal(await page.getByRole("spinbutton",{name:label,exact:true}).filter({visible:true}).inputValue(),"");
+            }
+            continue;
+          }
+        }
         await online.getByText(/Als Getränk gefunden/).waitFor();
         const drink=page.locator("[data-bodyquest-drink-diary]");
-        if(kind==="grams"){
-          await online.getByText(/Es wird nichts umgerechnet oder übernommen/).waitFor();
+        if(kind==="grams"||kind==="foreignDrink"){
+          if(kind==="grams")await online.getByText(/Es wird nichts umgerechnet oder übernommen/).waitFor();
           await online.getByRole("link",{name:"Getränkenamen übernehmen und Etikett eintragen",exact:true}).click();
           assert.equal(await drink.getByRole("textbox",{name:"Getränkename",exact:true}).inputValue(),"Test Cola");
+          assert.equal(await drink.getByRole("textbox",{name:"Kalorien (kcal) pro 100 ml",exact:true}).inputValue(),"");
         }else{
           const check=online.getByRole("checkbox",{name:/mit meiner Packung abgeglichen/});
           assert.ok(await online.getByRole("button",{name:"Geprüfte Angaben bei Getränke übernehmen",exact:true}).isDisabled());
@@ -75,9 +95,9 @@ try{
         assert.ok(await drink.getByRole("button",{name:"Getränk hinzufügen",exact:true}).isDisabled());
         assert.equal(new URL(page.url()).hash,"#health-water");
       }
-      assert.deepEqual(network,["barcode","barcode","barcode","barcode"]);
+      assert.deepEqual(network,Array(6).fill("barcode"));
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
-      console.log("Barcode lookup "+mode+": drink handoff, unit mismatch, explicit confirmation, network failure, missing code and no auto-booking.");
+      console.log("Barcode lookup "+mode+": drink handoff, mismatch, confirmation, network failure, missing code, name-only market fallback and no auto-booking.");
     }finally{await context.close();}
   }
 }finally{await browser.close();}
