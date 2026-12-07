@@ -162,12 +162,29 @@ async function run(label,device,locked=false,checkLocales=false){
     await guide.getByText(/Schritt 2 von 3/).waitFor();
     await stepTimer.getByText("Bereit.",{exact:true}).waitFor();
     assert.equal((await countdown.textContent()).trim(),"1:00");
+    const stepTwo=await guide.getByRole("heading",{level:3}).textContent();
+    await stepTimer.getByRole("button",{name:"Timer starten",exact:true}).click();
+    await stepTimer.getByText("Timer läuft.",{exact:true}).waitFor();
+    await nav.getByRole("button",{name:"Zuhause",exact:true}).click();
+    await guide.waitFor({state:"detached"});
+    await nav.getByRole("button",{name:"Cardio",exact:true}).click();
+    const cardGuide=picker.locator('[data-arena-guide-plans="cardio"]');
+    await cardGuide.getByRole("combobox").waitFor();
+    await nav.getByRole("button",{name:"Regeneration",exact:true}).click();
+    await guide.getByText(/Schritt 2 von 3/).waitFor();
+    assert.equal(await guide.getByRole("heading",{level:3}).textContent(),stepTwo);
+    await stepTimer.getByText("Bereit.",{exact:true}).waitFor();
+    assert.equal((await countdown.textContent()).trim(),"1:00");
     await guide.getByRole("button",{name:"Vorherige Übung",exact:true}).click();
     await guide.getByText(/Schritt 1 von 3/).waitFor();
     for(let i=0;i<2;i++) await guide.getByRole("button",{name:"Nächste Übung",exact:true}).click();
     await guide.getByRole("button",{name:"Plan beenden",exact:true}).click();
     await guide.getByRole("heading",{name:"Plan beendet",exact:true}).waitFor();
     await guide.getByRole("button",{name:"Zur Planauswahl",exact:true}).click();
+    await nav.getByRole("button",{name:"Zuhause",exact:true}).click();
+    await nav.getByRole("button",{name:"Regeneration",exact:true}).click();
+    assert.equal(await guide.getByRole("combobox").inputValue(),"recovery-evening");
+    assert.equal(await guide.getByRole("timer").count(),0);
     await time.selectOption("all");
     for(const [name,category,timeLabel] of [["Mobilität","mobility","0:50"],["Cardio","cardio","2:00"]]){
       await nav.getByRole("button",{name,exact:true}).click();
@@ -208,8 +225,10 @@ async function run(label,device,locked=false,checkLocales=false){
         assert.equal(await picker.getAttribute("dir"),language==="ar"?"rtl":"ltr");
         await picker.getByRole("button",{name:recovery,exact:true}).click();
         const guide=picker.locator('[data-arena-guide-plans="regeneration"]');
-        assert.equal(await guide.getByRole("combobox").locator("option").count(),10);
-        await guide.getByRole("button",{name:start,exact:true}).click();
+        if(await guide.getByRole("combobox").count()){
+          assert.equal(await guide.getByRole("combobox").locator("option").count(),10);
+          await guide.getByRole("button",{name:start,exact:true}).click();
+        }
         await guide.getByText(new RegExp(label)).first().waitFor();
         const timer=guide.locator("[data-bodyquest-guide-step-timer]");
         await timer.getByRole("button",{name:startTimers[language],exact:true}).waitFor();
@@ -220,7 +239,7 @@ async function run(label,device,locked=false,checkLocales=false){
           assert.equal(await picker.getByRole("checkbox",{name:"خطط المبتدئين والخطط الخفيفة فقط",exact:true}).count(),1);
         }
         assert.equal(await page.evaluate(()=>[document.documentElement,document.querySelector("[data-bodyquest-member-scroll]")].every(e=>e.scrollWidth<=e.clientWidth)),true);
-        await picker.locator('[role="group"]').getByRole("button").first().click();
+
       }
       console.log("Workout picker: 10 live locale switches, RTL, Arabic step digits, no overflow.");
     }

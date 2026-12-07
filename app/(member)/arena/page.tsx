@@ -140,7 +140,7 @@ if(requestedExercise!==null&&!active) {
     </article>:<p className="card" role="status">Diese Übung wurde nicht gefunden. In der Trainings-Arena kannst du nach Übungen suchen.</p>}
   </section>;
 }
-return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold uppercase tracking-widest text-accent">BodyQuest</p><h1 className="font-display text-3xl font-bold">Trainings-Arena</h1><p className="text-sm text-muted">Zusätzlich trainieren – ohne Druck, in deinem Tempo.</p></div>{!active&&<ArenaRoutinePicker age={estimateAge} weight={estimateWeight} language={language} section={planSection} onSection={setPlanSection} ownerId={profile?.onboarding_done?profile.id:null} chosen={chosen} canAdd={Boolean(profile?.onboarding_done) && !premium} onAdd={items=>setChosen(current=>mergeArenaExercises(current,items))}/>}
+return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold uppercase tracking-widest text-accent">BodyQuest</p><h1 className="font-display text-3xl font-bold">Trainings-Arena</h1><p className="text-sm text-muted">Zusätzlich trainieren – ohne Druck, in deinem Tempo.</p></div>{!active&&<ArenaRoutinePicker key={"routine-picker:"+(ownerId??"anonymous")} age={estimateAge} weight={estimateWeight} language={language} section={planSection} onSection={setPlanSection} ownerId={profile?.onboarding_done?profile.id:null} chosen={chosen} canAdd={Boolean(profile?.onboarding_done) && !premium} onAdd={items=>setChosen(current=>mergeArenaExercises(current,items))}/>}
 {msg&&<div className="card grid gap-2 border border-accent/30 text-sm"><p role="status">{msg}</p>
   {msg.startsWith("Workout gespeichert!")&&<>
     {lastEnergy&&showEnergy(lastEnergy)}
