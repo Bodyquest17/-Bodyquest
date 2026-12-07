@@ -2,9 +2,9 @@
 
 | Laufzeit | Einmaliger Gesamtbetrag |
 | --- | ---: |
-| 3 Kalendermonate | 99,99 € |
-| 6 Kalendermonate | 349,99 € |
-| 12 Kalendermonate | 499,99 € |
+| 3 Kalendermonate | 9,99 € |
+| 6 Kalendermonate | 29,99 € |
+| 12 Kalendermonate | 49,99 € |
 
 Die Tarifübersicht zeigt geplante Konditionen, kein bereits verfügbares Kaufangebot. Vorgesehen ist einmalige Barzahlung, dann ein persönlicher Einmalcode, ohne Verlängerungsautomatik. Level 1 bis 5 sind als kostenlose Stufen vorgesehen. Keine Online-Zahlung, kein Versand und keine Abbuchung.
 

@@ -1,9 +1,10 @@
 export const PREMIUM_LEVEL = 6;
 
+// Non-bookable package display only. The existing code generator, payments and membership terms are separate.
 export const PREMIUM_PLANS = [
-  { months: 3, amountCents: 9999, label: "3 Monate" },
-  { months: 6, amountCents: 34999, label: "6 Monate" },
-  { months: 12, amountCents: 49999, label: "12 Monate" },
+  { months: 3, amountCents: 999, label: "3 Monate" },
+  { months: 6, amountCents: 2999, label: "6 Monate" },
+  { months: 12, amountCents: 4999, label: "12 Monate" },
 ] as const;
 
 export type PremiumPlan = (typeof PREMIUM_PLANS)[number];
