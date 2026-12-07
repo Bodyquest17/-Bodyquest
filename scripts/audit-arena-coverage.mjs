@@ -31,7 +31,7 @@ for(const entry of [...workout,...arenaGuide]){
   });
 }
 const rows=[...byId.values()];
-const totals={catalog:rows.length,goal:214,technique:rows.filter(r=>r.technique).length,anatomy:rows.filter(r=>r.anatomy).length,
+const totals={catalog:rows.length,goal:219,technique:rows.filter(r=>r.technique).length,anatomy:rows.filter(r=>r.anatomy).length,
   clip:rows.filter(r=>r.clip).length,distinctClips:renderedClips.size,complete:rows.filter(r=>r.technique&&r.anatomy&&r.clip).length};
 const report={totals,duplicateClips,incomplete:rows.filter(r=>!r.technique||!r.anatomy||!r.clip)};
 console.log(JSON.stringify(report,null,2));

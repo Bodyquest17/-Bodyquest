@@ -7,6 +7,7 @@ import { getSupabase } from "@/lib/supabase";
 import { starterExercises, type Exercise } from "@/lib/arenaExercises";
 import { matchesArenaExercise } from "@/lib/arenaSearch.mjs";
 import { arenaGuide, findArenaGuide } from "@/lib/arenaGuide.mjs";
+import { isArenaCalisthenicsExercise } from "@/lib/arenaCalisthenics.mjs";
 import { ArenaRoutinePicker, type ArenaPlanSection } from "@/components/ArenaRoutinePicker";
 import { arenaWorkoutDraftKey, restoreArenaWorkoutDraft, sanitizeArenaWorkoutDraft } from "@/lib/arenaWorkoutDraft.mjs";
 import { mergeArenaExercises } from "@/lib/arenaRoutines.mjs";
@@ -25,9 +26,9 @@ import { matchesArenaMuscle, muscleFilters, type MuscleFilter } from "@/lib/aren
 import { useProfile } from "@/lib/useProfile";
 import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 import { arenaDraftCopy } from "@/lib/arena-workout-draft-copy";
-const categories = [{id:"all",name:"Alle"},{id:"bodyweight",name:"Bodyweight"},{id:"gym",name:"Gym"},{id:"quick",name:"Quick"},{id:"recovery",name:"Mobility"},{id:"cardio",name:"Cardio"},{id:"regeneration",name:"Regeneration"}];
+const categories = [{id:"all",name:"Alle"},{id:"bodyweight",name:"Bodyweight"},{id:"gym",name:"Gym"},{id:"calisthenics",name:"Calisthenics"},{id:"quick",name:"Quick"},{id:"recovery",name:"Mobility"},{id:"cardio",name:"Cardio"},{id:"regeneration",name:"Regeneration"}];
 // Existing Arena slugs: keep the server-side workout and XP contract unchanged.
-const planSectionsByExerciseCategory: Record<string,ArenaPlanSection> = {bodyweight:"home",gym:"gym",quick:"home",recovery:"mobility",cardio:"cardio",regeneration:"regeneration"};
+const planSectionsByExerciseCategory: Record<string,ArenaPlanSection> = {bodyweight:"home",gym:"gym",calisthenics:"calisthenics",quick:"home",recovery:"mobility",cardio:"cardio",regeneration:"regeneration"};
 const cardioWorkoutSlugs = new Set(["bodyweight-22", "bodyweight-23", "bodyweight-29", "bodyweight-30"]);
 function ArenaContent(){
 const {language,direction}=useBodyQuestLocale();
@@ -105,8 +106,8 @@ const workoutHeading = useRef<HTMLHeadingElement>(null);
 useEffect(() => {
   if (active) workoutHeading.current?.focus();
 }, [active]);
-const visible=useMemo(()=>starterExercises.filter(x=>(category==="all"||category==="quick"||category==="recovery"||(category==="cardio" ? cardioWorkoutSlugs.has(x.slug) : x.category===category))&&(category!=="recovery"||["Bird Dog","Dead Bug","Glute Bridge","Marching in Place"].includes(x.name))&&(category!=="quick"||x.difficulty==="Anfänger")&&matchesArenaExercise(x, query)&&matchesArenaMuscle(x.slug,muscle)),[category,query,muscle]);
-const guide = useMemo(() => findArenaGuide(category, query).filter(item=>matchesArenaMuscle(item.slug,muscle)), [category, query, muscle]);
+const visible=useMemo(()=>starterExercises.filter(x=>(category==="all"||category==="quick"||category==="recovery"||(category==="cardio" ? cardioWorkoutSlugs.has(x.slug) : category==="calisthenics" ? isArenaCalisthenicsExercise(x.slug) : x.category===category))&&(category!=="recovery"||["Bird Dog","Dead Bug","Glute Bridge","Marching in Place"].includes(x.name))&&(category!=="quick"||x.difficulty==="Anfänger")&&matchesArenaExercise(x, query)&&matchesArenaMuscle(x.slug,muscle)),[category,query,muscle]);
+const guide = useMemo(() => findArenaGuide(category, query).filter(item=>(category!=="calisthenics"||isArenaCalisthenicsExercise(item.slug))&&matchesArenaMuscle(item.slug,muscle)), [category, query, muscle]);
 const recoveryView=category==="regeneration";
 const completedSets = chosen.reduce((total, exercise) => total + (done[exercise.slug] ?? 0), 0);
 const completedExercises = chosen.filter(exercise => (done[exercise.slug] ?? 0) > 0).length;
@@ -150,6 +151,7 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
 </div>}
 {premium&&!recoveryView&&<section className="card space-y-3 border border-accent/30"><h2 className="text-xl font-bold">Level 5 erreicht 🔒</h2><p className="text-sm text-muted">Erweiterte Workouts benötigen deinen persönlichen Freischaltcode. Grundübungen bleiben nutzbar.</p><label className="block text-sm" htmlFor="unlock-code">Persönlicher Einmalcode</label><input id="unlock-code" className="field" value={code} onChange={e=>setCode(e.target.value)} placeholder="Code eingeben"/><button className="btn-primary w-full" disabled={busy||!code.trim()} onClick={()=>void redeem()}>Jetzt freischalten</button></section>}
 <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label="Arena-Kategorien">{categories.map(c=><button key={c.id} onClick={()=>{setCategory(c.id);if(planSectionsByExerciseCategory[c.id]) setPlanSection(planSectionsByExerciseCategory[c.id]);setVisibleCount(12);setGuideCount(8);}} aria-pressed={category===c.id} className={`btn whitespace-nowrap text-sm ${category===c.id?"btn-primary":"btn-ghost"}`}>{c.name}</button>)}</div>
+{category==="calisthenics"&&<p className="text-sm text-muted" lang="de" data-bodyquest-calisthenics>Trainiere mit dem eigenen Körpergewicht. Einige Übungen in der Bibliothek brauchen eine stabile Stange; achte auf den Gerätehinweis.</p>}
 {category==="quick"&&<p className="text-sm text-muted">Wähle 2–4 Übungen für ein kurzes Workout von etwa 5–20 Minuten.</p>}{category==="recovery"&&<p className="text-sm text-muted">Sanfte Übungen, ohne Schmerz und Leistungsdruck.</p>}
 <ArenaCardioTimer key={"cardio-timer:"+(ownerId ?? "anonymous")} visible={!active && category === "cardio"} />
 {!active&&recoveryView&&<section className="card space-y-2 border border-accent/30" aria-labelledby="arena-recovery-title" data-bodyquest-arena-recovery>

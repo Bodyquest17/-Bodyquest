@@ -1,6 +1,6 @@
 type CatalogItem={slug:string;category:string;reps:string};
 export type WorkoutCopyExercise={slug:string;sets:number;reps:string};
-export type WorkoutCopy={id:string;name:string;place:"home"|"gym";exercises:WorkoutCopyExercise[]};
+export type WorkoutCopy={id:string;name:string;place:"home"|"gym"|"calisthenics";exercises:WorkoutCopyExercise[]};
 export const workoutCopyLimit:number;
 export const workoutExerciseLimit:number;
 export function savedArenaWorkoutsKey(owner:unknown):string|null;
