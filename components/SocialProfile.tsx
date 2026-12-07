@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ExternalLink, Link2 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
-import { socialProfileCopy } from "@/lib/social-profile-copy";
+import { socialLinkPreviewCopy, socialProfileCopy } from "@/lib/social-profile-copy";
 import { SOCIAL, socialEditorField, socialHandle, socialKeys, socialUrl, type SocialHandles, type SocialPreference, type SocialPlatform } from "@/lib/socialProfiles.mjs";
 
 type Fields = Record<SocialPlatform, { input: string; share: boolean }>;
@@ -17,6 +17,7 @@ const empty = (): Fields => ({
 export function SocialProfileEditor({ userId, profileShared, title = "Social Media", titleLocale }: { userId: string; profileShared: boolean; title?: string; titleLocale?: { lang:string; dir:"ltr"|"rtl" } }) {
   const { language, direction } = useBodyQuestLocale();
   const [privacy, hidden, readError, retry, saved, validation, writeError, visibility, savingLabel, saveLabel, loading] = socialProfileCopy[language];
+  const [checkLink,privateOutcome,sharedOutcome]=socialLinkPreviewCopy[language];
   const [fields, setFields] = useState(empty);
   const [loaded, setLoaded] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -45,6 +46,10 @@ export function SocialProfileEditor({ userId, profileShared, title = "Social Med
     })();
     return () => { active = false; };
   }, [userId, attempt]);
+
+  useEffect(()=>{
+    if(error&&typeof error==="object")document.getElementById(`social-${error.platform}`)?.focus();
+  },[error]);
 
   function update(key: SocialPlatform, field: Fields[SocialPlatform]) {
     setError(null);
@@ -89,22 +94,33 @@ export function SocialProfileEditor({ userId, profileShared, title = "Social Med
     <h2 {...titleLocale} id="profile-social-heading" className="flex items-center gap-2 text-xl font-semibold"><Link2 size={20} aria-hidden="true" className="text-accent" /> {title}</h2>
     <p className="text-sm text-muted">{privacy}</p>
     {!profileShared && <p className="text-xs text-accent">{hidden}</p>}
-    {error && <p role="alert" className="text-sm text-red-400">{error==="read" ? readError : error==="write" ? writeError : validation.replace("{name}",SOCIAL[error.platform].label)}</p>}
+    {error && <p id="social-editor-error" role="alert" className="text-sm text-red-400">{error==="read" ? readError : error==="write" ? writeError : validation.replace("{name}",SOCIAL[error.platform].label)}</p>}
     {!loaded && error && <button type="button" className="btn-ghost min-h-11" onClick={() => setAttempt(current => current + 1)}>{retry}</button>}
     {notice && <p role="status" className="text-sm text-accent">{saved}</p>}
     {loaded ? <form onSubmit={event => { event.preventDefault(); void save(); }} className="space-y-3">
       <fieldset disabled={saving} className="space-y-3">
-        {socialKeys.map(key => <div key={key} className="space-y-1">
+        {socialKeys.map(key => {
+          const href=socialUrl(key,socialHandle(key,fields[key].input));
+          const invalid=Boolean(error&&typeof error==="object"&&error.platform===key);
+          const outcome=profileShared&&fields[key].share?sharedOutcome:privateOutcome;
+          return <div key={key} className="space-y-1">
           <label htmlFor={`social-${key}`} className="block text-sm font-semibold">{SOCIAL[key].label}</label>
           <input id={`social-${key}`} dir="ltr" className="field" placeholder={SOCIAL[key].example} value={fields[key].input}
             autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={240}
+            aria-invalid={invalid||undefined} aria-describedby={invalid?"social-editor-error":undefined}
             onChange={event => update(key,{ ...fields[key], input:event.target.value })} />
           <label className="flex items-center gap-2 py-2 text-sm text-muted">
             <input type="checkbox" checked={fields[key].share}
               onChange={event => update(key,{ ...fields[key], share:event.target.checked })} />
             {visibility.replace("{name}",SOCIAL[key].label)}
           </label>
-        </div>)}
+          {href&&<div data-bodyquest-social-link-preview={key} className="grid gap-1 rounded-lg border border-accent/20 p-2 text-xs text-muted">
+            <p>{outcome}</p>
+            <a href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex min-h-11 w-fit items-center gap-1 text-accent underline underline-offset-2 [overflow-wrap:anywhere]">
+              {checkLink.replace("{name}",SOCIAL[key].label)}<ExternalLink size={14} className="shrink-0" aria-hidden="true"/>
+            </a>
+          </div>}
+        </div>;})}
         <button type="submit" className="btn-primary w-full">{saving ? savingLabel : saveLabel}</button>
       </fieldset>
     </form> : !error && <p role="status" className="text-sm text-muted">{loading}</p>}

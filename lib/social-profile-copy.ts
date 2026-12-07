@@ -17,3 +17,17 @@ export const socialProfileCopy = {
   uk: ["Нові посилання спочатку приватні. Щоб показати посилання учасникам, які ввійшли, коли твій профіль спортсмена видимий, познач його та збережи. Щоб припинити поширення, зніми позначку й збережи знову.", "Твого профілю зараз немає в таблиці лідерів. Посилання залишаються приватними.", "Не вдалося завантажити посилання. Нічого не змінено.", "Завантажити повторно", "Налаштування соцмереж збережено.", "Введи ім’я користувача або дійсне посилання на профіль у {name}.", "Не вдалося зберегти зміни. Введені дані залишилися тут.", "Показувати {name} у профілі спортсмена", "Збереження …", "Зберегти посилання та видимість", "Завантаження посилань …"],
   ru: ["Новые ссылки сначала скрыты. Чтобы показать ссылку вошедшим участникам в видимом профиле спортсмена, отметь её и сохрани настройки. Чтобы скрыть ссылку, сними отметку и сохрани снова.", "Твой профиль сейчас не виден в рейтинге. Ссылки остаются закрытыми.", "Не удалось загрузить ссылки. Ничего не изменено.", "Загрузить снова", "Настройки соцсетей сохранены.", "Введи имя пользователя или действительную ссылку на профиль в {name}.", "Не удалось сохранить изменения. Введённые данные остались здесь.", "Показывать {name} в профиле спортсмена", "Сохранение …", "Сохранить ссылки и видимость", "Загрузка ссылок …"],
 } as const satisfies Record<HomeLanguage, SocialCopy>;
+
+type PreviewCopy=readonly [check:string,privateOutcome:string,sharedOutcome:string];
+export const socialLinkPreviewCopy={
+  de:["{name}-Link prüfen","Nach dem Speichern privat","Nach dem Speichern für angemeldete Mitglieder sichtbar"],
+  en:["Check {name} link","Private after saving","Visible to signed-in members after saving"],
+  tr:["{name} bağlantısını kontrol et","Kaydettikten sonra gizli","Kaydettikten sonra giriş yapmış üyelere görünür"],
+  ar:["تحقّق من رابط {name}","خاص بعد الحفظ","يظهر للأعضاء المسجّلين بعد الحفظ"],
+  fr:["Vérifier le lien {name}","Privé après enregistrement","Visible par les membres connectés après enregistrement"],
+  es:["Comprobar el enlace de {name}","Privado después de guardar","Visible para miembros con sesión iniciada después de guardar"],
+  it:["Controlla il link {name}","Privato dopo il salvataggio","Visibile agli iscritti con accesso dopo il salvataggio"],
+  pl:["Sprawdź link {name}","Prywatny po zapisaniu","Widoczny dla zalogowanych członków po zapisaniu"],
+  uk:["Перевірити посилання {name}","Приватне після збереження","Видиме учасникам, які ввійшли, після збереження"],
+  ru:["Проверить ссылку {name}","Скрыта после сохранения","Видна вошедшим участникам после сохранения"],
+} as const satisfies Record<HomeLanguage,PreviewCopy>;
