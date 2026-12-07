@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import {ArenaEnergyForecast} from "@/components/ArenaEnergyEstimate";
 import {ArenaGuideStepTimer} from "@/components/ArenaGuideStepTimer";
 import { ArenaExerciseDetails } from "@/components/ExerciseAnatomy";
 import { ArenaExerciseTechnique } from "@/components/ArenaExerciseTechnique";
@@ -15,7 +14,7 @@ const index = new Map(arenaGuide.map(exercise => [exercise.slug, exercise]));
 
 export type GuidePlanSession={picked:string;running:GuidePlan|null;step:number|null};
 
-export function ArenaGuidePlanPicker({category,language,visiblePlans,age,weight,session,onSessionChange}: {category:GuidePlanCategory;language:HomeLanguage;visiblePlans:GuidePlan[];age:number;weight:number;session?:GuidePlanSession;onSessionChange:(next:GuidePlanSession)=>void}) {
+export function ArenaGuidePlanPicker({category,language,visiblePlans,session,onSessionChange}: {category:GuidePlanCategory;language:HomeLanguage;visiblePlans:GuidePlan[];session?:GuidePlanSession;onSessionChange:(next:GuidePlanSession)=>void}) {
   const [,,,,,,,,choose,list,start,done,back,stepText,previous,next,finish,unavailable,count,practice,completeNote,timingNote]=ARENA_PLAN_COPY[language];
   const duration=(seconds:number)=>arenaPlanDuration(seconds,language);
   const numbers=arenaPlanNumber(language);
@@ -57,7 +56,6 @@ export function ArenaGuidePlanPicker({category,language,visiblePlans,age,weight,
         <p className="font-semibold">{selected.label}</p>
         <p className="text-xs text-accent">Ca. {guidePlanMinutes(selected)} Min. Bewegung · {selected.level}</p>
         <p className="mt-1 text-xs text-muted">Benötigt: {selected.gear}</p>
-        <ArenaEnergyForecast plan={selected} age={age} weight={weight}/>
       </div>
       <ol className="grid list-decimal gap-1 ps-6 text-sm" aria-label={list}>
         {entries.map(({exercise,seconds},i)=><li className="break-words" key={i}>
