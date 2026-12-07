@@ -69,10 +69,27 @@ try{
         if(kind==="offline"){
           await online.getByText(/Online-Datenbank antwortet gerade nicht/).waitFor();
           assert.equal(await online.getByRole("button",{name:"Produkt per Strichcode suchen",exact:true}).isEnabled(),true);
+          await online.getByRole("button",{name:"Nach Produktnamen suchen",exact:true}).click();
+          await page.waitForFunction(()=>document.activeElement?.getAttribute("type")==="search"&&document.activeElement?.closest('[data-bodyquest-product-web-search="foods"]'));
+          assert.equal(await online.getByRole("searchbox").inputValue(),"");
           continue;
         }
         if(kind==="missing"){
           await online.getByText(/Kein passender Eintrag zu diesem Barcode/).waitFor();
+          const manual=online.getByRole("button",{name:"Manuelle Eingabe öffnen",exact:true});
+          await manual.click();
+          await page.waitForFunction(()=>document.activeElement?.id==="health-meal-name");
+          const meal=page.locator("#health-meal-name");
+          const kcal=page.getByRole("spinbutton",{name:"Kalorien (kcal)",exact:true}).filter({visible:true});
+          assert.equal(await meal.inputValue(),"");
+          assert.equal(await kcal.inputValue(),"");
+          await meal.fill("Vorhandener Entwurf");await kcal.fill("42");
+          await manual.click();
+          await page.waitForFunction(()=>document.activeElement?.id==="health-meal-name");
+          assert.equal(await meal.inputValue(),"Vorhandener Entwurf");
+          assert.equal(await kcal.inputValue(),"42");
+          await online.getByRole("textbox",{name:"Strichcode (EAN/GTIN)",exact:true}).fill("");
+          assert.equal(await manual.count(),0);
           continue;
         }
         if(kind==="foreignDrink"||kind==="untaggedBread"){
