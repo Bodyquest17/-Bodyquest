@@ -6,7 +6,7 @@ import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 import { cardioTimerCopy } from "@/lib/arena-cardio-timer-copy";
 
 const durations = [5, 10, 15, 20] as const;
-export function ArenaCardioTimer() {
+export function ArenaCardioTimer({ visible }: { visible: boolean }) {
   const { language, direction } = useBodyQuestLocale();
   const [title, intro, durationLabel, minutesFormat, remainingLabel, readyLabel, runningLabel, pausedLabel,
     finishedLabel, progressLabel, startLabel, pauseLabel, resumeLabel, restartLabel, resetLabel,
@@ -20,7 +20,7 @@ export function ArenaCardioTimer() {
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
-    if (deadline === null) return;
+    if (!visible || deadline === null) return;
     const sync = () => {
       const ms = Math.max(0, deadline - Date.now());
       setRemaining(ms);
@@ -33,7 +33,7 @@ export function ArenaCardioTimer() {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [deadline]);
+  }, [deadline, visible]);
 
   function reset(next = minutes) {
     setDeadline(null);
@@ -53,6 +53,10 @@ export function ArenaCardioTimer() {
     setDeadline(Date.now() + duration);
     setStarted(true);
   }
+
+  // Keep the deadline and paused time while another Arena category is open.
+  // Stop UI updates while hidden; visibility restores time from the deadline.
+  if (!visible) return null;
 
   const total = minutes * 60000;
   const percent = Math.floor(Math.max(0, Math.min(1, (total - remaining) / total)) * 100);

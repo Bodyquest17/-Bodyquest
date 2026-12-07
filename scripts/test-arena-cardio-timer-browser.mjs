@@ -30,7 +30,9 @@ async function run(label,device,locked=false){
     const page=await context.newPage();
     await page.goto(origin+"/arena");
     const categories=page.getByRole("group",{name:"Arena-Kategorien"});
-    await categories.getByRole("button",{name:"Cardio",exact:true}).click();
+    const cardio=categories.getByRole("button",{name:"Cardio",exact:true});
+    const gym=categories.getByRole("button",{name:"Gym",exact:true});
+    await cardio.click();
     const card=page.getByRole("region",{name:"Cardio-Timer",exact:true});
     const timer=card.getByRole("timer",{name:"Verbleibende Zeit"});
     const progress=card.getByRole("progressbar");
@@ -53,10 +55,29 @@ async function run(label,device,locked=false){
     assert.equal(await duration.isDisabled(),true);
     await page.clock.runFor(2000);
     await card.getByText("4:58",{exact:true}).waitFor();
+    await gym.press("Enter");
+    await page.clock.runFor(20);
+    assert.equal(await gym.getAttribute("aria-pressed"),"true");
+    await card.waitFor({state:"detached",timeout:5000});
+    await page.clock.fastForward(3000);
+    await cardio.press("Enter");
+    await page.clock.runFor(20);
+    assert.equal(await cardio.getAttribute("aria-pressed"),"true");
+    await pause.waitFor();
+    await card.getByText("4:55",{exact:true}).waitFor();
+    assert.equal(await duration.getAttribute("aria-pressed"),"true");
     await pause.click();
     await card.getByText("Pausiert.",{exact:true}).waitFor();
+    await gym.press("Enter");
+    await page.clock.runFor(20);
+    assert.equal(await gym.getAttribute("aria-pressed"),"true");
+    await card.waitFor({state:"detached",timeout:5000});
     await page.clock.fastForward(10000);
-    assert.equal((await timer.textContent())?.trim(),"4:58");
+    await cardio.press("Enter");
+    await page.clock.runFor(20);
+    assert.equal(await cardio.getAttribute("aria-pressed"),"true");
+    await card.getByText("Pausiert.",{exact:true}).waitFor();
+    assert.equal((await timer.textContent())?.trim(),"4:55");
 
     if(label==="mobile") {
       const expected = {
@@ -74,13 +95,20 @@ async function run(label,device,locked=false){
         await area.getByRole("button",{name:resume,exact:true}).waitFor();
         assert.equal(await area.getAttribute("lang"),language);
         assert.equal(await area.getAttribute("dir"),language==="ar"?"rtl":"ltr");
-        assert.equal((await area.getByRole("timer").textContent())?.trim(),language==="ar"?"٤:٥٨":"4:58");
+        assert.equal((await area.getByRole("timer").textContent())?.trim(),language==="ar"?"٤:٥٥":"4:55");
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
       }
     }
 
     await card.getByRole("button",{name:"Fortsetzen",exact:true}).click();
-    await page.clock.fastForward(298000);
+    await gym.press("Enter");
+    await page.clock.runFor(20);
+    assert.equal(await gym.getAttribute("aria-pressed"),"true");
+    await card.waitFor({state:"detached",timeout:5000});
+    await page.clock.fastForward(300000);
+    await cardio.press("Enter");
+    await page.clock.runFor(20);
+    assert.equal(await cardio.getAttribute("aria-pressed"),"true");
     await card.getByText("0:00",{exact:true}).waitFor();
     assert.equal(await progress.getAttribute("aria-valuenow"),"100");
     await card.getByRole("button",{name:"Neu starten",exact:true}).click();
@@ -104,7 +132,7 @@ async function run(label,device,locked=false){
     }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     assert.deepEqual(writes,[]);
-    console.log("Cardio flow passed:",label,"duration, start, pause, resume, finish, restart, reset and workout gate; zero API writes.");
+    console.log("Cardio flow passed:",label,"duration, category changes while running, paused and finished, restart, reset and workout gate; zero API writes.");
   }finally{await context.close();}
 }
 try{
