@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="athlete-name athlete-description">
+  <title id="athlete-name">Athlete · Rang II</title>
+  <desc id="athlete-description">Dreieck, ein Blitz</desc>
+  <path d="M32 5 61 54H3Z" fill="#161519" stroke="#F4D691" stroke-width="2.2" stroke-linejoin="round"/>
+  <g fill="none" stroke="#F4D691" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M35 21 24 36h8l-3 11 12-15h-9l3-11Z" fill="#F4D691"/><path d="M16 48h32" opacity=".8"/></g>
+</svg>

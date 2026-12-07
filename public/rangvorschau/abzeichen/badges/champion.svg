@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="champion-name champion-description">
+  <title id="champion-name">Champion · Rang V</title>
+  <desc id="champion-description">Fünfeck, prägnanter Stern</desc>
+  <path d="M32 4 59 23 49 56H15L5 23Z" fill="#161519" stroke="#F4D691" stroke-width="2.2" stroke-linejoin="round"/>
+  <g fill="none" stroke="#F4D691" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m32 15 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1Z" fill="#F4D691"/><path d="M22 52h20"/></g>
+</svg>
