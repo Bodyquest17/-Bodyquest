@@ -1,19 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Clock3, Leaf, Search, Star } from "lucide-react";
 import {
   findMealIdeas, mealCategories, mealPage, mealStyles, readMealFavorites, toggleMealFavorite, type MealCategory, type MealStyle,
 } from "@/lib/healthMealIdeas.mjs";
 
+type TimeBudget = "" | "10" | "20" | "30";
+const selectedBudget = {"":undefined,"10":10,"20":20,"30":30} as const;
+
 const fieldClass = "min-h-11 w-full min-w-0 rounded-lg border border-accent/25 bg-bg px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 
 export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
+  const queryInput = useRef<HTMLInputElement>(null);
+  const favoritesToggle = useRef<HTMLButtonElement>(null);
   const favoritesKey = `bodyquest-meal-favorites-v1:${ownerId}`;
   const [category, setCategory] = useState<MealCategory | "all">("all");
   const [style, setStyle] = useState<MealStyle | "all">("all");
   const [query, setQuery] = useState("");
-  const [quick, setQuick] = useState(false);
+  const [timeBudget, setTimeBudget] = useState<TimeBudget>("");
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
   const [favorites,setFavorites] = useState<string[]>([]);
@@ -25,10 +31,10 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
     catch { setStorageFailed(true); }
     setReady(true);
   },[favoritesKey]);
-  const allMatches = findMealIdeas({ query, category, style, quick });
+  const allMatches = findMealIdeas({ query, category, style, maxMinutes: selectedBudget[timeBudget] });
   const matches = onlyFavorites?allMatches.filter(meal=>favorites.includes(meal.id)):allMatches;
   const result = mealPage(matches, index);
-  const hasFilters = category !== "all" || style !== "all" || query.trim() !== "" || quick || onlyFavorites;
+  const hasFilters = category !== "all" || style !== "all" || query.trim() !== "" || timeBudget !== "" || onlyFavorites;
 
   function resetResults() {
     setIndex(0);
@@ -38,18 +44,21 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
   function goToPage(next: number) {
     setIndex(next);
     setOpen(null);
+    resultsHeading.current?.focus();
   }
 
   function resetFilters() {
     setCategory("all");
     setStyle("all");
-    setQuick(false);
+    setTimeBudget("");
     setOnlyFavorites(false);
     setQuery("");
     resetResults();
+    queryInput.current?.focus();
   }
 
   function toggleFavorite(id:string) {
+    if (onlyFavorites && favorites.includes(id)) favoritesToggle.current?.focus();
     const next=toggleMealFavorite(favorites,id);
     setFavorites(next);
     try { localStorage.setItem(favoritesKey,JSON.stringify(next)); setStorageFailed(false); }
@@ -79,7 +88,7 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
         <label className="text-xs font-semibold" htmlFor="health-meals-query">Rezept oder Zutat suchen</label>
         <div className="relative">
           <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 text-accent" />
-          <input id="health-meals-query" type="search" autoComplete="off" maxLength={100} value={query} placeholder="z. B. Reis, Tofu, Linsen"
+          <input ref={queryInput} id="health-meals-query" type="search" autoComplete="off" maxLength={100} value={query} placeholder="z. B. Reis, Tofu, Linsen"
             className={`${fieldClass} pl-9`} onChange={event => { setQuery(event.target.value); resetResults(); }} />
         </div>
       </div>
@@ -92,17 +101,23 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
             {mealStyles.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </div>
-        <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-accent/25 bg-bg px-2 text-xs">
-          <input type="checkbox" checked={quick} className="h-4 w-4 shrink-0 accent-accent"
-            onChange={event => { setQuick(event.target.checked); resetResults(); }} />
-          Bis 20 Min. Aufwand
-        </label>
+        <div className="grid min-w-0 gap-1.5">
+          <label className="text-xs font-semibold" htmlFor="health-meals-time">Zeitbudget</label>
+          <select id="health-meals-time" className={fieldClass} value={timeBudget}
+            onChange={event => { setTimeBudget(event.target.value as TimeBudget); resetResults(); }}>
+            <option value="">Zeit egal</option>
+            <option value="10">Bis 10 Min.</option>
+            <option value="20">Bis 20 Min.</option>
+            <option value="30">Bis 30 Min.</option>
+          </select>
+        </div>
       </div>
 
+      {timeBudget && <p className="text-xs text-muted">Geschätzte Zubereitungszeit. Rezepte mit Ziehzeit über Nacht sind ausgeblendet.</p>}
       <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted" role="status">{matches.length} {matches.length === 1 ? "Rezept" : "Rezepte"}</p>
         <div className="flex flex-wrap gap-1">
-          <button type="button" aria-pressed={onlyFavorites} onClick={()=>{setOnlyFavorites(value=>!value);resetResults();}}
+          <button ref={favoritesToggle} type="button" aria-pressed={onlyFavorites} onClick={()=>{setOnlyFavorites(value=>!value);resetResults();}}
             disabled={!ready} className={`${onlyFavorites?"btn-primary":"btn-ghost"} min-h-11 gap-1 px-2 text-xs`}>
             <Star size={15} aria-hidden="true"/> Nur gemerkte Rezepte
           </button>
@@ -110,6 +125,9 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
         </div>
       </div>
 
+      <h3 ref={resultsHeading} tabIndex={-1} className="scroll-m-4 rounded text-sm font-semibold focus:outline focus:outline-2 focus:outline-accent">
+        Rezeptauswahl
+      </h3>
       {result.items.length ? (
         <ul className="grid gap-2" aria-label="Passende Rezepte">
           {result.items.map(meal => {
@@ -120,21 +138,21 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
             return (
               <li key={meal.id} className="min-w-0 rounded-xl border border-accent/20 bg-bg">
                 <div className="flex min-w-0 items-center gap-1 pr-1">
-                <h3 className="min-w-0 flex-1">
+                <h4 className="min-w-0 flex-1">
                   <button type="button" aria-expanded={expanded} aria-controls={detailId}
                     onClick={() => setOpen(current => current === meal.id ? null : meal.id)}
                     className="flex min-h-14 w-full items-center justify-between gap-2 rounded-xl p-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
                     <span className="grid min-w-0 gap-1">
                       <span className="break-words text-sm font-semibold">{meal.name}</span>
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                        <span className="inline-flex items-center gap-1"><Clock3 size={13} aria-hidden="true" /> ca. {meal.minutes} Min.{meal.id === "karotten-overnight-oats" ? " + Ziehzeit" : ""}</span>
+                        <span className="inline-flex items-center gap-1"><Clock3 size={13} aria-hidden="true" /> ca. {meal.minutes} Min.{meal.overnight ? " + Ziehzeit" : ""}</span>
                         <span>{categoryLabel}</span>
                         <span className="inline-flex items-center gap-1">{meal.style === "plant" && <Leaf size={13} aria-hidden="true" />}{styleLabel}</span>
                       </span>
                     </span>
                     <ChevronDown size={17} aria-hidden="true" className={`shrink-0 text-accent motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`} />
                   </button>
-                </h3>
+                </h4>
                 <button type="button" disabled={!ready} aria-pressed={favorites.includes(meal.id)}
                   aria-label={`Rezept merken: ${meal.name}`} onClick={()=>toggleFavorite(meal.id)}
                   className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-accent/20 focus-visible:outline focus-visible:outline-accent ${favorites.includes(meal.id)?"text-accent":"text-muted hover:text-paper"}`}>
@@ -151,7 +169,7 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
                     <ol className="list-decimal space-y-1 pl-5 text-muted">
                       {meal.steps.map(step => <li key={step}>{step}</li>)}
                     </ol>
-                    {meal.id === "karotten-overnight-oats" && <p className="text-xs text-muted">Plus Zeit zum Durchziehen über Nacht.</p>}
+                    {meal.overnight && <p className="text-xs text-muted">Plus Zeit zum Durchziehen über Nacht.</p>}
                   </div>}
                 </div>
               </li>

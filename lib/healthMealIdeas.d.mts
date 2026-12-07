@@ -1,4 +1,4 @@
-export type MealCategory = "breakfast" | "main" | "snack";
+export type MealCategory = "breakfast" | "lunch" | "dinner" | "snack";
 export type MealStyle = "plant" | "vegetarian" | "fish" | "meat";
 export type MealIdea = {
   id: string;
@@ -6,6 +6,7 @@ export type MealIdea = {
   category: MealCategory;
   style: MealStyle;
   minutes: number;
+  overnight: boolean;
   ingredients: string[];
   steps: string[];
 };
@@ -18,6 +19,7 @@ export function findMealIdeas(filters?: {
   category?: MealCategory | "all";
   style?: MealStyle | "all";
   quick?: boolean;
+  maxMinutes?: 10 | 20 | 30;
 }): MealIdea[];
 export function mealPage(meals: MealIdea[], index?: number): { items: MealIdea[]; index: number; pages: number };
 export function readMealFavorites(raw: string|null): string[];

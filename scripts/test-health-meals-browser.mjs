@@ -50,8 +50,13 @@ try {
       const rect=heading.getBoundingClientRect();
       return rect.top>=0&&rect.bottom<=innerHeight;
     }),true);
-    assert.equal(await recipe.getByRole("status").innerText(),"34 Rezepte");
-    assert.equal(await recipe.getByRole("heading",{level:3}).count(),4);
+    assert.equal(await recipe.getByRole("status").innerText(),"66 Rezepte");
+    assert.equal(await recipe.getByRole("heading",{level:4}).count(),4);
+    for (const [label, count] of [["Frühstück",16],["Mittagessen",17],["Abendessen",17],["Snacks",16]]) {
+      await recipe.getByRole("button",{name:label,exact:true}).click();
+      assert.equal(await recipe.getByRole("status").innerText(),count+" Rezepte");
+    }
+    await recipe.getByRole("button",{name:"Alle",exact:true}).click();
     assert.equal(await page.getByRole("heading",{name:"Ernährung",exact:true}).isVisible(),false);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
     const before=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith("bodyquest-health:"))));
@@ -60,19 +65,41 @@ try {
     await recipe.getByRole("button",{name:/^Zitronen-Hähnchen-Bowl/}).click();
     assert.equal(await recipe.getByText("50 g Haferflocken").isVisible(),false);
     assert.equal(await recipe.getByText("150 g Hähnchenbrust",{exact:true}).isVisible(),true);
-    await recipe.getByRole("button",{name:"Nächste Rezeptseite"}).click();
-    assert.equal(await recipe.getByText("Seite 2 von 9").isVisible(),true);
+    const nextPage=recipe.getByRole("button",{name:"Nächste Rezeptseite"});
+    if (mode==="desktop") {
+      await nextPage.focus();
+      await page.keyboard.press("Enter");
+    } else await nextPage.tap();
+    assert.equal(await recipe.getByRole("heading",{name:"Rezeptauswahl"}).evaluate(el=>el===document.activeElement && el.getBoundingClientRect().top>=0 && el.getBoundingClientRect().bottom<=innerHeight),true);
+    if (mode==="desktop") {
+      await page.keyboard.press("Tab");
+      assert.equal(await recipe.getByRole("list",{name:"Passende Rezepte"}).getByRole("button").first().evaluate(el=>el===document.activeElement),true);
+    }
+    assert.equal(await recipe.getByText("Seite 2 von 17").isVisible(),true);
     assert.equal(await recipe.getByText("150 g Hähnchenbrust",{exact:true}).isVisible(),false);
-    await recipe.getByRole("button",{name:"Hauptmahlzeit",exact:true}).click();
+    await recipe.getByRole("button",{name:"Mittagessen",exact:true}).click();
     await recipe.getByRole("combobox",{name:"Ernährungsstil"}).selectOption("plant");
-    await recipe.getByRole("checkbox",{name:/Bis 20 Min/}).check();
+    const time=recipe.getByRole("combobox",{name:"Zeitbudget"});
+    await time.selectOption("20");
     await recipe.getByRole("searchbox",{name:"Rezept oder Zutat suchen"}).fill("Erdnuss");
     assert.equal(await recipe.getByRole("status").innerText(),"1 Rezept");
     assert.equal(await recipe.getByRole("button",{name:/^Erdnuss-Soba/}).isVisible(),true);
+    await time.selectOption("10");
+    assert.equal(await recipe.getByRole("status").innerText(),"0 Rezepte");
+    await time.selectOption("30");
+    assert.equal(await recipe.getByRole("status").innerText(),"1 Rezept");
     await recipe.getByRole("searchbox",{name:"Rezept oder Zutat suchen"}).fill("keine-zutat-123");
     assert.equal(await recipe.getByText(/^Keine Treffer/).isVisible(),true);
     await recipe.getByRole("button",{name:"Filter zurücksetzen"}).click();
-    assert.equal(await recipe.getByRole("status").innerText(),"34 Rezepte");
+    assert.equal(await recipe.getByRole("status").innerText(),"66 Rezepte");
+    assert.equal(await recipe.getByRole("searchbox").evaluate(el=>el===document.activeElement),true);
+    await recipe.getByRole("searchbox").fill("Karotten Overnight");
+    await recipe.getByRole("button",{name:/^Karotten-Overnight-Oats/}).waitFor();
+    await time.selectOption("10");
+    assert.equal(await recipe.getByRole("status").innerText(),"0 Rezepte");
+    await recipe.getByText(/^Geschätzte Zubereitungszeit/).waitFor();
+    await recipe.getByRole("button",{name:"Filter zurücksetzen"}).click();
+    assert.equal(await time.inputValue(),"");
     const after=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith("bodyquest-health:"))));
     assert.deepEqual(after,before);
     assert.equal(requests.some(([method])=>!["GET","OPTIONS"].includes(method)),false);
@@ -93,7 +120,7 @@ try {
     assert.equal(await star.evaluate(el=>Math.round(el.getBoundingClientRect().width)),44);
     await favorites.click();
     assert.equal(await recipe.getByRole("status").innerText(),"1 Rezept");
-    await recipe.getByRole("button",{name:"Hauptmahlzeit",exact:true}).click();
+    await recipe.getByRole("button",{name:"Mittagessen",exact:true}).click();
     assert.equal(await recipe.getByRole("status").innerText(),"0 Rezepte");
     await page.reload();
     await recipe.waitFor();
@@ -113,6 +140,7 @@ try {
     assert.equal(await recipe.getByRole("status").innerText(),"1 Rezept");
     await star.click();
     await recipe.getByText(/^Noch keine Rezepte gemerkt/).waitFor();
+    assert.equal(await favorites.evaluate(el=>el===document.activeElement),true);
     assert.deepEqual(await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith("bodyquest-health:")))),before);
     assert.equal(requests.some(([method])=>!["GET","OPTIONS"].includes(method)),false);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
@@ -183,7 +211,7 @@ try {
     assert.equal(requests.some(([method])=>!["GET","OPTIONS"].includes(method)),false);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
     await context.close();
-    console.log(`BodyQuest /health verified ${mode}: navigation, 34 recipes, accordion, pagination, combinable filters, no overflow, deep link/back, favorites isolation and preserved diary.`);
+    console.log(`BodyQuest /health verified ${mode}: navigation, 66 recipes in four meal types, accordion, pagination, combinable filters, no overflow, deep link/back, favorites isolation and preserved diary.`);
   }
 } finally {
   await browser.close();
