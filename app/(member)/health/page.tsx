@@ -699,7 +699,10 @@ export default function HealthPage() {
           {localFoods.length > 4 && <button type="button" className="min-h-11 text-sm font-medium underline underline-offset-2" onClick={() => setFoodCount(foodCount >= localFoods.length ? 4 : foodCount + 4)}>
             {foodCount >= localFoods.length ? "Weniger anzeigen" : "Weitere anzeigen"}
           </button>}
-          {!favoritesOnly && <HealthPublicProductSearch scope="foods" query={foodQuery} barcodeShortcut={barcodeShortcut} onUseDrink={(event,product)=>{
+          {!favoritesOnly && <HealthPublicProductSearch scope="foods" query={foodQuery} barcodeShortcut={barcodeShortcut} onOpenManual={()=>{
+            setMealFormOpen(true);
+            requestAnimationFrame(()=>document.getElementById("health-meal-name")?.focus());
+          }} onUseDrink={(event,product)=>{
             if(event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
             setLexiconDrink(prev=>({product:product.drink??undefined,manualName:product.drink?undefined:product.title,rev:prev.rev+1}));
             chooseView(event,"health-water");

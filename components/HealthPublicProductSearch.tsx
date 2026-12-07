@@ -18,7 +18,7 @@ export function DrinkLabelExtras({extra,upper=[],factor=1,modifiers}:{extra?:Lab
   </dl>;
 }
 
-export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,onUseDrink}:{scope:ProductScope;query:string;onUse:(result:PublicProduct)=>void;barcodeShortcut?:number;onUseDrink?:(event:MouseEvent<HTMLAnchorElement>,result:PublicProduct)=>void}){
+export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,onUseDrink,onOpenManual}:{scope:ProductScope;query:string;onUse:(result:PublicProduct)=>void;barcodeShortcut?:number;onUseDrink?:(event:MouseEvent<HTMLAnchorElement>,result:PublicProduct)=>void;onOpenManual?:()=>void}){
   const [open,setOpen]=useState(false);
   useEffect(()=>{if(barcodeShortcut>0)setOpen(true);},[barcodeShortcut]);
   const handledShortcut=useRef(0);
@@ -41,6 +41,8 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
   const [loading,setLoading]=useState<"barcode"|"words"|null>(null);
   const [drinkMatch,setDrinkMatch]=useState(false);
   const [message,setMessage]=useState("");
+  const [barcodeFallback,setBarcodeFallback]=useState(false);
+  const onlineField=useRef<HTMLInputElement>(null);
   const [page,setPage]=useState(0);
   const [more,setMore]=useState(false);
   const request=useRef<AbortController|null>(null);
@@ -53,13 +55,13 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
   useEffect(()=>{
     request.current?.abort();request.current=null;
     setOnlineQuery(query);
-    setDrinkMatch(false);setResults([]);setPage(0);setMore(false);setSelected("");setConfirmed(false);setLoading(null);setMessage("");
+    setDrinkMatch(false);setResults([]);setPage(0);setMore(false);setSelected("");setConfirmed(false);setLoading(null);setMessage("");setBarcodeFallback(false);
     return ()=>request.current?.abort();
   },[query,scope]);
 
   function editOnlineQuery(value:string){
     request.current?.abort();request.current=null;
-    setOnlineQuery(value);setLoading(null);setDrinkMatch(false);setResults([]);setSelected("");setConfirmed(false);setMessage("");setPage(0);setMore(false);
+    setOnlineQuery(value);setLoading(null);setDrinkMatch(false);setResults([]);setSelected("");setConfirmed(false);setMessage("");setPage(0);setMore(false);setBarcodeFallback(false);
   }
 
   async function search(targetPage:number,code?:string,keepPage=false){
@@ -69,7 +71,7 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
     if(Date.now()-lastSearch.current[type]<(code?1200:6100)){setMessage("Bitte warte einen Moment bis zur nächsten Suche.");return;}
     const controller=new AbortController();
     request.current=controller;lastSearch.current[type]=Date.now();
-    setDrinkMatch(false);setSelected("");setConfirmed(false);setLoading(type);setMessage("");
+    setDrinkMatch(false);setSelected("");setConfirmed(false);setLoading(type);setMessage("");setBarcodeFallback(false);
     if(!keepPage){setResults([]);setPage(0);setMore(false);}
     const timeout=setTimeout(()=>controller.abort(),7500);
     try{
@@ -87,8 +89,10 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
       }
       setDrinkMatch(Boolean(alternate?.products.length));setResults(data.products);setMore(data.more);setPage(code?0:targetPage);
       if(code&&data.products.length===1)setSelected(data.products[0].code);
+      if(code&&!data.products.length)setBarcodeFallback(true);
       if(!data.products.length)setMessage(code?"Kein passender Eintrag zu diesem Barcode. Such nach dem Namen oder trage die Werte vom Etikett ein.":"Auf dieser Seite gibt es keine passenden Produkte. Prüfe Marke und Sorte.");
     }catch{
+      if(request.current===controller&&code)setBarcodeFallback(true);
       if(request.current===controller)setMessage(code?"Barcode erkannt, aber die Online-Datenbank antwortet gerade nicht. Versuch es erneut oder suche nach dem Produktnamen.":keepPage?"Seite konnte nicht geladen werden. Die bisherige Trefferliste bleibt geöffnet. Versuch es erneut.":"Online-Suche gerade nicht erreichbar. Die lokale Suche und eigene Etiketten funktionieren weiter.");
     }finally{
       clearTimeout(timeout);
@@ -101,7 +105,7 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
     <div className="grid gap-2">
       <p className="text-xs text-muted">Nur dein Suchbegriff{canBarcode?" oder Strichcode":""} wird an <a className="underline" href="https://world.openfoodfacts.org/" target="_blank" rel="noreferrer">Open Food Facts</a> gesendet. Keine Mengen, Profile oder Tagebuchdaten. Die Daten stammen aus einer offenen Datenbank. Prüfe sie an deiner Packung.</p>
       <label className="grid min-w-0 gap-1 text-xs font-semibold">Marke oder Produkt online suchen
-        <input type="search" autoComplete="off" maxLength={100} placeholder="Z. B. Alpro Barista"
+        <input ref={onlineField} type="search" autoComplete="off" maxLength={100} placeholder="Z. B. Alpro Barista"
           className="field min-h-11 w-full min-w-0 text-sm" value={onlineQuery} onChange={event=>editOnlineQuery(event.target.value)}
           onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing){event.preventDefault();if(canSearchOnline&&!loading)void search(1);}}}/>
       </label>
@@ -111,14 +115,14 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
       {canBarcode&&<div ref={barcodeSection} id={scope==="foods"?"health-barcode":undefined} tabIndex={scope==="foods"?-1:undefined} className="grid scroll-m-4 gap-1 border-t border-accent/20 pt-2" data-bodyquest-drink-barcode={scope==="drinks"?true:undefined} data-bodyquest-food-barcode={scope==="foods"?true:undefined}>
         {open&&<HealthBarcodeCamera onCode={code=>{
           if(request.current){request.current.abort();request.current=null;setLoading(null);}
-          setBarcode(code);setDrinkMatch(false);setResults([]);setSelected("");setConfirmed(false);setPage(0);setMore(false);
+          setBarcode(code);setBarcodeFallback(false);setDrinkMatch(false);setResults([]);setSelected("");setConfirmed(false);setPage(0);setMore(false);
           void search(1,code);
         }}/>}
         <label className="grid min-w-0 gap-1 text-xs font-semibold">Strichcode (EAN/GTIN)
           <input type="text" inputMode="numeric" autoComplete="off" maxLength={32} placeholder="Ziffern unter dem Strichcode"
             className="field min-h-11 w-full min-w-0 text-sm" value={barcode} onChange={event=>{
               if(request.current){request.current.abort();request.current=null;setLoading(null);}
-              setBarcode(event.target.value);setDrinkMatch(false);setResults([]);setMessage("");setSelected("");setConfirmed(false);setPage(0);setMore(false);
+              setBarcode(event.target.value);setBarcodeFallback(false);setDrinkMatch(false);setResults([]);setMessage("");setSelected("");setConfirmed(false);setPage(0);setMore(false);
             }}/>
         </label>
         {barcode.trim()&&!validCode&&<p className="text-xs text-muted">Der Code muss 8, 12, 13 oder 14 Ziffern und eine gültige Prüfziffer haben.</p>}
@@ -127,6 +131,10 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
         {loading==="barcode"&&<p role="status" className="text-xs text-muted">Barcode wird online gesucht …</p>}
       </div>}
       {message&&<p role="status" className="text-xs text-muted">{message}</p>}
+      {barcodeFallback&&<div className="flex flex-wrap gap-2" role="group" aria-label="Andere Wege nach der Barcodesuche" data-bodyquest-barcode-next-steps>
+        <button type="button" className="btn-ghost min-h-11 text-xs" onClick={()=>onlineField.current?.focus()}>Nach Produktnamen suchen</button>
+        {onOpenManual&&<button type="button" className="btn-ghost min-h-11 text-xs" onClick={onOpenManual}>Manuelle Eingabe öffnen</button>}
+      </div>}
       {results.length>0&&<label className="grid min-w-0 gap-1 text-xs">Online-Ergebnis auswählen
         <select aria-label="Online-Ergebnis auswählen" className="field min-h-11 w-full min-w-0 text-sm" value={selected} disabled={Boolean(loading)}
           onChange={event=>{setSelected(event.target.value);setConfirmed(false)}}>
