@@ -88,7 +88,15 @@ useEffect(()=>{
 function removeFromWorkout(slug:string){
   if(chosen.length===1&&chosen[0].slug===slug){setStarted(false);setRestTimer(initialRestTimer());}
   setChosen(current=>current.filter(exercise=>exercise.slug!==slug));
-  setExerciseTimes(times=>{const next={...times};delete next[slug];return next;});
+  const withoutExercise=<T,>(record:Record<string,T>)=>{
+    if(!Object.hasOwn(record,slug))return record;
+    const next={...record};
+    delete next[slug];
+    return next;
+  };
+  setDone(withoutExercise);
+  setWeights(withoutExercise);
+  setExerciseTimes(withoutExercise);
 }
 function clearDraft(){
   setActive(false);setStarted(false);setChosen([]);setDone({});setWeights({});setExerciseTimes({});setRestTimer(initialRestTimer());setConfirmDiscard(false);
