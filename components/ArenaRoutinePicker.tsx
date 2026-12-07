@@ -5,7 +5,7 @@ import { Check, ListStart } from "lucide-react";
 import { ARENA_PLAN_COPY, ARENA_PLAN_DURATION_COPY, ARENA_PLAN_SEARCH_COPY, ARENA_PLAN_SECTIONS, ARENA_PLAN_RESET_COPY, ARENA_STARTER_FILTER_COPY, arenaPlanDuration, arenaPlanNumber, type ArenaPlanSection } from "@/lib/arena-plan-locale";
 import { homeDirection, type HomeLanguage } from "@/lib/home-locale";
 import {ArenaEnergyForecast} from "@/components/ArenaEnergyEstimate";
-import { ArenaGuidePlanPicker } from "@/components/ArenaGuidePlanPicker";
+import { ArenaGuidePlanPicker, type GuidePlanSession } from "@/components/ArenaGuidePlanPicker";
 import {guidePlanGroups,guidePlanMinutes,type GuidePlanCategory} from "@/lib/arenaGuidePlans.mjs";
 import {arenaGuide} from "@/lib/arenaGuide.mjs";
 import {makeArenaPlanSearchIndex,searchArenaPlans,isArenaStarterPlan} from "@/lib/arenaPlanSearch.mjs";
@@ -44,6 +44,7 @@ function guideFields(item:{label:string;level:string;gear:string;steps:{slug:str
 export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{section:ArenaPlanSection;onSection:(s:ArenaPlanSection)=>void;language:HomeLanguage}) {
   const [summary,intro,group,...labels]=ARENA_PLAN_COPY[language];
   const strength = section==="home"||section==="gym";
+  const [guideSessions,setGuideSessions]=useState<Partial<Record<GuidePlanCategory,GuidePlanSession>>>({});
   const [query,setQuery]=useState("");
   const [maxMinutes,setMaxMinutes]=useState<PlanTime>("all");
   const [starterOnly,setStarterOnly]=useState(false);
@@ -108,7 +109,9 @@ export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{
       </div>
       {strength ? <div dir="ltr" lang="de"><StrengthPlans {...props} available={filtered[section]} filters={strengthFilters[section]}
         onFilters={next=>setStrengthFilters(old=>({...old,[section]:next}))} place={section} key={section}/></div> :
-        <ArenaGuidePlanPicker category={section as GuidePlanCategory} visiblePlans={filtered[section as GuidePlanCategory]} language={language} age={props.age} weight={props.weight} key={section}/>}
+        <ArenaGuidePlanPicker category={section as GuidePlanCategory} visiblePlans={filtered[section as GuidePlanCategory]} language={language} age={props.age} weight={props.weight} key={section}
+          session={guideSessions[section as GuidePlanCategory]}
+          onSessionChange={session=>setGuideSessions(previous=>({...previous,[section]:session}))}/>}
     </div>
   </details>;
 }

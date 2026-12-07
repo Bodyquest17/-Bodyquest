@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {ArenaEnergyForecast} from "@/components/ArenaEnergyEstimate";
 import {ArenaGuideStepTimer} from "@/components/ArenaGuideStepTimer";
 import { ArenaExerciseDetails } from "@/components/ExerciseAnatomy";
@@ -13,18 +13,20 @@ import { cardioPhases, guidePlanGroups, guidePlanMinutes, type GuidePlan, type G
 
 const index = new Map(arenaGuide.map(exercise => [exercise.slug, exercise]));
 
-export function ArenaGuidePlanPicker({category,language,visiblePlans,age,weight}: {category: GuidePlanCategory;language:HomeLanguage;visiblePlans:GuidePlan[];age:number;weight:number}) {
+export type GuidePlanSession={picked:string;running:GuidePlan|null;step:number|null};
+
+export function ArenaGuidePlanPicker({category,language,visiblePlans,age,weight,session,onSessionChange}: {category:GuidePlanCategory;language:HomeLanguage;visiblePlans:GuidePlan[];age:number;weight:number;session?:GuidePlanSession;onSessionChange:(next:GuidePlanSession)=>void}) {
   const [,,,,,,,,choose,list,start,done,back,stepText,previous,next,finish,unavailable,count,practice,completeNote,timingNote]=ARENA_PLAN_COPY[language];
   const duration=(seconds:number)=>arenaPlanDuration(seconds,language);
   const numbers=arenaPlanNumber(language);
   const template=(text:string,values:Record<string,string|number>)=>localizeBodyQuestText(language,text,
     Object.fromEntries(Object.entries(values).map(([key,value])=>[key,typeof value==="number"?numbers.format(value):value])));
   const plans=visiblePlans;
-  const [picked,setPicked] = useState(guidePlanGroups[category][0].id);
-  const [running,setRunning] = useState<GuidePlan|null>(null);
-  const [step,setStep] = useState<number|null>(null);
+  const {picked,running,step}=session??{picked:guidePlanGroups[category][0].id,running:null,step:null};
   const heading = useRef<HTMLHeadingElement>(null);
   const selector = useRef<HTMLSelectElement>(null);
+  const focusFrame=useRef<number|null>(null);
+  useEffect(()=>()=>{if(focusFrame.current!==null)cancelAnimationFrame(focusFrame.current);},[]);
   const selected = running ?? plans.find(plan=>plan.id===picked) ?? plans[0];
   const entries = (selected?.steps??[]).map(entry=>({ ...entry, exercise:index.get(entry.slug) }));
   if (entries.some(entry=>!entry.exercise)) return <p role="status">{unavailable}</p>;
@@ -33,17 +35,20 @@ export function ArenaGuidePlanPicker({category,language,visiblePlans,age,weight}
   const phase = (i: number) => category==="cardio"
     ? cardioPhases[i===0?0:i===entries.length-1?2:1] : null;
   function go(next:number|null) {
-    if(next===null)setRunning(null);
-    if(next===0&&step===null&&selected)setRunning(selected);
-    setStep(next);
-    requestAnimationFrame(() => (next===null ? selector.current??document.getElementById("arena-plan-search") : heading.current)?.focus());
+    if(next!==null&&!selected)return;
+    onSessionChange({picked:selected?.id??picked,running:next===null?null:running??selected??null,step:next});
+    if(focusFrame.current!==null)cancelAnimationFrame(focusFrame.current);
+    focusFrame.current=requestAnimationFrame(() => {
+      focusFrame.current=null;
+      (next===null ? selector.current??document.getElementById("arena-plan-search") : heading.current)?.focus();
+    });
   }
   if(!selected)return <p role="status" data-arena-guide-plans={category}>{template(count,{count:0})}</p>;
-  return <div className="grid gap-2.5" data-arena-guide-plans={category}>
+  return <div className="grid gap-2.5" data-arena-guide-plans={category} data-bodyquest-guide-session={step===null?"selection":"active"}>
     {step===null&&<p className="text-xs text-muted" role="status">{template(count,{count:plans.length})}</p>}
     {step===null&&<label className="grid min-w-0 gap-1 text-sm font-semibold">{choose}
       <select ref={selector} aria-label={choose} className="field min-h-11 w-full min-w-0 text-sm" disabled={step!==null}
-        value={selected.id} onChange={event=>setPicked(event.target.value)}>
+        value={selected.id} onChange={event=>onSessionChange({picked:event.target.value,running:null,step:null})}>
         {plans.map(plan=><option key={plan.id} value={plan.id} lang="de" dir="auto">{plan.label}</option>)}
       </select>
     </label>}
