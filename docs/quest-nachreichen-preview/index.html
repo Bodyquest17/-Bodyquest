@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>BodyQuest · Quest-Nachreichung · Testvorschau</title>
+  <link rel="stylesheet" href="./preview.css">
+  <script type="module" src="./preview.mjs"></script>
+</head>
+<body>
+  <main>
+    <p class="brand">BODYQUEST · TESTVORSCHAU</p>
+    <h1>Quest-Nachweis nachreichen</h1>
+    <p>Nur mit Beispieldaten. Kein Upload, keine Speicherung, keine XP.</p>
+    <label for="actor">Testansicht</label>
+    <select id="actor">
+      <option value="athlete-a">Testkonto A</option>
+      <option value="athlete-b">Testkonto B</option>
+      <option value="reviewer">Prüfung</option>
+    </select>
+    <section id="history" aria-labelledby="archive-title">
+      <h2 id="archive-title">Vergangene Quest-Tage</h2>
+      <label for="quest-day">Quest-Tag</label>
+      <nav aria-label="Quest-Tage">
+        <button type="button" id="previous">Vorheriger Tag</button>
+        <input id="quest-day" type="date">
+        <button type="button" id="next">Nächster Tag</button>
+      </nav>
+      <p class="hint">Quest-Tage richten sich nach der Zeitzone der Zuteilung (Europe/Berlin in dieser Vorschau).</p>
+      <div id="quests"></div>
+      <form id="proof" hidden aria-labelledby="proof-title">
+        <h3 id="proof-title" tabindex="-1">Nachweis vorbereiten</h3>
+        <p id="proof-day" class="hint"></p>
+        <label for="evidence">Beispielnachweis</label>
+        <select id="evidence">
+          <option value="">Bitte auswählen</option>
+          <option value="fixture-photo">Beispielfoto (keine echte Datei)</option>
+          <option value="fixture-training-summary">Beispiel-Trainingsübersicht</option>
+        </select>
+        <label class="check"><input id="attested" type="checkbox"> Ich habe die Quest am ausgewählten Tag erledigt.</label>
+        <p class="hint">Das ist eine Angabe zur Prüfung. Ein Zeitstempel allein bestätigt keine Erledigung.</p>
+        <div class="actions">
+          <button type="submit">Zur Prüfung einreichen</button>
+          <button type="button" id="cancel">Abbrechen</button>
+        </div>
+      </form>
+    </section>
+    <section id="review" aria-labelledby="review-title" hidden>
+      <h2 id="review-title">Nachweise prüfen</h2>
+      <p>Entscheide für den ursprünglichen Quest-Tag. Die Einreichungszeit ist separat.</p>
+      <div id="queue"></div>
+    </section>
+    <p id="message" role="status" tabindex="-1"></p>
+  </main>
+</body>
+</html>
