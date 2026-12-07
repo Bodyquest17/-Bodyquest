@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+const {chromium,devices}=await import(process.env.PLAYWRIGHT_TEST_MODULE??"playwright");
+const origin=process.env.BODYQUEST_TEST_ORIGIN??"http://127.0.0.1:3019";
+const fixture="https://bq-fixture.invalid";
+const uid="11111111-0000-0000-0000-000000000001";
+const profile={id:uid,username:"Fixture",onboarding_done:true,goals_secondary:[],total_xp:0,level:2,weight_kg:80,height_cm:180,age:28,calorie_target:2000,notifications:{}};
+const authUser={id:uid,aud:"authenticated",role:"authenticated",app_metadata:{},user_metadata:{},created_at:"2026-01-01"};
+const session={access_token:"fixture-token",refresh_token:"fixture-refresh",token_type:"bearer",expires_at:Math.floor(Date.now()/1000)+3600,user:authUser};
+const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
+const code="5449000000996";
+const baseProduct={code,product_name_de:"Test Cola",categories_tags:["en:beverages"],countries_tags:["en:germany"],quantity:"330 ml",
+  nutriments:{"energy-kcal_100g":42,fat_100g:0,carbohydrates_100g:10.6,proteins_100g:0}};
+try{
+  for(const [mode,device] of [["desktop",{}],["mobile",{...devices["iPhone 13"],defaultBrowserType:"chromium",viewport:{width:320,height:780}}]]){
+    const context=await browser.newContext({...device,locale:"de-DE",timezoneId:"Europe/Berlin"});
+    const network=[];
+    await context.addInitScript(s=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s)),session);
+    let responseKind="grams";
+    await context.route("**/*",async route=>{
+      const req=route.request(), url=new URL(req.url());
+      if(url.origin===origin)return route.continue();
+      if(url.origin==="https://world.openfoodfacts.org"){
+        assert.equal(url.pathname,"/api/v2/product/"+code);assert.equal(req.method(),"GET");assert.equal(req.postData(),null);
+        for(const key of ["authorization","cookie","referer"])assert.ok(!req.headers()[key]);
+        network.push("barcode");
+        const headers={"access-control-allow-origin":origin};
+        await new Promise(resolve=>setTimeout(resolve,300));
+        if(responseKind==="offline")return route.fulfill({status:503,headers,json:{}});
+        if(responseKind==="missing")return route.fulfill({status:404,headers,json:{status:0}});
+        return route.fulfill({status:200,headers,json:{status:1,code,product:{...baseProduct,nutrition_data_per:responseKind==="grams"?"100g":"100ml"}}});
+      }
+      if(url.origin!==fixture){network.push("unexpected "+url.origin);return route.abort();}
+      const headers={"access-control-allow-origin":origin,"access-control-allow-methods":"*","access-control-allow-headers":"*"};
+      if(req.method()==="OPTIONS")return route.fulfill({status:204,headers});
+      assert.equal(req.method(),"GET");
+      return route.fulfill({status:200,headers,json:url.pathname==="/rest/v1/profiles"?profile:url.pathname==="/auth/v1/user"?authUser:[]});
+    });
+    try{
+      const page=await context.newPage();page.setDefaultTimeout(11000);
+      const online=page.locator('[data-bodyquest-product-web-search="foods"]');
+      const scannerForm=async()=>{
+        await page.goto(origin+"/health#health-food");
+        await page.reload();
+        await page.getByRole("link",{name:"Zum Barcode-Scanner",exact:true}).click();
+        await online.getByRole("textbox",{name:"Strichcode (EAN/GTIN)",exact:true}).fill(code);
+        await online.getByRole("button",{name:"Produkt per Strichcode suchen",exact:true}).click();
+        await online.getByText("Barcode wird online gesucht …",{exact:true}).waitFor();
+      };
+      for(const kind of ["grams","volume","offline","missing"]){
+        responseKind=kind;
+        await scannerForm();
+        if(kind==="offline"){
+          await online.getByText(/Online-Datenbank antwortet gerade nicht/).waitFor();
+          assert.equal(await online.getByRole("button",{name:"Produkt per Strichcode suchen",exact:true}).isEnabled(),true);
+          continue;
+        }
+        if(kind==="missing"){
+          await online.getByText(/Kein passender Eintrag zu diesem Barcode/).waitFor();
+          continue;
+        }
+        await online.getByText(/Als Getränk gefunden/).waitFor();
+        const drink=page.locator("[data-bodyquest-drink-diary]");
+        if(kind==="grams"){
+          await online.getByText(/Es wird nichts umgerechnet oder übernommen/).waitFor();
+          await online.getByRole("link",{name:"Getränkenamen übernehmen und Etikett eintragen",exact:true}).click();
+          assert.equal(await drink.getByRole("textbox",{name:"Getränkename",exact:true}).inputValue(),"Test Cola");
+        }else{
+          const check=online.getByRole("checkbox",{name:/mit meiner Packung abgeglichen/});
+          assert.ok(await online.getByRole("button",{name:"Geprüfte Angaben bei Getränke übernehmen",exact:true}).isDisabled());
+          await check.check();
+          await online.getByRole("link",{name:"Geprüfte Angaben bei Getränke übernehmen",exact:true}).click();
+          await drink.getByText("Übernommen: Test Cola",{exact:true}).waitFor();
+        }
+        assert.equal(await drink.getByRole("textbox",{name:"Getrunkene Menge (ml)",exact:true}).inputValue(),"");
+        assert.ok(await drink.getByRole("button",{name:"Getränk hinzufügen",exact:true}).isDisabled());
+        assert.equal(new URL(page.url()).hash,"#health-water");
+      }
+      assert.deepEqual(network,["barcode","barcode","barcode","barcode"]);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth));
+      console.log("Barcode lookup "+mode+": drink handoff, unit mismatch, explicit confirmation, network failure, missing code and no auto-booking.");
+    }finally{await context.close();}
+  }
+}finally{await browser.close();}

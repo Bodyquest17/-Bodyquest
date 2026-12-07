@@ -290,7 +290,7 @@ export default function HealthPage() {
     }
   }
   const [lexiconSupplement,setLexiconSupplement]=useState<{item?:CatalogSupplement;rev:number}>({rev:0});
-  const [lexiconDrink,setLexiconDrink]=useState<DrinkChoice|undefined>(undefined);
+  const [lexiconDrink,setLexiconDrink]=useState<{product?:DrinkChoice;manualName?:string;rev:number}>({rev:0});
   const [chosenFood, setChosenFood] = useState<Food | null>(null);
   const [mealFormOpen, setMealFormOpen] = useState(false);
   const [foodGrams, setFoodGrams] = useState("100");
@@ -336,7 +336,7 @@ export default function HealthPage() {
   }
   function chooseLexiconDrink(event:MouseEvent<HTMLAnchorElement>, drink?:DrinkChoice) {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
-    setLexiconDrink(drink);
+    setLexiconDrink(prev=>({product:drink,rev:prev.rev+1}));
     chooseView(event,"health-water");
   }
   function fillMeal(meal: Omit<Meal, "id">) {
@@ -699,7 +699,11 @@ export default function HealthPage() {
           {localFoods.length > 4 && <button type="button" className="min-h-11 text-sm font-medium underline underline-offset-2" onClick={() => setFoodCount(foodCount >= localFoods.length ? 4 : foodCount + 4)}>
             {foodCount >= localFoods.length ? "Weniger anzeigen" : "Weitere anzeigen"}
           </button>}
-          {!favoritesOnly && <HealthPublicProductSearch scope="foods" query={foodQuery} barcodeShortcut={barcodeShortcut} onUse={product=>{
+          {!favoritesOnly && <HealthPublicProductSearch scope="foods" query={foodQuery} barcodeShortcut={barcodeShortcut} onUseDrink={(event,product)=>{
+            if(event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+            setLexiconDrink(prev=>({product:product.drink??undefined,manualName:product.drink?undefined:product.title,rev:prev.rev+1}));
+            chooseView(event,"health-water");
+          }} onUse={product=>{
             if(product.food){chooseFood(product.food);return;}
             chooseFood(null);
             setMealLabelDraft(null);setMealMicroDraft(null);setMealName(product.title);
@@ -870,7 +874,7 @@ export default function HealthPage() {
         <p className="text-2xl font-bold" data-bodyquest-hydration-total>{new Intl.NumberFormat("de-DE",{maximumFractionDigits:3}).format(hydrationMl / 1000)} L <span className="text-sm font-normal text-muted">/ {format(WATER_GOAL / 1000)} L</span></p>
         <ProgressBar value={hydrationMl} goal={WATER_GOAL} label="Trinkziel" />
         <p className="text-sm text-muted">Getränke zählen zum Trinkziel. Bekannte Kalorien und Makros fließen direkt in Ernährung ein; bitte nicht zusätzlich als Mahlzeit buchen.</p>
-        <HealthDrinkDiary key={ownerId+":"+date+":"+(lexiconDrink?.name??"")} diary={drinkDiary} initialProduct={lexiconDrink} />
+        <HealthDrinkDiary key={ownerId+":"+date+":"+lexiconDrink.rev} diary={drinkDiary} initialProduct={lexiconDrink.product} initialManualName={lexiconDrink.manualName} />
         {data.waterMl>0&&<div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>Früher erfasstes Wasser: {format(data.waterMl)} ml</span>
           <button type="button" className="btn-ghost min-h-11 px-2 text-xs"

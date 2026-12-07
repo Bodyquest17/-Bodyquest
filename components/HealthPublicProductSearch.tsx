@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useRef,useState,type MouseEvent} from "react";
 import {HealthBarcodeCamera} from "@/components/HealthBarcodeCamera";
 import {normalizeProductBarcode,parsePublicBarcodeProduct,parsePublicProductResults,publicProductBarcodeUrl,publicProductSearchUrl,type ProductScope,type PublicProduct,type LabelExtras,type LabelModifiers} from "@/lib/public-product-search.mjs";
 
@@ -18,7 +18,7 @@ export function DrinkLabelExtras({extra,upper=[],factor=1,modifiers}:{extra?:Lab
   </dl>;
 }
 
-export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0}:{scope:ProductScope;query:string;onUse:(result:PublicProduct)=>void;barcodeShortcut?:number}){
+export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,onUseDrink}:{scope:ProductScope;query:string;onUse:(result:PublicProduct)=>void;barcodeShortcut?:number;onUseDrink?:(event:MouseEvent<HTMLAnchorElement>,result:PublicProduct)=>void}){
   const [open,setOpen]=useState(false);
   useEffect(()=>{if(barcodeShortcut>0)setOpen(true);},[barcodeShortcut]);
   const handledShortcut=useRef(0);
@@ -38,7 +38,8 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0}:
   const [results,setResults]=useState<PublicProduct[]>([]);
   const [selected,setSelected]=useState("");
   const [confirmed,setConfirmed]=useState(false);
-  const [loading,setLoading]=useState(false);
+  const [loading,setLoading]=useState<"barcode"|"words"|null>(null);
+  const [drinkMatch,setDrinkMatch]=useState(false);
   const [message,setMessage]=useState("");
   const [page,setPage]=useState(0);
   const [more,setMore]=useState(false);
@@ -52,13 +53,13 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0}:
   useEffect(()=>{
     request.current?.abort();request.current=null;
     setOnlineQuery(query);
-    setResults([]);setPage(0);setMore(false);setSelected("");setConfirmed(false);setLoading(false);setMessage("");
+    setDrinkMatch(false);setResults([]);setPage(0);setMore(false);setSelected("");setConfirmed(false);setLoading(null);setMessage("");
     return ()=>request.current?.abort();
   },[query,scope]);
 
   function editOnlineQuery(value:string){
     request.current?.abort();request.current=null;
-    setOnlineQuery(value);setLoading(false);setResults([]);setSelected("");setConfirmed(false);setMessage("");setPage(0);setMore(false);
+    setOnlineQuery(value);setLoading(null);setDrinkMatch(false);setResults([]);setSelected("");setConfirmed(false);setMessage("");setPage(0);setMore(false);
   }
 
   async function search(targetPage:number,code?:string){
@@ -68,22 +69,25 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0}:
     if(Date.now()-lastSearch.current[type]<(code?1200:6100)){setMessage("Bitte warte einen Moment bis zur nächsten Suche.");return;}
     const controller=new AbortController();
     request.current=controller;lastSearch.current[type]=Date.now();
-    setResults([]);setSelected("");setPage(0);setMore(false);setConfirmed(false);setLoading(true);setMessage("");
+    setDrinkMatch(false);setResults([]);setSelected("");setPage(0);setMore(false);setConfirmed(false);setLoading(type);setMessage("");
     const timeout=setTimeout(()=>controller.abort(),7500);
     try{
       const response=await fetch(href,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"});
       if(!response.ok&&!(code&&response.status===404))throw Error("search unavailable");
       const raw=response.status===404?null:await response.json();
-      const data=code?parsePublicBarcodeProduct(raw,code,scope==="foods"?"foods":"drinks"):parsePublicProductResults(raw,scope);
+      let data=code?parsePublicBarcodeProduct(raw,code,scope==="foods"?"foods":"drinks"):parsePublicProductResults(raw,scope);
+      const alternate=code&&scope==="foods"&&onUseDrink&&!data.products.length
+        ?parsePublicBarcodeProduct(raw,code,"drinks"):null;
+      if(alternate?.products.length)data=alternate;
       if(request.current!==controller||controller.signal.aborted)return;
-      setResults(data.products);setMore(data.more);setPage(code?0:targetPage);
+      setDrinkMatch(Boolean(alternate?.products.length));setResults(data.products);setMore(data.more);setPage(code?0:targetPage);
       if(code&&data.products.length===1)setSelected(data.products[0].code);
-      if(!data.products.length)setMessage(code?"Zu diesem Code wurde kein passendes Produkt für Deutschland gefunden. Etikett manuell eintragen oder nach dem Namen suchen.":"Auf dieser Seite gibt es keine passenden Produkte. Prüfe Marke und Sorte.");
+      if(!data.products.length)setMessage(code?"Kein passender Eintrag zu diesem Barcode. Such nach dem Namen oder trage die Werte vom Etikett ein.":"Auf dieser Seite gibt es keine passenden Produkte. Prüfe Marke und Sorte.");
     }catch{
-      if(request.current===controller)setMessage("Online-Suche gerade nicht erreichbar. Die lokale Suche und eigene Etiketten funktionieren weiter.");
+      if(request.current===controller)setMessage(code?"Barcode erkannt, aber die Online-Datenbank antwortet gerade nicht. Versuch es erneut oder suche nach dem Produktnamen.":"Online-Suche gerade nicht erreichbar. Die lokale Suche und eigene Etiketten funktionieren weiter.");
     }finally{
       clearTimeout(timeout);
-      if(request.current===controller){request.current=null;setLoading(false);}
+      if(request.current===controller){request.current=null;setLoading(null);}
     }
   }
 
@@ -97,24 +101,25 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0}:
           onKeyDown={event=>{if(event.key==="Enter"&&!event.nativeEvent.isComposing){event.preventDefault();if(canSearchOnline&&!loading)void search(1);}}}/>
       </label>
       {!canSearchOnline&&<p className="text-xs text-muted">Gib für die Namenssuche mindestens zwei Zeichen ein.</p>}
-      <button type="button" className="btn-ghost min-h-11 text-sm" disabled={loading||!canSearchOnline}
-        onClick={()=>void search(1)}>{loading?"Online-Suche läuft …":"Online suchen"}</button>
+      <button type="button" className="btn-ghost min-h-11 text-sm" disabled={Boolean(loading)||!canSearchOnline}
+        onClick={()=>void search(1)}>{loading==="words"?"Online-Suche läuft …":"Online suchen"}</button>
       {canBarcode&&<div ref={barcodeSection} id={scope==="foods"?"health-barcode":undefined} tabIndex={scope==="foods"?-1:undefined} className="grid scroll-m-4 gap-1 border-t border-accent/20 pt-2" data-bodyquest-drink-barcode={scope==="drinks"?true:undefined} data-bodyquest-food-barcode={scope==="foods"?true:undefined}>
         {open&&<HealthBarcodeCamera onCode={code=>{
-          if(request.current){request.current.abort();request.current=null;setLoading(false);}
-          setBarcode(code);setResults([]);setSelected("");setConfirmed(false);setPage(0);setMore(false);
+          if(request.current){request.current.abort();request.current=null;setLoading(null);}
+          setBarcode(code);setDrinkMatch(false);setResults([]);setSelected("");setConfirmed(false);setPage(0);setMore(false);
           void search(1,code);
         }}/>}
         <label className="grid min-w-0 gap-1 text-xs font-semibold">Strichcode (EAN/GTIN)
           <input type="text" inputMode="numeric" autoComplete="off" maxLength={32} placeholder="Ziffern unter dem Strichcode"
             className="field min-h-11 w-full min-w-0 text-sm" value={barcode} onChange={event=>{
-              if(request.current){request.current.abort();request.current=null;setLoading(false);}
-              setBarcode(event.target.value);setResults([]);setMessage("");setSelected("");setConfirmed(false);setPage(0);setMore(false);
+              if(request.current){request.current.abort();request.current=null;setLoading(null);}
+              setBarcode(event.target.value);setDrinkMatch(false);setResults([]);setMessage("");setSelected("");setConfirmed(false);setPage(0);setMore(false);
             }}/>
         </label>
         {barcode.trim()&&!validCode&&<p className="text-xs text-muted">Der Code muss 8, 12, 13 oder 14 Ziffern und eine gültige Prüfziffer haben.</p>}
-        <button type="button" className="btn-ghost min-h-11 text-sm" disabled={loading||!validCode}
-          onClick={()=>{if(validCode)void search(1,validCode);}}>{scope==="foods"?"Lebensmittel":"Getränk"} per Strichcode suchen</button>
+        <button type="button" className="btn-ghost min-h-11 text-sm" disabled={Boolean(loading)||!validCode}
+          onClick={()=>{if(validCode)void search(1,validCode);}}>{scope==="foods"?"Produkt":"Getränk"} per Strichcode suchen</button>
+        {loading==="barcode"&&<p role="status" className="text-xs text-muted">Barcode wird online gesucht …</p>}
       </div>}
       {message&&<p role="status" className="text-xs text-muted">{message}</p>}
       {results.length>0&&<label className="grid min-w-0 gap-1 text-xs">Online-Ergebnis auswählen
@@ -125,8 +130,8 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0}:
         </select>
       </label>}
       {page>0&&(page>1||more)&&<div className="flex flex-wrap gap-2" aria-label="Seiten der Online-Suche">
-        {page>1&&<button type="button" disabled={loading} className="btn-ghost min-h-11 text-xs" onClick={()=>void search(page-1)}>Vorherige Seite</button>}
-        {more&&<button type="button" disabled={loading} className="btn-ghost min-h-11 text-xs" onClick={()=>void search(page+1)}>Weitere Ergebnisse</button>}
+        {page>1&&<button type="button" disabled={Boolean(loading)} className="btn-ghost min-h-11 text-xs" onClick={()=>void search(page-1)}>Vorherige Seite</button>}
+        {more&&<button type="button" disabled={Boolean(loading)} className="btn-ghost min-h-11 text-xs" onClick={()=>void search(page+1)}>Weitere Ergebnisse</button>}
       </div>}
       {product&&<div className="grid gap-1 rounded-lg bg-white/5 p-2.5 text-xs">
         <p className="break-words font-semibold">{product.title} · {product.code}</p>
@@ -135,16 +140,23 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0}:
           Pro {product.basis==="per100ml"?"100 ml":"100 g"}: {(Object.entries(product.partial) as [keyof typeof names,number][]).map(([key,n])=>`${names[key]} ${product.modifiers[key]?product.modifiers[key]+" ":""}${fmt.format(n)} ${key==="kcal"?"kcal":"g"}`).join(" · ")}
         </p>}
         <DrinkLabelExtras extra={product.extra} modifiers={product.modifiers}/>
-        {scope==="drinks"&&product.volumeConflict&&<p data-bodyquest-drink-basis-conflict className="text-muted">Online stehen Werte pro 100 g, die Packungsgröße ist aber in ml angegeben. Prüfe die Einheit auf deiner Packung. Es wird nichts umgerechnet oder übernommen.</p>}
-        {scope==="drinks"&&Object.values(product.modifiers).some(value=>value==="<"||value==="≤")&&<p className="text-muted">Übernehmbare Obergrenzen bleiben bei Portion und Tageswerten als „höchstens“ markiert.</p>}
-        {scope==="drinks"&&Object.values(product.modifiers).some(value=>value==="≈"||value===">"||value==="≥"||value==="?")&&<p className="text-muted">Ungefähre Werte, Mindestwerte oder unklare Angaben werden nicht automatisch übernommen.</p>}
+        {drinkMatch&&<p className="text-muted">Als Getränk gefunden. Du kannst es direkt bei Getränke eintragen.</p>}
+        {(scope==="drinks"||drinkMatch)&&product.volumeConflict&&<p data-bodyquest-drink-basis-conflict className="text-muted">Online stehen Werte pro 100 g, die Packungsgröße ist aber in ml angegeben. Prüfe die Einheit auf deiner Packung. Es wird nichts umgerechnet oder übernommen.</p>}
+        {(scope==="drinks"||drinkMatch)&&Object.values(product.modifiers).some(value=>value==="<"||value==="≤")&&<p className="text-muted">Übernehmbare Obergrenzen bleiben bei Portion und Tageswerten als „höchstens“ markiert.</p>}
+        {(scope==="drinks"||drinkMatch)&&Object.values(product.modifiers).some(value=>value==="≈"||value===">"||value==="≥"||value==="?")&&<p className="text-muted">Ungefähre Werte, Mindestwerte oder unklare Angaben werden nicht automatisch übernommen.</p>}
         {transferable?<label className="flex min-h-11 items-center gap-2">
           <input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/>
           Ich habe Sorte, Einheit und die angezeigten Werte mit meiner Packung abgeglichen.
         </label>:<p className="text-muted">{scope==="supplements"?"Bei Supplements kann die Portion je Packung abweichen. Übernimm die Mikronährstoffe aus deinem Etikett.":"Diese Online-Angaben lassen sich nicht sicher übernehmen. "+(scope==="foods"?"Trage deine Packungswerte manuell ein.":"Du kannst dein Etikett oder nur die Trinkmenge eintragen.")}</p>}
-        <button type="button" className="btn-ghost min-h-11 text-sm" disabled={!!transferable&&!confirmed} onClick={()=>onUse(product)}>
-          {transferable?"Geprüfte Angaben übernehmen":"Produktname zur manuellen Eingabe übernehmen"}
-        </button>
+        {drinkMatch&&onUseDrink
+          ?transferable&&!confirmed
+            ?<button type="button" className="btn-ghost min-h-11 text-sm" disabled>Geprüfte Angaben bei Getränke übernehmen</button>
+            :<a href="#health-water" className="btn-ghost min-h-11 text-sm" onClick={event=>onUseDrink(event,product)}>
+              {transferable?"Geprüfte Angaben bei Getränke übernehmen":"Getränkenamen übernehmen und Etikett eintragen"}
+            </a>
+          :<button type="button" className="btn-ghost min-h-11 text-sm" disabled={!!transferable&&!confirmed} onClick={()=>onUse(product)}>
+            {transferable?"Geprüfte Angaben übernehmen":"Produktname zur manuellen Eingabe übernehmen"}
+          </button>}
       </div>}
       <p className="text-xs text-muted">Online-Daten: <a className="underline" href="https://world.openfoodfacts.org/data" target="_blank" rel="noreferrer">Open Food Facts · ODbL</a>. Der geprüfte BodyQuest-Katalog bleibt davon getrennt.</p>
     </div>

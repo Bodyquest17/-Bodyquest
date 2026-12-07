@@ -59,8 +59,8 @@ export function useDrinkDiary(owner:string,date:string,includeRecent=false) {
   };
 }
 
-export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof useDrinkDiary>;initialProduct?:DrinkChoice}) {
-  const [kind,setKind]=useState<"catalog"|"label"|"unknown">("catalog");
+export function HealthDrinkDiary({diary,initialProduct,initialManualName}:{diary:ReturnType<typeof useDrinkDiary>;initialProduct?:DrinkChoice;initialManualName?:string}) {
+  const [kind,setKind]=useState<"catalog"|"label"|"unknown">(initialManualName?"label":"catalog");
   const [query,setQuery]=useState(initialProduct?.name??"");
   const [brand,setBrand]=useState("");
   const [group,setGroup]=useState("");
@@ -75,7 +75,7 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
   },[kind]);
   const [ml,setMl]=useState("");
   const [grams,setGrams]=useState("");
-  const [name,setName]=useState("");
+  const [name,setName]=useState(initialManualName??"");
   const [label,setLabel]=useState<Partial<Record<keyof NutritionValues,string>>>({});
   const [status,setStatus]=useState("");
   const [repeatKey,setRepeatKey]=useState<string|null>(null);
@@ -143,7 +143,7 @@ export function HealthDrinkDiary({diary,initialProduct}:{diary:ReturnType<typeof
         </div>
       </div>}
     </details>}
-    <details open={initialProduct?true:undefined} className="rounded-xl border border-accent/20 p-3">
+    <details open={initialProduct||initialManualName?true:undefined} className="rounded-xl border border-accent/20 p-3">
       <summary className="min-h-9 cursor-pointer py-1 text-sm font-semibold">Anderes Getränk eintragen</summary>
       <form className="mt-2 grid min-w-0 gap-2" onSubmit={event=>{
         event.preventDefault();
