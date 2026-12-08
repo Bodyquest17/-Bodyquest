@@ -38,11 +38,35 @@ try {
       const monday=planner.getByRole("group",{name:"Montag",exact:true});
       const add=monday.getByRole("button",{name:"Einheit am Montag hinzufügen",exact:true});
       await add.click();
-      await monday.getByLabel("Sportart für Einheit 2 am Montag",{exact:true}).selectOption("strength");
+      const extra=monday.getByLabel("Sportart für Einheit 2 am Montag",{exact:true});
+      await planner.getByRole("button",{name:"Wochenplan speichern",exact:true}).click();
+      await monday.getByRole("alert").waitFor();
+      assert.equal(await monday.getByRole("alert").innerText(),"Wähle eine Sportart oder entferne diese leere Einheit.");
+      assert.equal(await extra.evaluate(el=>el===document.activeElement),true);
+      assert.equal(await extra.getAttribute("aria-invalid"),"true");
+      assert.equal(await planner.getByText("Heute: Montag · Padel um 19:00",{exact:true}).isVisible(),true);
+      await extra.selectOption("strength");
+      assert.equal(await monday.getByRole("alert").count(),0);
       await monday.getByLabel("Uhrzeit für Einheit 2 am Montag",{exact:true}).fill("08:00");
       await add.click();
       await monday.getByLabel("Sportart für Einheit 3 am Montag",{exact:true}).selectOption("boxing");
       const save=planner.getByRole("button",{name:"Wochenplan speichern",exact:true});
+      const original=await page.evaluate(uid=>localStorage.getItem("bodyquest-quest-week:"+uid),uid);
+      await page.evaluate(uid=>{
+        const setItem=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(key,value){
+          if(key==="bodyquest-quest-week:"+uid && document.documentElement.hasAttribute("data-fixture-quota")) throw new DOMException("Test quota","QuotaExceededError");
+          return setItem.call(this,key,value);
+        };
+        document.documentElement.setAttribute("data-fixture-quota","");
+      },uid);
+      await save.click();
+      await planner.getByText(/^Nicht gespeichert\. Der bisherige Stand bleibt/).waitFor();
+      assert.equal(await planner.getByText("Heute: Montag · Padel um 19:00",{exact:true}).isVisible(),true);
+      assert.equal(await monday.getByLabel("Sportart für Einheit 3 am Montag",{exact:true}).inputValue(),"boxing");
+      assert.equal(await save.isVisible(),true);
+      assert.equal(await page.evaluate(uid=>localStorage.getItem("bodyquest-quest-week:"+uid),uid),original);
+      await page.evaluate(()=>document.documentElement.removeAttribute("data-fixture-quota"));
       await save.click();
       await planner.getByText("Heute: Montag · Krafttraining um 08:00 · Padel um 19:00 · Boxen",{exact:true}).waitFor();
       const controls=planner.getByRole("list",{name:"Deine Sportwoche"});
