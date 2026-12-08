@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { formatRest, remainingRest, restPresets } from "../lib/restTimer.mjs";
 
-test("rest presets are short but flexible and extend to two minutes", () => {
-  assert.deepEqual(restPresets, [30, 60, 90, 120]);
+test("rest presets are short but flexible and extend to three minutes", () => {
+  assert.deepEqual(restPresets, [30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180]);
 });
 test("remaining time follows the clock even after a throttled interval", () => {
   assert.equal(remainingRest(31_000, 15_000), 16_000);
