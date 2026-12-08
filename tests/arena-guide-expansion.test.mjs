@@ -5,9 +5,9 @@ import {arenaGuide,findArenaGuide} from "../lib/arenaGuide.mjs";
 import {getArenaMuscles} from "../lib/arenaMuscles.mjs";
 import {getTechniqueClip,sampleTechniquePose} from "../lib/arenaTechniqueClips.mjs";
 
-test("125 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
-  assert.equal(arenaGuideExpansion.length,125);
-  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,125);
+test("128 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
+  assert.equal(arenaGuideExpansion.length,128);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,128);
   assert.equal(new Set(arenaGuide.map(e=>e.name)).size,arenaGuide.length);
   for(const entry of arenaGuideExpansion){
     const clip=getTechniqueClip(entry.slug);
@@ -20,7 +20,7 @@ test("125 new library entries have their own distinct movement, instructions and
     assert.ok(findArenaGuide("all",entry.slug).some(e=>e.slug===entry.slug));
     if(entry.source) assert.equal(new URL(entry.source).protocol,"https:");
   }
-  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,125);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,128);
 });
 
 test("the three variety batches cover fourteen exercises in each intended area, with usable poses and honest anatomy",()=>{

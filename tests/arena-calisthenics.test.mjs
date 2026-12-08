@@ -70,3 +70,32 @@ test("the five new fixed-bar exercises have grounded equipment, clear phases and
   assert.deepEqual(row[0][6],row[1][6]);
   assert.ok(row[1][1][1]<row[0][1][1],"shoulders rise toward the bar");
 });
+
+test("the three new skill guides add push, hanging core and a low support hold without new Workout or XP IDs",()=>{
+  const ids=[
+    "calisthenics-parallel-bar-dip","calisthenics-hanging-knee-raise","calisthenics-tuck-support",
+  ];
+  for (const slug of ids){
+    assert.ok(isArenaCalisthenicsExercise(slug));
+    assert.ok(!starterExercises.some(exercise=>exercise.slug===slug));
+    const guide=arenaGuide.find(exercise=>exercise.slug===slug);
+    assert.ok(guide?.instructions.length>90&&guide?.cue.length>40,slug);
+    assert.match(guide.equipment,/Fest montierte?|Niedrige rutschfeste/,slug);
+    assert.equal(new URL(guide.source).protocol,"https:");
+    const clip=getTechniqueClip(slug);
+    assert.equal(new Set(clip.labels).size,3,slug);
+    assert.equal(new Set(clip.poses.map(pose=>JSON.stringify(pose))).size,3,slug);
+    assert.ok(clip.equipmentPaths.length,slug);
+    for(const poses of [clip.poses,clip.farPoses]){
+      for(const pose of poses){
+        assert.ok(pose.every(([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&x>=20&&x<=240&&y>=22&&y<=198),slug);
+        assert.deepEqual(pose[4],poses[0][4],slug+" loses fixed grip");
+      }
+    }
+    const muscles=getArenaMuscles(slug);
+    for(const target of [...muscles.primary,...muscles.secondary]) assert.ok(muscleLabels[target],target);
+  }
+  assert.ok(getTechniqueClip(ids[0]).poses[1][1][1]>getTechniqueClip(ids[0]).poses[0][1][1],"Dip lowers shoulders");
+  assert.ok(getTechniqueClip(ids[1]).poses[1][5][1]<getTechniqueClip(ids[1]).poses[0][5][1],"knee raises");
+  assert.ok(getTechniqueClip(ids[2]).poses[1][6][1]<getTechniqueClip(ids[2]).poses[0][6][1],"foot leaves floor");
+});

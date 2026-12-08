@@ -17,3 +17,26 @@ test("empty search does not hide exercises; guide category remains authoritative
   assert.deepEqual(findArenaGuide("recovery","nonexistent"),[]);
   assert.deepEqual(findArenaGuide("constructor",""),findArenaGuide("all",""));
 });
+
+test("lexicon search finds established alternate names and equipment without breaking category filters",()=>{
+  const cases=[
+    ["all","pull ups","calisthenics-pull-up"],
+    ["all","hanging knee raises","calisthenics-hanging-knee-raise"],
+    ["all","tuck l sit","calisthenics-tuck-support"],
+    ["all","parallel bar dip","calisthenics-parallel-bar-dip"],
+    ["all","inverted row","calisthenics-low-bar-row"],
+    ["all","dumbbell floor press","floor-press"],
+    ["bodyweight","resistance band rudern","seated-band-row"],
+    ["recovery","cat cow mobility","mobility-cat-cow"],
+    ["recovery","thread the needle","mobility-thread-needle"],
+    ["cardio","jump rope","cardio-basic-jump-rope"],
+    ["regeneration","recovery massageball","recovery-soft-ball-sole"],
+  ];
+  for(const [category,query,slug] of cases){
+    assert.ok(findArenaGuide(category,query).some(entry=>entry.slug===slug),query);
+  }
+  assert.deepEqual(findArenaGuide("cardio","hanging knee raises"),[]);
+  assert.deepEqual(findArenaGuide("cardio","stationary bike").map(x=>x.slug),["stationary-bike"]);
+  assert.deepEqual(findArenaGuide("all","hanging knee raises kurzhantel"),[]);
+  assert.deepEqual(findArenaGuide("all","constructor"),[]);
+});
