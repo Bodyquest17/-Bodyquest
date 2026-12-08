@@ -127,7 +127,7 @@ export function MissionCard({
           </p>
 
           <p className="mt-2 text-sm text-white/80">
-            Dein Foto wurde eingereicht.
+            Dein Nachweis wurde eingereicht.
             Nach der Adminfreigabe erhältst du
             deine XP.
           </p>
