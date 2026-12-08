@@ -17,7 +17,7 @@ const source=readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"u
 const start=source.indexOf("[",source.indexOf(" = ",source.indexOf("export const starterExercises")));
 const workout=JSON.parse(source.slice(start,source.lastIndexOf("]")+1));
 const records=[...workout,...arenaGuide];
-assert.equal(new Set(records.map(e=>e.slug)).size,229);
+assert.equal(new Set(records.map(e=>e.slug)).size,232);
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 const newStrengthSlugs=new Set([...arenaGymFreshMoves,...arenaHomeFreshMoves].map(({exercise})=>exercise.slug));
 const limit=process.env.ARENA_FRESH_STRENGTH==="1"?records.filter(e=>newStrengthSlugs.has(e.slug)):process.env.ARENA_CALISTHENICS==="1"?records.filter(e=>e.slug.startsWith("calisthenics-")):process.env.ARENA_SMOKE==="1"?records.filter(e=>[
@@ -93,6 +93,13 @@ async function run(label,device) {
       if(expectedEffects[entry.slug]) assert.ok(await figure.locator(`[${expectedEffects[entry.slug]}]`).count(),entry.slug);
       if(label==="mobile") assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,entry.slug);
       await details.locator(":scope > summary").click();
+    }
+    if(process.env.ARENA_CALISTHENICS==="1"){
+      const search=page.getByRole("searchbox",{name:"Übungen suchen"});
+      for(const [alias,slug] of [["parallel bar dip","calisthenics-parallel-bar-dip"],["hanging knee raises","calisthenics-hanging-knee-raise"],["tuck l sit","calisthenics-tuck-support"]]){
+        await search.fill(alias);
+        await page.locator(`[data-arena-exercise="${slug}"] > summary`).first().waitFor({timeout:4000});
+      }
     }
     assert.deepEqual(writes,[]);
     console.log(`Arena ${label}: ${limit.length} entries, explanation, anatomy, distinct poses, phase controls, no writes.`);

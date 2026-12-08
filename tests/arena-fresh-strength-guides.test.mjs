@@ -27,5 +27,5 @@ test("adds ten different strength guides with real three-phase diagrams, without
   assert.ok(arenaGymFreshMoves.every(x=>x.exercise.category==="Gym"));
   assert.ok(arenaHomeFreshMoves.every(x=>x.exercise.category==="Zuhause"));
   assert.equal(findArenaGuide("gym","").length,20); // + 30 unchanged starter workout items
-  assert.equal(findArenaGuide("bodyweight","").length,29); // + 30 unchanged starter items
+  assert.equal(findArenaGuide("bodyweight","").length,32); // + 30 unchanged starter items
 });
