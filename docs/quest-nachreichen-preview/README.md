@@ -1,0 +1,11 @@
+# BodyQuest: Quest-Nachreichung als isolierte Vorschau
+
+Diese Vorschau liegt bewusst außerhalb der App-Routen und des öffentlichen Asset-Ordners. Sie verwendet ausschließlich lokale Beispieldaten, akzeptiert keine Dateien und hat keine externe Netzwerk-, Speicher-, Auth- oder XP-Schnittstelle. Rollenwechsel dienen nur dem Test und sind keine echte Autorisierung. Zustand wird beim Neuladen verworfen.
+
+Testen: im Repo-Stamm `node --test tests/late-quest-proof-preview.test.mjs` und `python3 -m http.server 3198 --bind 127.0.0.1 --directory docs/quest-nachreichen-preview`. In der Vorschau einen früheren Quest-Tag öffnen, einen Beispielfall einreichen, Testkonto B und die Prüfrolle wechseln und den Status nach Annahme oder Ablehnung prüfen.
+
+## Anbindung nach separater Abnahme
+
+- Heute werden Aufgaben über `get_today_missions` geladen. `QuestHistoryArchive` liest historische `daily_missions` für das jeweilige Konto; die Uploadfunktion auf `/quests` sucht die Aufgabe derzeit nur unter den heutigen Aufgaben. Der vorhandene Schreibweg `submit_mission_proof` plus privatem Bucket `mission-proofs` darf für alte Tage nicht einfach per UI geöffnet werden. Zuerst seine serverseitigen Regeln und die tatsächlichen Storage-/RLS-Regeln in einem getrennten BodyQuest-Testprojekt verifizieren.
+- Server entscheidet anhand der unveränderlichen Zuordnung (Aufgaben-ID, Konto, Quest-Tag, maßgebliche Zeitzone) und seiner Zeit. Erfinde keine alten Aufgaben und lasse keine Datumsumschreibung zu. Auch bei Monatswechsel, Sommerzeit, einer leeren Seite und zwei Accounts richtig trennen. Upload-Zeit und Prüf-Zeit separat zeigen; Metadaten oder Nutzerbestätigung allein sind kein Beweis.
+- Ein alter Nachweis bleibt privat und ausstehend bis zur Entscheidung durch berechtigte Prüfer. Entscheiden und Duplikatsperre müssen atomar sein; wiederholte Einreichung und Entscheidung dürfen keine zusätzliche Belohnung auslösen. Keine automatische Neubewertung von XP/Streaks, keine Änderung produktiver Datenbanken oder Rollen in diesem Entwurf. Die Vorschau erlaubt nur eine Einreichung pro Zuteilung; ein erneuter Versuch nach Ablehnung und ein etwaiges Nachreichfenster bleiben Produktentscheidungen und ändern nicht den bisherigen Flow für heutige Quests.
