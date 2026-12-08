@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Clock3, RefreshCw, ShieldAlert, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { getSupabase } from "@/lib/supabase";
+import { proofStoragePath } from "@/lib/proofMedia.mjs";
 
 type Proof = {
   id: string;
@@ -24,10 +25,16 @@ export default function AdminHome() {
   const [proofs, setProofs] = useState<Proof[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [viewableVideo, setViewableVideo] = useState<Record<string, string>>({});
+
+  const canApprove = (proof: Proof) => Boolean(proof.image_url && (
+    !proofStoragePath(proof.image_path).video || viewableVideo[proof.id] === proof.image_url
+  ));
 
   const load = useCallback(async () => {
     setLoading(true);
     setMessage("");
+    setViewableVideo({});
 
     try {
       const sb = getSupabase();
@@ -56,20 +63,20 @@ const { data, error } = await sb.rpc(
       for (const proof of data ?? []) {
       
 
+        const { bucket, key } = proofStoragePath(proof.image_path);
         const { data: signed, error: imageError } =
           await sb.storage
-            .from("mission-proofs")
-            .createSignedUrl(proof.image_path, 600);
+            .from(bucket)
+            .createSignedUrl(key, 600);
 
-        if (imageError) throw imageError;
-
+        // One missing/expired signed URL must not hide the rest of the review queue.
         items.push({
           ...proof,
           
 title: proof.title,
 xp: proof.xp,
 
-          image_url: signed?.signedUrl ?? null
+          image_url: imageError ? null : signed?.signedUrl ?? null
         });
       }
 
@@ -88,6 +95,10 @@ xp: proof.xp,
   }, [load]);
 
   async function review(proof: Proof, approve: boolean) {
+    if (!proof.image_url || (approve && !canApprove(proof))) {
+      setMessage("Öffne zuerst den Nachweis, bevor du ihn genehmigst.");
+      return;
+    }
     let reason: string | null = null;
 
     if (!approve) {
@@ -193,7 +204,7 @@ xp: proof.xp,
         <div className="card">
           <p className="font-semibold">Keine offenen Nachweise</p>
           <p className="mt-1 text-sm text-muted">
-            Neue Fotos erscheinen hier, sobald Mitglieder
+            Neue Nachweise erscheinen hier, sobald Mitglieder
             ihre Missionen einreichen.
           </p>
         </div>
@@ -214,7 +225,15 @@ xp: proof.xp,
                 </p>
               </div>
 
-              {proof.image_url ? (
+              {proof.image_url ? proofStoragePath(proof.image_path).video ? (
+                <div className="space-y-2" data-bodyquest-admin-proof-video>
+                  <video controls playsInline preload="none" src={proof.image_url} aria-label={`Videonachweis für ${proof.title}`}
+                    onPlaying={event => { if (event.currentTarget.videoWidth > 0) setViewableVideo(before => ({...before,[proof.id]:proof.image_url!})); }}
+                    onError={() => setViewableVideo(before => { const next={...before};delete next[proof.id];return next; })}
+                    className="max-h-80 w-full rounded-xl bg-black object-contain" />
+                  <p className="text-xs text-muted">Wenn das Video nicht abspielt, nutze einen kompatiblen Browser oder lade die Ansicht neu.</p>
+                </div>
+              ) : (
                 <a
                   href={proof.image_url}
                   target="_blank"
@@ -230,14 +249,14 @@ xp: proof.xp,
                 </a>
               ) : (
                 <p className="text-red-400">
-                  Foto konnte nicht geladen werden.
+                  Nachweis konnte nicht geladen werden. Lade die Ansicht neu.
                 </p>
               )}
 
               <div className="grid grid-cols-2 gap-2">
                 <button
                   className="btn-primary flex items-center justify-center gap-2"
-                  disabled={Boolean(busy)}
+                  disabled={Boolean(busy) || !canApprove(proof)}
                   onClick={() => void review(proof, true)}
                 >
                   <Check className="h-4 w-4" />
@@ -246,7 +265,7 @@ xp: proof.xp,
 
                 <button
                   className="flex items-center justify-center gap-2 rounded-xl border border-red-500/50 p-3 font-semibold text-red-400"
-                  disabled={Boolean(busy)}
+                  disabled={Boolean(busy) || !proof.image_url}
                   onClick={() => void review(proof, false)}
                 >
                   <X className="h-4 w-4" />
