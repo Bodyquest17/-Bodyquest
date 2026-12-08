@@ -14,7 +14,8 @@ import { HealthDrinkDiary, useDrinkDiary } from "@/components/HealthDrinkDiary";
 import { HydrationReminder } from "@/components/HydrationReminder";
 import { HealthCoach, HealthLexicon } from "@/components/HealthLexicon";
 import { HealthSupplementMicroDay } from "@/components/HealthSupplementMicros";
-import { HealthActivityTargets, HealthDailyMacroTargets, useActivityTarget, useDailyMacroTarget } from "@/components/HealthActivityTargets";
+import {budgetFromOwnSavedSteps} from "@/lib/health-saved-step-budget.mjs";
+import { HealthActivityTargets, HealthDailyMacroTargets, useActivityTarget, useDailyMacroTarget, useOwnStepBudget } from "@/components/HealthActivityTargets";
 import {HealthWorkoutEstimates,useWorkoutActivity} from "@/components/HealthWorkoutEstimates";
 import {canEstimateWorkout} from "@/lib/workout-activity.mjs";
 import { activityBudget } from "@/lib/health-activity-targets.mjs";
@@ -144,8 +145,8 @@ function ProgressBar({ value, goal, label }: { value: number; goal: number; labe
     </div>
   );
 }
-function format(n: number) {
-  return n.toLocaleString("de-DE", { maximumFractionDigits: 1 });
+function format(n: number, precision=1) {
+  return n.toLocaleString("de-DE", { maximumFractionDigits: precision });
 }
 
 // Integrierte Basiswerte pro 100 g (ungefähre Durchschnittswerte, keine Markenangaben).
@@ -396,7 +397,14 @@ export default function HealthPage() {
   const ownerId = user?.id ?? "";
   const dayActivity = useActivityTarget(ownerId,date);
   const workoutDiary=useWorkoutActivity(ownerId,date);
-  const activeBudget = activityBudget(dailyTarget,data.steps,creditSteps,dayActivity.value,canEstimateWorkout(age,weight)?workoutDiary.value:null);
+  const firstStepFeature=process.env.NEXT_PUBLIC_BODYQUEST_FIRST_STEP_BUDGET==="1";
+  const stepBudget=useOwnStepBudget(firstStepFeature?ownerId:"",date);
+  const firstStep=Boolean(stepBudget.choice);
+  const trackedSteps=firstStep?(stepBudget.steps?.count??0):data.steps;
+  const workoutsForBudget=canEstimateWorkout(age,weight)?workoutDiary.value:null;
+  const activeBudget=firstStep
+    ?budgetFromOwnSavedSteps({owner:ownerId,day:date,baseline:dailyTarget,steps:stepBudget.steps,choice:stepBudget.choice,manual:dayActivity.value,workouts:workoutsForBudget})
+    :activityBudget(dailyTarget,data.steps,creditSteps,dayActivity.value,workoutsForBudget);
   const {goals:macroGoalStore,supplements:nutritionSupplementStore,microGoals}=useNutritionMacros(ownerId,date);
   const renderSupplementDiary=(fromLexicon=false)=> (<HealthNutritionSupplements key={"food-supplements:"+ownerId+":"+date+":"+(fromLexicon?lexiconSupplement.rev:0)}
           owner={ownerId} date={date} initial={fromLexicon?lexiconSupplement.item:undefined} entries={nutritionSupplementStore.value}
@@ -478,7 +486,13 @@ export default function HealthPage() {
       setMessage("Bitte eine gültige Schrittzahl von 0 bis 200.000 eingeben.");
       return;
     }
-    save({ ...data, steps: n });
+    if(firstStep){
+      if(!stepBudget.ready||!stepBudget.saveSteps(n)){
+        setMessage("Nicht gespeichert. Die bisherige Schrittzahl bleibt.");
+        return;
+      }
+      setMessage("Schritte auf diesem Gerät für dein Konto gespeichert.");
+    } else save({ ...data, steps: n });
     setStepsInput("");
   }
   function saveSleep() {
@@ -605,7 +619,7 @@ export default function HealthPage() {
           {([
             ["health-food",navigation.views["health-calories"],`${fraction.format(eaten)} kcal`,Utensils],
             ["health-water",navigation.views["health-water"],`${new Intl.NumberFormat(language,{maximumFractionDigits:3}).format(hydrationMl/1000)} L`,Droplets],
-            ["health-steps",navigation.views["health-steps"],wholeNumber.format(data.steps),Footprints],
+            ["health-steps",navigation.views["health-steps"],wholeNumber.format(trackedSteps),Footprints],
             ["health-sleep",navigation.views["health-sleep"],`${wholeNumber.format(Math.floor(data.sleepMinutes/60))} h ${wholeNumber.format(data.sleepMinutes%60)} min`,Moon],
           ] as const).map(([id,label,value,Icon]) => <a key={id} href={`#${id}`} onClick={event=>chooseView(event,id)} className="min-w-0 rounded-xl border border-accent/20 bg-accent/5 p-2.5 hover:border-accent/60 focus-visible:outline focus-visible:outline-accent">
             <span className="flex items-center gap-1.5 text-xs text-muted"><Icon size={15} aria-hidden="true" className="shrink-0 text-accent" /><span className="min-w-0 break-words">{label}</span></span>
@@ -798,18 +812,35 @@ export default function HealthPage() {
         {dailyTarget > 0 ? (
           <div className="rounded-xl bg-white/5 p-4">
             <p className="text-sm text-muted">{remaining<0?"Über Tagesziel":"Noch verfügbar"}</p>
-            <p className={`text-3xl font-bold ${remaining < 0 ? "text-red-400" : "text-accent"}`}>{format(Math.abs(remaining))} kcal</p>
-            <p className="text-sm text-muted">Tagesziel {format(activeBudget.budget)} − erfasst {format(eaten)} kcal</p>
+            <p className={`text-3xl font-bold ${remaining < 0 ? "text-red-400" : "text-accent"}`}>{format(Math.abs(remaining),firstStep?2:1)} kcal</p>
+            <p className="text-sm text-muted">Tagesziel {format(activeBudget.budget,firstStep?2:1)} − erfasst {format(eaten)} kcal</p>
           </div>
         ) : <p className="text-sm text-yellow-300">Noch kein Kalorienziel gespeichert. Nutze den Rechner unten.</p>}
-        <label className="flex items-center gap-2 text-sm">
+        {firstStepFeature&&<div className="rounded-xl border border-accent/20 p-3">
+          <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={firstStep} disabled={!stepBudget.ready||(!firstStep&&dailyTarget<=0)} onChange={event=>{
+              if(stepBudget.setEnabled(event.currentTarget.checked,dailyTarget)){setStepsInput("");setMessage("");}
+              else setMessage("Einstellung konnte nicht gespeichert werden.");
+            }}/>
+            Mein Basisziel enthält keine Schritte. Ab dem ersten Schritt anrechnen.
+          </label>
+          <p className="text-xs text-muted">Richtwert: 0,04 kcal je Schritt. Es zählen nur danach für dein Konto auf diesem Gerät gespeicherte Tageswerte. Die bisherige Berechnung pausiert in diesem Modus.</p>
+          {stepBudget.choice&&stepBudget.choice.confirmedBaseline!==dailyTarget&&<div className="py-2">
+            <p role="status" className="text-sm text-muted">Dein Basisziel hat sich geändert. Bis zur neuen Bestätigung werden keine Schritte angerechnet.</p>
+            <button type="button" className="btn-ghost min-h-11 text-sm" disabled={!stepBudget.ready||dailyTarget<=0}
+              onClick={()=>setMessage(stepBudget.setEnabled(true,dailyTarget)?"Neues Basisziel ohne Schritte bestätigt.":"Einstellung konnte nicht gespeichert werden.")}>
+              Neues Basisziel ohne Schritte bestätigen
+            </button>
+          </div>}
+        </div>}
+        {!firstStep&&<><label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={creditSteps} onChange={e => setCreditSteps(e.target.checked)} />
           Zusätzliche Schritte über 6.000 pro Tag anrechnen (Schätzung)
         </label>
-        <p className="text-xs text-muted">0,04 kcal je zusätzlichem Schritt als grobe Schätzung. Standardmäßig aus, um Bewegung nicht doppelt zu zählen.</p>
+        <p className="text-xs text-muted">0,04 kcal je zusätzlichem Schritt als grobe Schätzung. Standardmäßig aus, um Bewegung nicht doppelt zu zählen.</p></>}
         {view==="health-calories"&&<HealthWorkoutEstimates key={"workouts:"+ownerId+":"+date} diary={workoutDiary} age={age} weight={weight}
-          base={dailyTarget} manual={activeBudget.source==="manual"} steps={data.steps} open={workoutEstimateOpen}/>}
-        <HealthActivityTargets key={ownerId+":"+date} base={dailyTarget} summary={activeBudget} value={dayActivity.value}
+          base={dailyTarget} manual={activeBudget.source==="manual"} steps={trackedSteps} open={workoutEstimateOpen}/>}
+        <HealthActivityTargets key={ownerId+":"+date} base={dailyTarget} summary={activeBudget} value={dayActivity.value} firstStep={firstStep}
           ready={dayActivity.ready} onSave={dayActivity.save} />
         <HealthDailyMacroTargets key={"macros:"+ownerId+":"+date} value={dayMacros.value} baseline={usualMacroTargets}
           ready={dayMacros.ready&&macroGoalStore.ready} onSave={dayMacros.save} />
@@ -849,9 +880,10 @@ export default function HealthPage() {
       <div hidden={view!=="health-steps"}>
       <section className="card grid gap-3">
         <h2 id="health-steps" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Footprints className="text-accent" /> Schritte</h2>
-        <p className="text-2xl font-bold">{data.steps.toLocaleString("de-DE")} <span className="text-sm font-normal text-muted">/ {stepGoal.toLocaleString("de-DE")}</span></p>
-        <ProgressBar value={data.steps} goal={stepGoal} label="Schrittziel" />
+        <p className="text-2xl font-bold">{trackedSteps.toLocaleString("de-DE")} <span className="text-sm font-normal text-muted">/ {stepGoal.toLocaleString("de-DE")}</span></p>
+        <ProgressBar value={trackedSteps} goal={stepGoal} label="Schrittziel" />
         <p className="text-sm text-muted">Trage den Tageswert ein, zum Beispiel aus Apple Health. Der neue Wert ersetzt den alten; er wird nicht addiert.</p>
+        {firstStep&&<p className="text-xs text-muted">Ab dem ersten gespeicherten Schritt zählt die Schätzung im Kaloriencoach. Frühere Gerätewerte werden nicht übernommen.</p>}
         <form className="flex gap-2" onSubmit={event => {event.preventDefault();saveSteps();}}>
           <input className={fieldClass} aria-label="Schrittzahl des Tages" type="text" maxLength={14}
             inputMode="numeric" placeholder="z. B. 8.452" value={stepsInput} onChange={e => setStepsInput(e.target.value)} />

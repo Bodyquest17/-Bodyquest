@@ -1,7 +1,8 @@
 "use client";
-import {useEffect,useState} from "react";
+import {useCallback,useEffect,useState} from "react";
 import {activityTargetKey,dailyMacroTargetKey,parseActivityAdjustment,readActivityTarget,readDailyMacroTarget,type DailyMacroTarget,type ActivityTarget,type activityBudget} from "@/lib/health-activity-targets.mjs";
 import {macroGrams,parseNutritionNumber,type GramKey} from "@/lib/health-macros.mjs";
+import {savedStepsKey,stepBudgetChoiceKey,readOwnSavedSteps,readStepBudgetChoice,type StepBudgetChoice,type OwnSteps} from "@/lib/health-saved-step-budget.mjs";
 const fmt=(n:number)=>n.toLocaleString("de-DE");
 const signed=(n:number)=>n>0?`+${fmt(n)}`:fmt(n);
 
@@ -36,6 +37,16 @@ export function useActivityTarget(owner:string,day:string) {
 }
 export function useDailyMacroTarget(owner:string,day:string) {
   return useDaySetting(dailyMacroTargetKey(owner,day),readDailyMacroTarget);
+}
+
+export function useOwnStepBudget(owner:string,day:string) {
+  const parseSteps=useCallback((raw:unknown)=>readOwnSavedSteps(raw,owner,day),[owner,day]);
+  const parseChoice=useCallback((raw:unknown):StepBudgetChoice|null=>readStepBudgetChoice(raw,owner)?{owner,enabled:true,baselineExcludesSteps:true,confirmedBaseline:raw.confirmedBaseline}:null,[owner]);
+  const daily=useDaySetting<OwnSteps|null>(savedStepsKey(owner,day),parseSteps);
+  const choice=useDaySetting<StepBudgetChoice|null>(stepBudgetChoiceKey(owner),parseChoice);
+  return {steps:daily.value,choice:choice.value,ready:daily.ready&&choice.ready,
+    saveSteps:(count:number)=>daily.save({owner,day,count}),
+    setEnabled:(enabled:boolean,baseline:number)=>choice.save(enabled?{owner,enabled:true,baselineExcludesSteps:true,confirmedBaseline:baseline}:null)};
 }
 
 const macroLabels:Record<GramKey,string>={protein:"Eiweiß",carbs:"Kohlenhydrate",fat:"Fett"};
@@ -79,7 +90,7 @@ export function HealthDailyMacroTargets({value,baseline,ready,onSave}:{value:Dai
   </details>;
 }
 
-export function HealthActivityTargets({base,summary,value,ready,onSave}:{base:number;summary:ReturnType<typeof activityBudget>;value:ActivityTarget|null;ready:boolean;onSave:(value:ActivityTarget|null)=>boolean}) {
+export function HealthActivityTargets({base,summary,value,ready,onSave,firstStep=false}:{base:number;firstStep?:boolean;summary:ReturnType<typeof activityBudget>;value:ActivityTarget|null;ready:boolean;onSave:(value:ActivityTarget|null)=>boolean}) {
   const [draft,setDraft]=useState<string|null>(null);
   const [draftReflow,setDraftReflow]=useState<boolean|null>(null);
   const [status,setStatus]=useState("");
@@ -91,7 +102,7 @@ export function HealthActivityTargets({base,summary,value,ready,onSave}:{base:nu
   return <section className="grid gap-2 rounded-xl border border-accent/20 p-3" aria-labelledby="health-activity-targets" data-bodyquest-activity-targets>
     <h3 id="health-activity-targets" tabIndex={-1} className="scroll-m-4 font-semibold">Tagesziel anpassen</h3>
     <p className="text-sm text-muted">{summary.overlap===null?"Schrittbonus ausgesetzt, weil Workout-Schritte nicht getrennt vorliegen.":<>
-      Schritte über 6.000: ca. {fmt(summary.stepEstimate)} kcal geschätzt{summary.stepApplied?" · im Ziel enthalten":" · nicht im Ziel enthalten"}.
+      {firstStep?"Ab dem ersten gespeicherten Schritt":"Schritte über 6.000"}: ca. {fmt(summary.stepEstimate)} kcal geschätzt{summary.stepApplied?" · im Ziel enthalten":" · nicht im Ziel enthalten"}.
       {summary.overlap>0&&<> {fmt(summary.overlap)} Workout-Schritte wurden vorher abgezogen.</>}
     </>}</p>
     {summary.workoutEstimate>0&&<p className="text-sm text-muted">Workouts: ca. {fmt(summary.workoutEstimate)} kcal geschätzt{summary.workoutApplied?" · im Ziel enthalten":" · nicht im Ziel enthalten"}.</p>}
@@ -130,3 +141,4 @@ export function HealthActivityTargets({base,summary,value,ready,onSave}:{base:nu
     </form>
   </section>;
 }
+
