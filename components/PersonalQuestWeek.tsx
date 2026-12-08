@@ -23,6 +23,7 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
   const [status, setStatus] = useState("");
+  const [showMissing, setShowMissing] = useState(false);
   const [editing, setEditing] = useState(false);
   const editorSummary=useRef<HTMLElement>(null);
   const [selectedDay,setSelectedDay]=useState<number|null>(null);
@@ -54,13 +55,15 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
   }, [key]);
 
   function persist(value: Saved, success: string) {
-    setSaved(value);
     try {
       localStorage.setItem(key, JSON.stringify(value));
-      setStatus(success);
     } catch {
-      setStatus("Für diese Ansicht übernommen. Dieser Browser konnte den Plan nicht speichern.");
+      setStatus("Nicht gespeichert. Der bisherige Stand bleibt. Prüfe den Browserspeicher und versuche es erneut.");
+      return false;
     }
+    setSaved(value);
+    setStatus(success);
+    return true;
   }
 
   function change(index:number,entry:number,patch:Partial<WeekUnit>){
@@ -99,6 +102,7 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
     setDraft(saved?.week??sanitizeQuestWeek());
     setCopy(null);setCopyTarget("");setCopyNotice(null);
     setEditing(false);
+    setShowMissing(false);
     setStatus("Ungespeicherte Änderungen verworfen.");
     requestAnimationFrame(()=>editorSummary.current?.focus());
   }
@@ -131,13 +135,18 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
         <summary ref={editorSummary} className="cursor-pointer font-semibold text-accent">{saved ? "Sporttage und Erholung ändern" : "Sporttage und Erholung eintragen"}</summary>
         <form className="mt-3 grid gap-2" onSubmit={event => {
           event.preventDefault();
-          if(draft.some(slot=>slot.more?.some(unit=>!isWeekSport(unit.kind)))){
-            setStatus("Wähle für jede zusätzliche Einheit eine Sportart oder entferne die leere Einheit.");
+          const missingDay=draft.findIndex(slot=>slot.more?.some(unit=>!isWeekSport(unit.kind)));
+          if(missingDay>=0){
+            const entry=(draft[missingDay].more?.findIndex(unit=>!isWeekSport(unit.kind))??0)+1;
+            setShowMissing(true);
+            setStatus("");
+            document.getElementById(`quest-week-sport-${missingDay}-${entry}`)?.focus();
             return;
           }
           const week = sanitizeQuestWeek(draft);
+          if (!persist({ week, check: saved?.check }, "Wochenplan übernommen.")) return;
           setDraft(week);
-          persist({ week, check: saved?.check }, "Wochenplan übernommen.");
+          setShowMissing(false);
           setEditing(false);setCopy(null);setCopyTarget("");setCopyNotice(null);
         }}>
           <p className="text-sm text-muted">Plane bis zu {maxDailyUnits} Einheiten pro Tag, zum Beispiel Krafttraining am Morgen und Padel am Abend. Uhrzeiten sind freiwillig. Ein Ruhetag bleibt frei.</p>
@@ -147,7 +156,10 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
             const repeatedTimes=repeatedWeekStartTimes(slot);
             return <fieldset key={label} id={"quest-week-editor-day-"+index} className="grid min-w-0 scroll-m-4 gap-2 rounded-lg border border-accent/20 p-2">
               <legend className="px-1 text-sm font-semibold">{label}</legend>
-              {units.map((unit,entry)=><div key={entry} className={entry>0?"grid min-w-0 gap-1.5 border-t border-accent/20 pt-2":"grid min-w-0 gap-1.5"}>
+              {units.map((unit,entry)=>{
+                const needsSport=showMissing&&entry>0&&!isWeekSport(unit.kind);
+                const fieldId=`quest-week-sport-${index}-${entry}`;
+                return <div key={entry} className={entry>0?"grid min-w-0 gap-1.5 border-t border-accent/20 pt-2":"grid min-w-0 gap-1.5"}>
                 {units.length>1&&<div className="flex items-center justify-between gap-2 text-xs">
                   <span className="text-muted">Einheit {entry+1}</span>
                   <button type="button" className="btn-ghost min-h-11 px-2 text-xs" aria-label={`Einheit ${entry+1} am ${label} entfernen`} onClick={()=>removeUnit(index,entry)}>Entfernen</button>
@@ -155,7 +167,8 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
                 <div className="grid min-w-0 grid-cols-2 gap-2">
                   <label className="grid min-w-0 gap-1 text-xs text-muted">
                     <span>Sportart</span>
-                    <select aria-label={entry===0?`Sport oder Erholung am ${label}`:`Sportart für Einheit ${entry+1} am ${label}`}
+                    <select id={fieldId} aria-invalid={needsSport||undefined} aria-describedby={needsSport?fieldId+"-error":undefined}
+                      aria-label={entry===0?`Sport oder Erholung am ${label}`:`Sportart für Einheit ${entry+1} am ${label}`}
                       className="field min-h-11 min-w-0 w-full px-1.5" value={unit.kind}
                       onChange={event=>{const kind=event.target.value as WeekActivity;change(index,entry,{kind,...(!isWeekSport(kind)?{time:"",sport:""}:{})});}}>
                       {Object.entries(weekActivities).map(([id,name])=>{
@@ -165,6 +178,7 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
                         return <option value={id} key={id} disabled={placeholder||blocked}>{placeholder?"Sport wählen":name}</option>;
                       })}
                     </select>
+                    {needsSport&&<span id={fieldId+"-error"} role="alert" className="text-accent">Wähle eine Sportart oder entferne diese leere Einheit.</span>}
                   </label>
                   {isWeekSport(unit.kind)&&<label className="grid min-w-0 gap-1 text-xs text-muted">
                     <span>Uhrzeit</span><input aria-label={entry===0?`Uhrzeit am ${label}`:`Uhrzeit für Einheit ${entry+1} am ${label}`}
@@ -201,7 +215,7 @@ export function PersonalQuestWeek({ profile, onReminderChange }: { onReminderCha
                       onClick={()=>applyTransfer("move")}>Auf diesen Tag verschieben</button>
                   </div>
                 </div>}
-              </div>)}
+              </div>})}
               {repeatedTimes.length>0&&<p role="status" className="text-xs text-accent">
                 Mehrere Einheiten starten zur gleichen Uhrzeit: {repeatedTimes.join(", ")} Uhr. Prüfe, ob das so geplant ist.
               </p>}
