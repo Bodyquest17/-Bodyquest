@@ -11,6 +11,8 @@ try{
     const context=await browser.newContext({...device,locale:"de-DE"});
     const writes=[];
     await context.addInitScript(s=>{
+      window.bqVibrations=0;
+      Object.defineProperty(navigator,"vibrate",{value:()=>{window.bqVibrations++;return true;}});
       localStorage.setItem("bodyquest.locale","de");
       localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s));
     },session);
@@ -40,7 +42,7 @@ try{
     await page.goto(origin+"/arena");
     await add();
     await exactButton("Workout starten").click();
-    await timer.getByRole("button",{name:"30 s",exact:true}).click();
+    await timer.getByRole("combobox").selectOption("30");
     await startRest();
     await clock(10_000);
     await exactButton("Zur Übungsauswahl").click();
@@ -68,6 +70,28 @@ try{
     await add();
     await exactButton("Workout starten").click();
     await timeLabel.getByText("1:00",{exact:true}).waitFor();
+    const options=timer.getByRole("combobox");
+    assert.deepEqual(await options.locator("option").evaluateAll(items=>items.map(item=>Number(item.value))),
+      [30,45,60,75,90,105,120,135,150,165,180]);
+    const signal=timer.getByRole("button",{name:"Signal am Pausenende",exact:true});
+    assert.equal(await signal.getAttribute("aria-pressed"),"false");
+    await options.selectOption("180");
+    await startRest();
+    await timeLabel.getByText("3:00",{exact:true}).waitFor();
+    await clock(255_000);
+    await timeLabel.getByText("0:00",{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>window.bqVibrations),0);
+    await options.selectOption("30");
+    await signal.click();
+    assert.equal(await signal.getAttribute("aria-pressed"),"true");
+    await startRest();
+    await clock(285_100);
+    await timeLabel.getByText("0:00",{exact:true}).waitFor();
+    await page.waitForFunction(()=>window.bqVibrations===1);
+    await clock(287_100);
+    assert.equal(await page.evaluate(()=>window.bqVibrations),1);
+    await signal.click();
+    assert.equal(await signal.getAttribute("aria-pressed"),"false");
     assert.deepEqual(writes,[]);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true);
     await context.close();
