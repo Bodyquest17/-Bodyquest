@@ -38,7 +38,30 @@ function fixture(options = {}) {
       if (!p || p.ownerId !== ownerId || p.id !== pendingId || p.expiresAt <= now ||
         (state.binding && state.binding.revokedAt === null)) return false;
       const { id, expiresAt, ...rest } = p;
-      state.binding = { ...rest, optedIn: true };
+      state.binding = { ...rest, id, optedIn: true };
+      state.pending = null;
+      return true;
+    },
+    async readConnectionState({ project, ownerId, now }) {
+      state.counters.status = (state.counters.status ?? 0) + 1;
+      const common = { project, ownerId };
+      const b = state.binding;
+      if (b?.ownerId === ownerId && b.revokedAt === null) {
+        return { ...common, state: "connected", bindingId: b.id, chatId: b.chatId };
+      }
+      const p = state.pending;
+      if (p?.ownerId === ownerId && p.expiresAt > now) {
+        return { ...common, state: "awaiting-confirmation", pendingId: p.id, expiresAt: p.expiresAt,
+          internal: { chatId: p.chatId, tokenHash: state.record.tokenHash } };
+      }
+      return { ...common, state: "disconnected" };
+    },
+    async revokeCurrentBinding({ project, ownerId, expectedBindingId, now }) {
+      const b = state.binding;
+      if (b?.project !== project || b?.ownerId !== ownerId || b?.revokedAt !== null ||
+        b.id !== expectedBindingId || state.owner.active !== true) return false;
+      state.binding = { project, ownerId, id: b.id, revokedAt: now, optedIn: false };
+      state.record = null;
       state.pending = null;
       return true;
     },
@@ -47,7 +70,7 @@ function fixture(options = {}) {
     },
     async claimIfStillEligible({ ownerId, binding, dedupeKey }) {
       if (state.owner?.active !== true || state.binding?.ownerId !== ownerId ||
-        state.binding?.revokedAt !== null || state.binding?.chatId !== binding.chatId ||
+        state.binding?.revokedAt !== null || state.binding?.id !== binding.id || state.binding?.chatId !== binding.chatId ||
         state.queue !== true || state.claimed.has(dedupeKey)) return false;
       state.claimed.add(dedupeKey);
       return true;
@@ -163,4 +186,70 @@ test("unknown delivery outcome retains claim and does not retry or disclose deta
   assert.deepEqual(await f.api.dispatch({ context: schedule }), { status: "unconfirmed" });
   assert.deepEqual(await f.api.dispatch({ context: schedule }), skip);
   assert.equal(f.state.transport.length, 1);
+});
+
+test("owner can see a minimal lifecycle and explicitly revoke; no Telegram message escapes", async () => {
+  const { api, state } = fixture();
+  const context = adminSession;
+  assert.deepEqual(await api.connectionStatus({ context: {}, owner }), skip);
+  assert.equal(state.counters.status, undefined);
+  assert.deepEqual(await api.connectionStatus({ context }), { status: "disconnected" });
+  const { token } = await api.issuePairing({ context });
+  await api.proposePairing({ secret: ingress, update: update(token) });
+  const { id: pendingId, expiresAt } = state.pending;
+  assert.deepEqual(await api.connectionStatus({ context }), { status: "awaiting-confirmation", pendingId, expiresAt });
+  await api.confirmPairing({ context, pendingId, explicitlyOptedIn: true });
+  const { status, bindingId } = await api.connectionStatus({ context });
+  assert.equal(status, "connected");
+  assert.deepEqual(await api.connectionStatus({ context }), { status, bindingId });
+  for (const invalid of [{ context: {} }, { explicitlyDisconnected: "true" }, { bindingId: "987" }]) {
+    assert.deepEqual(await api.revokePairing({ context, bindingId, explicitlyDisconnected: true, ...invalid }), skip);
+  }
+  assert.deepEqual(await api.revokePairing({ context, bindingId, explicitlyDisconnected: true }), { status: "disconnected" });
+  assert.equal(state.binding.chatId, undefined);
+  assert.equal(state.record, null);
+  assert.deepEqual(await api.connectionStatus({ context }), { status: "disconnected" });
+  assert.deepEqual(await api.dispatch({ context: schedule }), skip);
+  assert.equal(state.transport.length, 0);
+});
+
+test("re-pair is explicit and a stale page cannot revoke the newer binding", async () => {
+  const f = fixture();
+  await pair(f);
+  const context = adminSession;
+  const { bindingId } = await f.api.connectionStatus({ context });
+  await f.api.revokePairing({ context, bindingId, explicitlyDisconnected: true });
+  await pair(f);
+  const current = await f.api.connectionStatus({ context });
+  assert.notEqual(current.bindingId, bindingId);
+  assert.deepEqual(await f.api.revokePairing({ context, bindingId, explicitlyDisconnected: true }), skip);
+  assert.deepEqual(await f.api.connectionStatus({ context }), current);
+});
+
+test("bodyquest status never accepts cross-owner, cross-project or expired reads", async () => {
+  for (const snapshot of [
+    { project: "notdienst360", ownerId: owner.id, state: "disconnected" },
+    { project: owner.project, ownerId: "someone-else", state: "disconnected" },
+    { project: owner.project, ownerId: owner.id, state: "awaiting-confirmation",
+      pendingId: "a1b2c3d4-1234-4123-a123-123456789012", expiresAt: 3_600_000 },
+    { project: owner.project, ownerId: owner.id, state: "connected", bindingId: "bad" }
+  ]) {
+    const f = fixture({ wrapDb: db => { db.readConnectionState = async () => snapshot; } });
+    assert.deepEqual(await f.api.connectionStatus({ context: adminSession }), skip);
+  }
+});
+
+test("a revocation racing before dispatch claim yields zero transport calls", async () => {
+  let api;
+  const f = fixture({ wrapDb: db => {
+    const claim = db.claimIfStillEligible;
+    db.claimIfStillEligible = async args => {
+      await api.revokePairing({ context: adminSession, bindingId: args.binding.id, explicitlyDisconnected: true });
+      return claim(args);
+    };
+  } });
+  api = f.api;
+  await pair(f);
+  assert.deepEqual(await api.dispatch({ context: schedule }), skip);
+  assert.equal(f.state.transport.length, 0);
 });
