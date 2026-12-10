@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bell, ChevronRight, Flame, HeartPulse, ImagePlus, Medal, PartyPopper, Swords, Target, Trophy, X } from "lucide-react";
+import { Bell, ChevronRight, Dumbbell, Flame, HeartPulse, ImagePlus, Medal, PartyPopper, Swords, Target, Trophy, X } from "lucide-react";
 import design from "@/components/master-design.module.css";
 import { HomeIntroLoader } from "@/components/HomeIntroLoader";
 import { useDashboardIntro } from "@/lib/use-dashboard-intro";
@@ -213,6 +213,13 @@ export default function DashboardPage() {
           <p className="mt-3 text-sm text-muted">{motivation}</p>
         </div>
       </header>
+
+      <Link href="/arena" data-bodyquest-dashboard-training
+        className="group flex min-h-14 min-w-0 items-center gap-3 rounded-2xl border border-accent/35 bg-gradient-to-br from-accent/[.12] to-surface px-3 py-2.5 text-paper hover:border-accent/70">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent/10 text-accent" aria-hidden="true"><Dumbbell size={21} /></span>
+        <span className="grid min-w-0 flex-1 gap-0.5"><span className="font-semibold">Training öffnen</span><span className="text-xs leading-snug text-muted">Workouts, Vorlagen und Übungsbibliothek</span></span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+      </Link>
 
       {progress?.goal_reached && (
         <section className="card grid gap-3 border border-accent/40" aria-label="Ziel erreicht">
