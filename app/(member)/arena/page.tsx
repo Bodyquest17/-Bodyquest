@@ -10,7 +10,7 @@ import { arenaGuide, findArenaGuide } from "@/lib/arenaGuide.mjs";
 import { isArenaCalisthenicsExercise } from "@/lib/arenaCalisthenics.mjs";
 import { isArenaFocusWorkout } from "@/lib/arenaFocus.mjs";
 import { arenaFocusCopy } from "@/lib/arena-focus-copy";
-import { ArenaRoutinePicker, type ArenaPlanSection } from "@/components/ArenaRoutinePicker";
+import { ArenaRoutinePicker, type ArenaPlanSection, type ArenaPlanSearchHandle } from "@/components/ArenaRoutinePicker";
 import { ArenaCategoryNavigator, ArenaQuickAccess } from "@/components/ArenaNavigator";
 import { arenaDurableDraftKey, arenaWorkoutDraftKey, restoreArenaDurableDraft, restoreArenaWorkoutDraft, sanitizeArenaWorkoutDraft } from "@/lib/arenaWorkoutDraft.mjs";
 import { mergeArenaExercises } from "@/lib/arenaRoutines.mjs";
@@ -33,6 +33,11 @@ const categories = [{id:"all",name:"Alle"},{id:"gym",name:"Gym"},{id:"bodyweight
 // Existing Arena slugs: keep the server-side workout and XP contract unchanged.
 const planSectionsByExerciseCategory: Record<string,ArenaPlanSection> = {bodyweight:"home",gym:"gym",calisthenics:"calisthenics",quick:"home",recovery:"mobility",cardio:"cardio",regeneration:"regeneration"};
 const cardioWorkoutSlugs = new Set(["bodyweight-22", "bodyweight-23", "bodyweight-29", "bodyweight-30"]);
+const findMatchingPlansCopy = {
+  de:"Vorlagen dazu suchen", en:"Find matching plans", tr:"Uygun şablonları ara", ar:"ابحث عن خطط مطابقة",
+  fr:"Chercher des modèles adaptés", es:"Buscar planes relacionados", it:"Cerca schede corrispondenti",
+  pl:"Wyszukaj pasujące plany", uk:"Знайти відповідні плани", ru:"Найти подходящие планы",
+} as const;
 function ArenaContent(){
 const {language,direction}=useBodyQuestLocale();
 const [draftSaved,draftUnavailable,draftSaveOnFinish,draftResume,draftDiscard,draftConfirm,draftExplanation,draftKeep,draftRemove]=arenaDraftCopy[language];
@@ -149,6 +154,14 @@ function clearDraft(){
   setActive(false);setStarted(false);setChosen([]);setDone({});setSetLogs({});setWeights({});setRestTimer(initialRestTimer());setConfirmDiscard(false);
 }
 const workoutHeading = useRef<HTMLHeadingElement>(null);
+const planSearch = useRef<ArenaPlanSearchHandle>(null);
+function findPlansForExerciseSearch(){
+  const term=query.trim().slice(0,100).trimEnd();
+  if(!term||!planSearch.current)return;
+  const section=planSectionsByExerciseCategory[category];
+  if(section)setPlanSection(section);
+  planSearch.current.findPlans(term);
+}
 useEffect(() => {
   if (active) workoutHeading.current?.focus();
 }, [active]);
@@ -248,7 +261,7 @@ if(requestedExercise!==null&&!active) {
 }
 return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold uppercase tracking-widest text-accent">BodyQuest</p><h1 className="font-display text-3xl font-bold">Trainings-Arena</h1><p className="text-sm text-muted">Zusätzlich trainieren – ohne Druck, in deinem Tempo.</p></div>
 {!active&&<ArenaQuickAccess canBuild={!guideOnlyView&&!premium} onResume={started&&hasDraft&&!premium?()=>{setActive(true);setTimerMinimized(false);setMsg("");setConfirmDiscard(false);}:undefined}/>}
-{!active&&<ArenaRoutinePicker key={"routine-picker:"+(ownerId??"anonymous")} language={language} section={planSection} onSection={setPlanSection} ownerId={profile?.onboarding_done?profile.id:null} chosen={chosen} canAdd={Boolean(profile?.onboarding_done) && !premium} onAdd={items=>setChosen(current=>mergeArenaExercises(current,items))}/>}
+{!active&&<ArenaRoutinePicker key={"routine-picker:"+(ownerId??"anonymous")} language={language} section={planSection} onSection={setPlanSection} searchHandle={planSearch} ownerId={profile?.onboarding_done?profile.id:null} chosen={chosen} canAdd={Boolean(profile?.onboarding_done) && !premium} onAdd={items=>setChosen(current=>mergeArenaExercises(current,items))}/>}
 {msg&&<div className="card grid gap-2 border border-accent/30 text-sm"><p role="status">{msg}</p>
   {msg.startsWith("Workout gespeichert!")&&<>
     <Link href="/health#health-calories" className="min-h-11 content-center text-accent underline underline-offset-4">Kalorien und Makros für heute anpassen</Link>
@@ -270,6 +283,7 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
 </section>}
 {!active&&<div id="arena-exercise-tools" className="scroll-m-4 space-y-2">
   <input type="search" className="field" aria-label="Übungen suchen" placeholder="Übung, Muskel oder Gerät" value={query} onChange={e=>{setQuery(e.target.value);setVisibleCount(12);setGuideCount(8);}}/>
+  {query.trim()&&<button type="button" className="btn-ghost min-h-11 w-full text-sm sm:w-auto" lang={language} dir={direction} aria-controls="arena-workout-templates" onClick={findPlansForExerciseSearch}>{findMatchingPlansCopy[language]}</button>}
   <div className="grid gap-1">
     <label htmlFor="arena-muscle-filter" className="text-xs font-semibold text-muted">Muskelgruppe</label>
     <select id="arena-muscle-filter" value={muscle} className="field min-h-11 w-full text-sm" onChange={event=>{setMuscle(event.target.value as MuscleFilter);setVisibleCount(12);setGuideCount(8);}}>
