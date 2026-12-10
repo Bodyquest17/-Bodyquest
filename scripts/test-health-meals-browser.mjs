@@ -114,6 +114,24 @@ try {
     await recipe.getByRole("button",{name:/^Zitronen-Hähnchen-Bowl/}).click();
     assert.equal(await recipe.getByText("50 g Haferflocken").isVisible(),false);
     assert.equal(await recipe.getByText("150 g Hähnchenbrust",{exact:true}).isVisible(),true);
+    const shoppingMeal=mealIdeas.find(meal=>meal.id==="zitronen-haehnchen-bowl");
+    const shoppingExpected=[shoppingMeal.name+" · ca. 1 Portion",...shoppingMeal.ingredients.map(item=>"- "+item)].join("\n");
+    await page.evaluate(() => {
+      Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.copiedRecipeFixture=text;}}});
+    });
+    const copyButton=recipe.getByRole("button",{name:"Zutaten kopieren",exact:true});
+    await copyButton.click();
+    await recipe.getByText("Zutaten kopiert.",{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>window.copiedRecipeFixture),shoppingExpected);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async ()=>{throw new Error("Permission denied");}}});
+    });
+    await copyButton.click();
+    const manual=recipe.getByRole("textbox",{name:"Einkaufsliste zum manuellen Kopieren",exact:true});
+    await manual.waitFor();
+    assert.equal(await manual.inputValue(),shoppingExpected);
+    await page.waitForFunction(()=>document.activeElement?.id==="health-meal-shopping-zitronen-haehnchen-bowl");
+    assert.equal(await manual.evaluate(el=>el.selectionStart===0 && el.selectionEnd===el.value.length),true);
     const nextPage=recipe.getByRole("button",{name:"Nächste Rezeptseite"});
     if (mode==="desktop") {
       await nextPage.focus();
