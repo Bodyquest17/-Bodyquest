@@ -5,9 +5,9 @@ import {arenaGuide,findArenaGuide} from "../lib/arenaGuide.mjs";
 import {getArenaMuscles} from "../lib/arenaMuscles.mjs";
 import {getTechniqueClip,sampleTechniquePose} from "../lib/arenaTechniqueClips.mjs";
 
-test("154 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
-  assert.equal(arenaGuideExpansion.length,154);
-  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,154);
+test("169 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
+  assert.equal(arenaGuideExpansion.length,169);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,169);
   assert.equal(new Set(arenaGuide.map(e=>e.name)).size,arenaGuide.length);
   for(const entry of arenaGuideExpansion){
     const clip=getTechniqueClip(entry.slug);
@@ -20,7 +20,7 @@ test("154 new library entries have their own distinct movement, instructions and
     assert.ok(findArenaGuide("all",entry.slug).some(e=>e.slug===entry.slug));
     if(entry.source) assert.equal(new URL(entry.source).protocol,"https:");
   }
-  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,154);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,169);
 });
 
 test("the three variety batches cover fourteen exercises in each intended area, with usable poses and honest anatomy",()=>{
@@ -62,7 +62,7 @@ test("nine distinct mobility clips preserve the baseline mobility batch",()=>{
     "mobility-90-90-hip-hinge","mobility-shoulder-towel-assisted-reach","mobility-prone-forearm-chest-lift",
     "mobility-seated-chin-glide","mobility-seated-elbow-bend-and-open",
   ];
-  assert.equal(arenaGuide.filter(item=>item.category==="Mobilität").length,42);
+  assert.equal(arenaGuide.filter(item=>item.category==="Mobilität").length,44);
   for(const id of ids){
     const exercise=arenaGuide.find(item=>item.slug===id);
     const clip=getTechniqueClip(id);
@@ -87,7 +87,7 @@ test("sixteen three-phase clips preserve the baseline Cardio batch with distinct
     "cardio-three-point-foot-tap","cardio-two-foot-lateral-line-hop","cardio-controlled-jumping-jack","cardio-v-step-floor",
     "cardio-shallow-water-jog-in-place","cardio-lateral-step-over-platform","cardio-rear-toe-tap-with-reach","cardio-seated-side-knee-and-rib",
   ];
-  assert.equal(arenaGuide.filter(item=>item.category==="Cardio").length,42);
+  assert.equal(arenaGuide.filter(item=>item.category==="Cardio").length,44);
   for(const id of ids){
     const exercise=arenaGuide.find(item=>item.slug===id);
     const clip=getTechniqueClip(id);
@@ -114,7 +114,7 @@ test("nineteen gentle, distinct activities preserve the baseline recovery batch"
     "seated-neck-forward-release","biceps-wall-low-reach","supported-front-shin","standing-hip-flexor-supported","seated-toe-extension",
     "seated-finger-open-close","seated-upper-back-hug","side-lying-rib-reach","prone-resting-breath","supported-arm-pendulum","seated-palm-self-massage","standing-soft-arm-breath",
   ];
-  assert.equal(arenaGuide.filter(item=>item.category==="Regeneration").length,41);
+  assert.equal(arenaGuide.filter(item=>item.category==="Regeneration").length,44);
   for(const [index,suffix] of suffixes.entries()){
     const id="recovery-"+suffix,exercise=arenaGuide.find(item=>item.slug===id),clip=getTechniqueClip(id);
     assert.equal(exercise?.category,"Regeneration",id);
