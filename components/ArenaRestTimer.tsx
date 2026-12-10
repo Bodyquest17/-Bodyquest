@@ -42,7 +42,7 @@ export function ArenaRestTimer({timer,onChange,controlsDisabled=false,nextCue=nu
   const playCue=useCallback((context:AudioContext)=>{
     if(context.state!=="running")return false;
     try {
-      // Short and distinct; respect OS/browser output volume.
+      // Short and distinct; a modest peak still respects OS/browser output volume.
       const tone=context.createOscillator(),gain=context.createGain();
       const at=context.currentTime;
       tone.frequency.setValueAtTime(740,at);
@@ -50,7 +50,7 @@ export function ArenaRestTimer({timer,onChange,controlsDisabled=false,nextCue=nu
       tone.frequency.setValueAtTime(1175,at+.36);
       for(const dt of [0,.18,.36]){
         gain.gain.setValueAtTime(0,at+dt);
-        gain.gain.linearRampToValueAtTime(.14,at+dt+.018);
+        gain.gain.linearRampToValueAtTime(.20,at+dt+.018);
         gain.gain.linearRampToValueAtTime(0,at+dt+.145);
       }
       tone.connect(gain);gain.connect(context.destination);
