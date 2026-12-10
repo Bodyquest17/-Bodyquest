@@ -11,7 +11,7 @@ try{
   const writes=[];
   const externalRequests=[];
   await context.addInitScript(s=>{
-    localStorage.setItem("bodyquest.locale","de");
+    if(!localStorage.getItem("bodyquest.locale")) localStorage.setItem("bodyquest.locale","de");
     localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s));
   },session);
   await context.route("**/*",route=>{
@@ -101,7 +101,7 @@ try{
   assert.ok((await pickPlan.locator("option").allTextContents()).includes("Gym: Bauch & Stabilität für Anfänger"));
   await page.evaluate(()=>localStorage.setItem("bodyquest.locale","ar"));
   await page.reload();
-  await quick.waitFor();
+  await page.locator("[data-arena-quick-muscle][dir=rtl]").waitFor();
   assert.equal(await quick.getAttribute("dir"),"rtl");
   assert.equal(await quick.getAttribute("aria-label"),"مجموعة العضلات");
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true);

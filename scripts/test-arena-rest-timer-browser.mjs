@@ -54,7 +54,8 @@ try{
     await clock(40_000);
     await page.reload();
     await exactButton("Workout fortsetzen").waitFor();
-    assert.equal(await timer.count(),0);
+    assert.equal(await timer.count(),1,"one minimized timer is pinned during exercise selection");
+    assert.equal(await timer.locator("#arena-rest-controls").isVisible(),false);
     await exactButton("Workout fortsetzen").click();
     await timeLabel.getByText("0:20",{exact:true}).waitFor();
     await timer.getByRole("button",{name:"Fortsetzen",exact:true}).click();
