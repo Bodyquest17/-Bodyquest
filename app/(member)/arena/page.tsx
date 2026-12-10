@@ -59,6 +59,14 @@ const [confirmDiscard,setConfirmDiscard]=useState(false);
 const persistedDraft=useRef<string|null>(null);
 const [setLogs,setSetLogs]=useState<Record<string,SetLog>>({});
 const ownerId=profile?.onboarding_done?profile.id:null;
+const finishOwner=useRef(ownerId);
+const finishInFlight=useRef(false);
+const finishRetry=useRef<{owner:string;fingerprint:string;key:string}|null>(null);
+const [finishFeedback,setFinishFeedback]=useState<{status:"saving"|"error";text:string}|null>(null);
+useEffect(()=>{
+  finishOwner.current=ownerId;
+  setFinishFeedback(null);
+},[ownerId]);
 useEffect(()=>{
   if(!ownerId){ setDraftOwner(null); return; }
   let restored=null;
@@ -134,6 +142,8 @@ function removeFromWorkout(slug:string){
   setWeights(withoutExercise);
 }
 function clearDraft(){
+  finishRetry.current=null;
+  setFinishFeedback(null);
   cancelRunningSet();setNextCue(null);setGuidedSlug(null);
   setActive(false);setStarted(false);setChosen([]);setDone({});setSetLogs({});setWeights({});setRestTimer(initialRestTimer());setConfirmDiscard(false);
 }
@@ -178,7 +188,41 @@ const completedSets = chosen.reduce((total, exercise) => total + (done[exercise.
 const completedExercises = chosen.filter(exercise => (done[exercise.slug] ?? 0) > 0).length;
 const hasDraft = chosen.length>0&&(started||completedSets>0||chosen.some(x=>Boolean(weights[x.slug])));
 async function redeem(){setBusy(true);setMsg("");try{const {data,error}=await getSupabase().rpc("arena_redeem_code",{p_code:code.trim()});if(error)throw error;if(!data)throw Error("Code ungültig oder nicht für dieses Konto bestimmt.");setAccess(true);setCode("");setMsg("Dein Zugang wurde freigeschaltet!");}catch(e){setMsg(e instanceof Error?e.message:"Freischaltung fehlgeschlagen");}finally{setBusy(false)}}
-async function finish(){if(!active||premium||busy||runningSetRef.current!==null||completedSets===0)return;setBusy(true);setMsg("");try{const {data,error}=await getSupabase().rpc("arena_complete_session",{p_exercises:chosen.map(x=>({slug:x.slug,sets:done[x.slug]||0,weight_kg:parseSetWeight(weights[x.slug])})),p_idempotency:crypto.randomUUID()});if(error)throw error;setMsg(`Workout gespeichert! +${data?.xp_awarded||0} Arena-XP`);clearDraft();setHistoryRefresh(n=>n+1);}catch(e){setMsg(e instanceof Error?e.message:"Speichern fehlgeschlagen. Bitte Datenbankmigration prüfen.");}finally{setBusy(false)}}
+async function finish(){
+  if(!active||premium||busy||finishInFlight.current||runningSetRef.current!==null||completedSets===0||!ownerId)return;
+  finishInFlight.current=true;
+  setBusy(true);
+  setMsg("");
+  setFinishFeedback({status:"saving",text:"Workout wird gespeichert …"});
+  try {
+    const exercises=chosen.map(x=>({slug:x.slug,sets:done[x.slug]||0,weight_kg:parseSetWeight(weights[x.slug])}));
+    const fingerprint=JSON.stringify(exercises);
+    const previous=finishRetry.current;
+    const key=previous?.owner===ownerId&&previous.fingerprint===fingerprint?previous.key:crypto.randomUUID();
+    finishRetry.current={owner:ownerId,fingerprint,key};
+    const {data,error}=await getSupabase().rpc("arena_complete_session",{p_exercises:exercises,p_idempotency:key});
+    if(error)throw error;
+    if(finishOwner.current!==ownerId)return;
+    finishRetry.current=null;
+    setFinishFeedback(null);
+    const xp=typeof data?.xp_awarded==="number"&&data.xp_awarded>0?data.xp_awarded:0;
+    setMsg(xp>0?`Workout gespeichert! +${xp} Arena-XP`:"Workout gespeichert!");
+    clearDraft();
+    setHistoryRefresh(n=>n+1);
+  } catch(error){
+    if(finishOwner.current!==ownerId)return;
+    const code=typeof error==="object"&&error!==null&&"code" in error?error.code:null;
+    const text=code==="PGRST301"||code==="42501"
+      ?"Speichern nicht möglich. Melde dich erneut an und öffne deinen Entwurf."
+      :code==="PGRST202"||code==="42702"||code==="42883"
+        ?"Das Speichern ist gerade nicht verfügbar. Versuch es später erneut."
+        :"Speichern nicht bestätigt. Prüfe deine Verbindung und versuch es erneut.";
+    setFinishFeedback({status:"error",text:text+" Dein Workout bleibt als Entwurf geöffnet."});
+  } finally{
+    finishInFlight.current=false;
+    setBusy(false);
+  }
+}
 if(loading||ownerId!==draftOwner)return <p className="card">Arena wird geladen…</p>;
 if(requestedExercise!==null&&!active) {
   if(!profile?.onboarding_done) return <p className="card">Bitte melde dich an oder vervollständige dein Profil, um die Übung anzusehen.</p>;
@@ -259,7 +303,17 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
     setDone(current=>({...current,[x.slug]:count-1}));
   }}
 />:<div className="mt-2 flex items-center gap-2"><button type="button" className="btn-ghost min-h-11 min-w-11" aria-label={`Einen Satz abziehen: ${x.name}`} disabled={busy||runningSet!==null||!(done[x.slug]>0)} onClick={()=>setDone(d=>({...d,[x.slug]:Math.max(0,(d[x.slug]||0)-1)}))}>−</button><span className="min-w-20 text-center">{done[x.slug]||0} {done[x.slug]===1?"Satz":"Sätze"}</span><button type="button" className="btn-primary min-h-11 min-w-11" aria-label={`Einen Satz hinzufügen: ${x.name}`} disabled={busy||runningSet!==null||done[x.slug]>=20} onClick={()=>setDone(d=>({...d,[x.slug]:Math.min(20,(d[x.slug]||0)+1)}))}>+</button></div>}
-{x.category==="gym"&&repSuggestion(x.reps)===null&&<input className="field mt-2" type="number" min="0" max="1000" step="0.5" disabled={busy} aria-label={`Gewicht in kg: ${x.name}`} placeholder="Gewicht in kg (optional)" value={weights[x.slug]||""} onChange={e=>setWeights(w=>({...w,[x.slug]:e.target.value}))}/>}</div>}/><button className="btn-primary w-full" disabled={busy||premium||runningSet!==null||completedSets===0} onClick={()=>void finish()}>Workout abschließen</button><button className="btn-ghost w-full" disabled={busy||runningSet!==null} onClick={()=>setActive(false)}>Zur Übungsauswahl</button></section>:<>{!guideOnlyView&&<><section className="card space-y-3"><h2 className="font-semibold">Mein Workout ({chosen.length} Übungen)</h2>{hasDraft&&<p {...draftLocale} className="text-sm text-muted">{draftStorageOK?(language==="de"?"Workout-Entwurf auf diesem Gerät gespeichert.":draftSaved):draftUnavailable} {draftSaveOnFinish}</p>}<div className="flex flex-wrap gap-2">{chosen.map(x=><button className="rounded-lg border border-white/20 px-3 py-2 text-sm" key={x.slug} onClick={()=>removeFromWorkout(x.slug)}>{x.name} ×</button>)}</div><button {...(hasDraft?draftLocale:{})} className="btn-primary w-full [overflow-wrap:anywhere]" disabled={!chosen.length||premium} onClick={()=>{setStarted(true);setActive(true);setTimerMinimized(false);setMsg("");setConfirmDiscard(false)}}>{hasDraft?draftResume:"Workout starten"}</button>{hasDraft&&(!confirmDiscard?<button {...draftLocale} type="button" className="btn-ghost w-full text-sm [overflow-wrap:anywhere]" onClick={()=>setConfirmDiscard(true)}>{draftDiscard}</button>:<div {...draftLocale} className="space-y-2" role="group" aria-label={draftConfirm}><p className="text-xs text-muted">{draftExplanation}</p><div className="flex flex-wrap gap-2"><button type="button" className="btn-ghost text-sm" onClick={()=>setConfirmDiscard(false)}>{draftKeep}</button><button type="button" className="btn-ghost text-sm" onClick={clearDraft}>{draftRemove}</button></div></div>)}{!premium&&!chosen.length&&<p className="text-xs text-muted">Wähle unten mindestens eine Übung mit „+ Zum Workout“. Im Cardio-Tab kannst du den Timer ohne Übung starten.</p>}{premium&&<p className="text-xs text-muted">Eigene Workouts werden nach der Freischaltung verfügbar. Einzelübungen kannst du weiterhin ansehen.</p>}</section><div className="grid gap-3 sm:grid-cols-2">{visible.slice(0,visibleCount).map(x=><article className="card space-y-2 border border-white/10" key={x.slug}><div className="flex justify-between gap-2"><h3 className="font-semibold">{x.name}</h3><span className="text-xs text-accent">{x.difficulty}</span></div><p className="text-xs text-muted">{x.muscle} · {x.equipment}</p><p className="text-sm">{x.sets} × {x.reps}</p><ArenaExerciseDetails directLink slug={x.slug} label="Technik, Sicherheit & Muskeln" className="text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails><button className="btn-ghost w-full" disabled={premium} onClick={()=>{if(chosen.some(y=>y.slug===x.slug))removeFromWorkout(x.slug);else setChosen(c=>c.some(y=>y.slug===x.slug)?c:[...c,x]);}}>{chosen.some(y=>y.slug===x.slug)?"Entfernen":"+ Zum Workout"}</button></article>)}</div>
+{x.category==="gym"&&repSuggestion(x.reps)===null&&<input className="field mt-2" type="number" min="0" max="1000" step="0.5" disabled={busy} aria-label={`Gewicht in kg: ${x.name}`} placeholder="Gewicht in kg (optional)" value={weights[x.slug]||""} onChange={e=>setWeights(w=>({...w,[x.slug]:e.target.value}))}/>}</div>}/><div className="grid gap-2">
+  <button type="button" className="btn-primary w-full" aria-describedby="arena-finish-feedback" aria-busy={finishFeedback?.status==="saving"}
+    disabled={busy||premium||runningSet!==null||completedSets===0} onClick={()=>void finish()}>
+    {finishFeedback?.status==="saving"?"Workout wird gespeichert …":"Workout abschließen"}
+  </button>
+  <p id="arena-finish-feedback" role="status" aria-live="polite" className={`text-sm ${finishFeedback?.status==="error"?"text-amber-200":"text-muted"}`}>
+    {finishFeedback?.status==="saving"?finishFeedback.text:runningSet!==null
+      ?"Beende oder brich zuerst den laufenden Satz ab."
+      :finishFeedback?.text??(completedSets===0?"Erfasse mindestens einen abgeschlossenen Satz.":"")}
+  </p>
+</div><button className="btn-ghost w-full" disabled={busy||runningSet!==null} onClick={()=>setActive(false)}>Zur Übungsauswahl</button></section>:<>{!guideOnlyView&&<><section className="card space-y-3"><h2 className="font-semibold">Mein Workout ({chosen.length} Übungen)</h2>{hasDraft&&<p {...draftLocale} className="text-sm text-muted">{draftStorageOK?(language==="de"?"Workout-Entwurf auf diesem Gerät gespeichert.":draftSaved):draftUnavailable} {draftSaveOnFinish}</p>}<div className="flex flex-wrap gap-2">{chosen.map(x=><button className="rounded-lg border border-white/20 px-3 py-2 text-sm" key={x.slug} onClick={()=>removeFromWorkout(x.slug)}>{x.name} ×</button>)}</div><button {...(hasDraft?draftLocale:{})} className="btn-primary w-full [overflow-wrap:anywhere]" disabled={!chosen.length||premium} onClick={()=>{setStarted(true);setActive(true);setTimerMinimized(false);setMsg("");setConfirmDiscard(false)}}>{hasDraft?draftResume:"Workout starten"}</button>{hasDraft&&(!confirmDiscard?<button {...draftLocale} type="button" className="btn-ghost w-full text-sm [overflow-wrap:anywhere]" onClick={()=>setConfirmDiscard(true)}>{draftDiscard}</button>:<div {...draftLocale} className="space-y-2" role="group" aria-label={draftConfirm}><p className="text-xs text-muted">{draftExplanation}</p><div className="flex flex-wrap gap-2"><button type="button" className="btn-ghost text-sm" onClick={()=>setConfirmDiscard(false)}>{draftKeep}</button><button type="button" className="btn-ghost text-sm" onClick={clearDraft}>{draftRemove}</button></div></div>)}{!premium&&!chosen.length&&<p className="text-xs text-muted">Wähle unten mindestens eine Übung mit „+ Zum Workout“. Im Cardio-Tab kannst du den Timer ohne Übung starten.</p>}{premium&&<p className="text-xs text-muted">Eigene Workouts werden nach der Freischaltung verfügbar. Einzelübungen kannst du weiterhin ansehen.</p>}</section><div className="grid gap-3 sm:grid-cols-2">{visible.slice(0,visibleCount).map(x=><article className="card space-y-2 border border-white/10" key={x.slug}><div className="flex justify-between gap-2"><h3 className="font-semibold">{x.name}</h3><span className="text-xs text-accent">{x.difficulty}</span></div><p className="text-xs text-muted">{x.muscle} · {x.equipment}</p><p className="text-sm">{x.sets} × {x.reps}</p><ArenaExerciseDetails directLink slug={x.slug} label="Technik, Sicherheit & Muskeln" className="text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails><button className="btn-ghost w-full" disabled={premium} onClick={()=>{if(chosen.some(y=>y.slug===x.slug))removeFromWorkout(x.slug);else setChosen(c=>c.some(y=>y.slug===x.slug)?c:[...c,x]);}}>{chosen.some(y=>y.slug===x.slug)?"Entfernen":"+ Zum Workout"}</button></article>)}</div>
 {visible.length>visibleCount&&<button type="button" className="btn-ghost w-full" onClick={()=>setVisibleCount(n=>n+12)}>Weitere Workout-Übungen anzeigen</button>}
 </>}
 {!visible.length&&!guide.length&&<div className="card space-y-2">
