@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { formatRest, initialRestTimer, restTimerLeft, restPresets, toggleRestTimer, type RestTimer } from "@/lib/restTimer.mjs";
 import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 import { restTimerCopy } from "@/lib/arena-rest-timer-copy";
@@ -19,27 +19,78 @@ const vibrationCopy = {
   uk:"Вібрація наприкінці паузи",ru:"Вибрация в конце паузы",
 } as const;
 
-export function ArenaRestTimer({timer, onChange, controlsDisabled=false, nextCue=null}: {timer: RestTimer; onChange: (timer: RestTimer) => void; controlsDisabled?:boolean; nextCue?:string|null}) {
+export function ArenaRestTimer({timer,onChange,controlsDisabled=false,nextCue=null,minimized=false,onToggleMinimized,onResume,wakeRef}: {
+  timer:RestTimer;onChange:(timer:RestTimer)=>void;controlsDisabled?:boolean;nextCue?:string|null;
+  minimized?:boolean;onToggleMinimized?:()=>void;onResume?:()=>void;wakeRef?:RefObject<(()=>void)|null>;
+}) {
   const { language, direction } = useBodyQuestLocale();
   const [heading, remaining, duration, secondsLabel, start, pause, resume, restart, reset, ready, done] = restTimerCopy[language];
   const number = new Intl.NumberFormat(language === "ar" ? "ar-u-nu-arab" : language);
 
   const audio = useRef<AudioContext|null>(null);
   const armedDeadline = useRef<number|null>(null);
+  const consumedDeadline = useRef<number|null>(null);
+  const latestUnlock = useRef(0);
+  const enabled = useRef(false);
   const [signal,setSignal]=useState(false);
+  const [soundStatus,setSoundStatus]=useState<"idle"|"ready"|"blocked">("idle");
   const [vibration,setVibration]=useState(false);
   const [vibrationSupported,setVibrationSupported]=useState(false);
   useEffect(()=>setVibrationSupported(typeof navigator.vibrate==="function"),[]);
-  useEffect(()=>()=>{ void audio.current?.close().catch(()=>{}); },[]);
-  function toggleSignal(){
-    if(signal){ setSignal(false); return; }
-    setSignal(true);
+  useEffect(()=>()=>{latestUnlock.current++; void audio.current?.close().catch(()=>{}); audio.current=null; },[]);
+
+  const playCue=useCallback((context:AudioContext)=>{
+    if(context.state!=="running")return false;
     try {
-      if(typeof AudioContext!=="undefined"){
-        audio.current??=new AudioContext();
-        void audio.current.resume().catch(()=>{});
+      // Short and distinct; respect OS/browser output volume.
+      const tone=context.createOscillator(),gain=context.createGain();
+      const at=context.currentTime;
+      tone.frequency.setValueAtTime(740,at);
+      tone.frequency.setValueAtTime(988,at+.18);
+      tone.frequency.setValueAtTime(1175,at+.36);
+      for(const dt of [0,.18,.36]){
+        gain.gain.setValueAtTime(0,at+dt);
+        gain.gain.linearRampToValueAtTime(.14,at+dt+.018);
+        gain.gain.linearRampToValueAtTime(0,at+dt+.145);
       }
-    } catch { /* Vibration or the visible timer can still be used. */ }
+      tone.connect(gain);gain.connect(context.destination);
+      tone.onended=()=>{tone.disconnect();gain.disconnect();};
+      tone.start(at);tone.stop(at+.52);
+      return true;
+    } catch { return false; }
+  },[]);
+
+  const unlockSound=useCallback(async (trial:boolean)=>{
+    const seq=++latestUnlock.current;
+    try {
+      const modern=window.AudioContext;
+      const fallback=(window as Window&{webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
+      const Audio=modern??fallback;
+      if(!Audio)throw new Error("Audio unavailable");
+      if(!audio.current||audio.current.state==="closed")audio.current=new Audio();
+      const context=audio.current;
+      // Enter this from a tap before awaiting; Safari otherwise may reject.
+      if(context.state!=="running")await context.resume();
+      if(seq!==latestUnlock.current)return;
+      if(context.state!=="running"||(trial&&!playCue(context)))throw new Error("Audio locked");
+      setSoundStatus("ready");
+    } catch {
+      if(seq===latestUnlock.current)setSoundStatus("blocked");
+    }
+  },[playCue]);
+
+  useEffect(()=>{
+    if(!wakeRef)return;
+    const wake=()=>{if(enabled.current)void unlockSound(false);};
+    wakeRef.current=wake;
+    return ()=>{if(wakeRef.current===wake)wakeRef.current=null;};
+  },[wakeRef,unlockSound]);
+
+  function toggleSignal(){
+    enabled.current=!enabled.current;
+    setSignal(enabled.current);
+    if(enabled.current)void unlockSound(false);
+    else {latestUnlock.current++;setSoundStatus("idle");}
   }
 
   const [now, setNow] = useState(() => Date.now());
@@ -59,45 +110,39 @@ export function ArenaRestTimer({timer, onChange, controlsDisabled=false, nextCue
   }, [running, timer.deadline]);
 
   useEffect(()=>{
-    if((!signal&&!vibration)||timer.deadline===null){ armedDeadline.current=null; return; }
-    if(running){ armedDeadline.current=timer.deadline; return; }
-    if(armedDeadline.current!==timer.deadline)return;
+    const deadline=timer.deadline;
+    if((!signal&&!vibration)||deadline===null){armedDeadline.current=null;return;}
+    if(running){if(deadline>Date.now())armedDeadline.current=deadline;return;}
+    if(armedDeadline.current!==deadline||consumedDeadline.current===deadline)return;
     armedDeadline.current=null;
-    if(document.visibilityState!=="visible"||Date.now()-timer.deadline>1500)return;
+    consumedDeadline.current=deadline;
+    if(document.visibilityState!=="visible"||Date.now()-deadline>1500)return;
     if(vibration){
-      try { navigator.vibrate?.([90,65,90]); } catch { /* Optional, not supported consistently. */ }
+      try {navigator.vibrate?.([90,65,90]);}catch{}
     }
-    const context=audio.current;
-    if(!signal||context?.state!=="running")return;
-    try {
-      // A quiet two-note cue; one short cue per visible countdown.
-      const oscillator=context.createOscillator(),gain=context.createGain();
-      const at=context.currentTime;
-      oscillator.frequency.setValueAtTime(660,at);
-      oscillator.frequency.setValueAtTime(880,at+.13);
-      gain.gain.setValueAtTime(0,at);
-      gain.gain.linearRampToValueAtTime(.055,at+.015);
-      gain.gain.linearRampToValueAtTime(0,at+.11);
-      gain.gain.linearRampToValueAtTime(.065,at+.15);
-      gain.gain.linearRampToValueAtTime(0,at+.28);
-      oscillator.connect(gain);gain.connect(context.destination);
-      oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
-      oscillator.start(at);oscillator.stop(at+.29);
-    } catch { /* The visible cue remains available if audio is unavailable. */ }
-  },[signal,vibration,running,timer.deadline]);
+    if(signal&&(!audio.current||!playCue(audio.current)))setSoundStatus("blocked");
+  },[signal,vibration,running,timer.deadline,playCue]);
 
   function toggle() {
+    if(enabled.current)void unlockSound(false);
     const currentTime = Date.now();
     setNow(currentTime);
     onChange(toggleRestTimer(timer, currentTime));
   }
 
   return (
-    <section data-bodyquest-resumable-rest-timer lang={language} dir={direction} aria-labelledby="arena-rest-heading" className="space-y-3 rounded-xl border border-accent/30 bg-accent/5 p-3 sm:p-4">
+    <section data-bodyquest-resumable-rest-timer lang={language} dir={direction} aria-labelledby="arena-rest-heading" className={`space-y-3 rounded-xl border border-accent/30 p-3 sm:p-4 ${minimized?"sticky top-2 z-20 bg-surface shadow-lg":"bg-accent/5"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="arena-rest-heading" className="font-semibold">{heading}</h3>
         <span role="timer" aria-label={remaining} dir="ltr" className="font-display text-3xl font-bold tabular-nums text-accent">{formatRest(left).replace(/[0-9]/g, digit => number.format(Number(digit)))}</span>
       </div>
+      {(onToggleMinimized||onResume)&&<div className="flex flex-wrap gap-2" lang="de">
+        {onToggleMinimized&&<button type="button" className="btn-ghost min-h-11 px-2 text-sm" aria-expanded={!minimized} aria-controls="arena-rest-controls" onClick={onToggleMinimized}>
+          {minimized?"Timer öffnen":"Timer minimieren"}
+        </button>}
+        {onResume&&<button type="button" className="btn-primary min-h-11 px-2 text-sm" onClick={onResume}>Zum Workout</button>}
+      </div>}
+      <div id="arena-rest-controls" hidden={minimized} className="space-y-3">
       <label className="grid gap-1 text-sm">
         {duration}
         <select className="field min-h-11 w-full" disabled={running||controlsDisabled} value={timer.preset}
@@ -108,6 +153,9 @@ export function ArenaRestTimer({timer, onChange, controlsDisabled=false, nextCue
       <button type="button" className="btn-ghost min-h-11 px-2 text-sm" aria-pressed={signal} onClick={toggleSignal}>
         {signalCopy[language]}
       </button>
+      <button type="button" lang="de" className="btn-ghost min-h-11 px-2 text-sm" onClick={()=>void unlockSound(true)}>🔊 Ton testen</button>
+      {soundStatus==="blocked"&&<p lang="de" role="status" className="text-sm text-accent">Ton blockiert. Tippe auf „Ton testen“ und prüfe die Medienlautstärke.</p>}
+      {soundStatus==="ready"&&<p lang="de" role="status" className="text-xs text-muted">Ton bereit{signal?" und für das Pausenende eingeschaltet":". Für das Pausenende bitte einschalten"}.</p>}
       {vibrationSupported&&<button type="button" className="btn-ghost min-h-11 px-2 text-sm" aria-pressed={vibration} onClick={()=>setVibration(value=>!value)}>
         {vibrationCopy[language]}
       </button>}
@@ -117,6 +165,7 @@ export function ArenaRestTimer({timer, onChange, controlsDisabled=false, nextCue
           {running ? pause : !left ? restart : left === timer.preset * 1000 ? start : resume}
         </button>
         <button type="button" onClick={() => onChange(initialRestTimer(timer.preset))} disabled={controlsDisabled} className="btn-ghost min-h-11 min-w-0 px-2 [overflow-wrap:anywhere]">{reset}</button>
+      </div>
       </div>
       <p role="status" className="text-sm text-muted">{left === 0 ? done : ready}</p>
       {left===0&&nextCue&&<p lang="de" role="status" className="text-sm font-semibold text-accent">Als Nächstes: {nextCue}. Starte selbst, wenn du bereit bist.</p>}

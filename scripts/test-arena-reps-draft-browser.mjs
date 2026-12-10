@@ -46,7 +46,7 @@ try{
     const timer=page.getByRole("region",{name:"Pausentimer",exact:true});
     const timeLabel=timer.getByRole("timer");
     const startRest=()=>timer.getByRole("button",{name:"Starten",exact:true}).click();
-    const state=()=>page.evaluate(id=>JSON.parse(sessionStorage.getItem("bodyquest:arena-draft:v1:"+id)),uid);
+    const state=()=>page.evaluate(id=>JSON.parse(localStorage.getItem("bodyquest:arena-draft:v2:"+id)),uid);
     await clock(0);
     await page.goto(origin+"/arena");
     await add();
@@ -95,7 +95,7 @@ try{
     await kg.fill("80,5");
     await logger.getByLabel("Tatsächliche Wiederholungen: "+names.gym,{exact:true}).fill("8");
     await endSet(names.gym).click();
-    await page.waitForFunction(id=>JSON.parse(sessionStorage.getItem("bodyquest:arena-draft:v1:"+id)).setLogs["gym-02"]?.[0]?.weightKg===80.5,uid);
+    await page.waitForFunction(id=>JSON.parse(localStorage.getItem("bodyquest:arena-draft:v2:"+id)).setLogs["gym-02"]?.[0]?.weightKg===80.5,uid);
     await page.reload();
     await exactButton("Workout fortsetzen").click();
     const gym=logger.filter({has:page.getByLabel("Gewicht (kg): "+names.gym,{exact:true})});
@@ -105,7 +105,7 @@ try{
     await gym.getByLabel("Gewicht (kg) · #1",{exact:true}).fill("81,5");
     await gym.getByLabel("Tatsächliche Wiederholungen · #1",{exact:true}).fill("9");
     await gym.getByRole("button",{name:"Speichern · #1",exact:true}).click();
-    await page.waitForFunction(id=>JSON.parse(sessionStorage.getItem("bodyquest:arena-draft:v1:"+id)).setLogs["gym-02"]?.[0]?.weightKg===81.5,uid);
+    await page.waitForFunction(id=>JSON.parse(localStorage.getItem("bodyquest:arena-draft:v2:"+id)).setLogs["gym-02"]?.[0]?.weightKg===81.5,uid);
     assert.deepEqual((await state()).setLogs["gym-02"][0],{reps:9,seconds:null,weightKg:81.5});
     assert.deepEqual(writes,[]);
     await startSet(names.home).click();

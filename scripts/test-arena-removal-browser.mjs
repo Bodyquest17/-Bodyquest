@@ -32,7 +32,7 @@ try{
     const add=name=>card(name).getByRole("button",{name:"+ Zum Workout",exact:true}).click();
     const addSet=async name=>{await exactButton("Satz starten: "+name).click();await exactButton("Satz beenden: "+name).click();};
     const weight=name=>page.getByRole("spinbutton",{name:"Gewicht in kg: "+name,exact:true});
-    const draft=()=>page.evaluate(id=>JSON.parse(sessionStorage.getItem("bodyquest:arena-draft:v1:"+id)),uid);
+    const draft=()=>page.evaluate(id=>JSON.parse(localStorage.getItem("bodyquest:arena-draft:v2:"+id)),uid);
     const removed="Brustpresse", kept="Bankdrücken Langhantel";
     await page.goto(origin+"/arena?category=gym",{waitUntil:"domcontentloaded"});
     await add(removed);

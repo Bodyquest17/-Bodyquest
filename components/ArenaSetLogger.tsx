@@ -59,8 +59,8 @@ function RecordedSet({entry,index,enabled,weightEnabled,labels,onSave}:{
   </div>;
 }
 
-export function ArenaSetLogger({name,target,count,log,busy,running,anotherRunning,weight,onWeight,onStart,onCancel,onFinish,onEdit,onRemove}:{
-  name:string;target:string;count:number;log:SetLog;busy:boolean;running:boolean;anotherRunning:boolean;
+export function ArenaSetLogger({name,target,count,log,busy,running,anotherRunning,pendingReps,onPendingReps,weight,onWeight,onStart,onCancel,onFinish,onEdit,onRemove}:{
+  name:string;target:string;count:number;log:SetLog;busy:boolean;running:boolean;anotherRunning:boolean;pendingReps:string;onPendingReps:(value:string)=>void;
   weight?:string;onWeight?:(value:string)=>void;
   onStart:()=>void;onCancel:()=>void;onFinish:(entry:SetEntry)=>boolean;onEdit:(index:number,entry:SetEntry)=>void;onRemove:()=>void;
 }){
@@ -70,17 +70,17 @@ export function ArenaSetLogger({name,target,count,log,busy,running,anotherRunnin
   const format=new Intl.NumberFormat(language==="ar"?"ar-u-nu-arab":language).format;
   const setCount=language==="de"?`${format(count)} ${count===1?"Satz":setsLabel}`:`${setsLabel}: ${format(count)}`;
   const suggested=repSuggestion(target);
-  const [reps,setReps]=useState("");
+  const reps=running?pendingReps:"";
   const parsed=parseReps(reps);
   const kg=parseSetWeight(weight);
   const previous=log.at(-1);
   function confirm(){
-    if(onFinish({reps:parsed,seconds:null,...(kg===null?{}:{weightKg:kg})}))setReps("");
+    onFinish({reps:parsed,seconds:null,...(kg===null?{}:{weightKg:kg})});
   }
   return <div data-bodyquest-set-logger lang={language} dir={direction} className="mt-3 grid gap-2">
     {suggested!==null&&<label className="grid gap-1 text-sm">{repsLabel}
       <input className="field min-h-11" aria-label={`${repsLabel}: ${name}`} inputMode="numeric" maxLength={3}
-        disabled={busy||anotherRunning} placeholder={target} value={reps} onChange={event=>setReps(event.currentTarget.value)} />
+        disabled={busy||!running} placeholder={target} value={reps} onChange={event=>onPendingReps(event.currentTarget.value)} />
     </label>}
     {onWeight&&<label className="grid gap-1 text-sm">{weightLabel}
       <input className="field min-h-11" aria-label={`${weightLabel}: ${name}`} inputMode="decimal" maxLength={7}

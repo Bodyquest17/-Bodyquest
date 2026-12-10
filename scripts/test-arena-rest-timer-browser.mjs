@@ -37,7 +37,7 @@ try{
     const timer=page.getByRole("region",{name:"Pausentimer",exact:true});
     const timeLabel=timer.getByRole("timer");
     const startRest=()=>timer.getByRole("button",{name:"Starten",exact:true}).click();
-    const state=()=>page.evaluate(id=>JSON.parse(sessionStorage.getItem("bodyquest:arena-draft:v1:"+id)),uid);
+    const state=()=>page.evaluate(id=>JSON.parse(localStorage.getItem("bodyquest:arena-draft:v2:"+id)),uid);
     await clock(0);
     await page.goto(origin+"/arena");
     await add();
