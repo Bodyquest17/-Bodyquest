@@ -52,9 +52,9 @@ export function BottomNav() {
   return (
     <nav
       data-bodyquest-member-nav lang={language} dir={direction} aria-label={copy.navigation}
-      className="border-t border-accent/20 bg-bg pb-[env(safe-area-inset-bottom)]"
+      className="member-nav-dock"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
+      <ul className="mx-auto grid max-w-lg grid-cols-5 gap-0.5 sm:gap-1">
         {memberSections.map(({ href, key, icon: Icon }) => {
           const active = activeSection?.href === href;
           return (
@@ -64,7 +64,7 @@ export function BottomNav() {
                 aria-current={active ? (pathname === href ? "page" : "location") : undefined}
                 className="member-nav-link"
               >
-                <Icon className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" aria-hidden />
+                <span aria-hidden="true" className="member-nav-icon"><Icon className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" /></span>
                 <span className="max-w-full leading-tight [overflow-wrap:anywhere]">{copy[key]}</span>
               </Link>
             </li>
