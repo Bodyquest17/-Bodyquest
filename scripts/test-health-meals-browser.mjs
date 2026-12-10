@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { findMealIdeas, mealCategories, mealIdeas } from "../lib/healthMealIdeas.mjs";
+import { getMealImage } from "../lib/healthMealImages.mjs";
 const {chromium,devices}=await import(process.env.PLAYWRIGHT_TEST_MODULE??"playwright");
 const origin = process.env.BODYQUEST_TEST_ORIGIN??"http://127.0.0.1:3018", backend = "https://bq-fixture.invalid";
 const uid = "11111111-0000-0000-0000-000000000001";
@@ -63,19 +65,17 @@ try {
       if (new URL(request.url()).pathname.startsWith("/meal-ideas/")) imageRequests.push(new URL(request.url()).pathname);
     });
     await imageFilter.click();
-    assert.equal(await recipe.getByRole("status").innerText(),"4 Rezepte");
+    const imageRecipes=mealIdeas.filter(meal=>getMealImage(meal.id));
+    assert.equal(await recipe.getByRole("status").innerText(),imageRecipes.length+" Rezepte");
     assert.equal(await recipe.getByRole("img").count(),0);
     assert.deepEqual(imageRequests,[]);
-    const imageRecipes=[
-      ["Frühstück","Birnen-Skyr mit Walnüssen","birne-walnuss-skyr"],
-      ["Mittagessen","Couscous-Salat mit Edamame und Orange","couscous-zitrus-edamame"],
-      ["Abendessen","Sesam-Tofu mit Rotkohl und Reisnudeln","sesam-tofu-rotkohl-nudeln"],
-      ["Snacks","Erdbeer-Skyr mit Pistazien","erdbeer-skyr-knusperglas"],
-    ];
-    for (const [label,name,id] of imageRecipes) {
+    for (const {category,name,id} of imageRecipes) {
+      const label=mealCategories.find(([value])=>value===category)[1];
       await recipe.getByRole("button",{name:label,exact:true}).click();
-      assert.equal(await recipe.getByRole("status").innerText(),"1 Rezept");
-      await recipe.getByRole("button",{name:new RegExp("^"+name)}).click();
+      await recipe.getByRole("searchbox").fill(name);
+      const filtered=findMealIdeas({category,query:name}).filter(meal=>getMealImage(meal.id));
+      assert.equal(await recipe.getByRole("status").innerText(),filtered.length+(filtered.length===1?" Rezept":" Rezepte"));
+      await recipe.getByRole("button",{name:String(name),exact:false}).filter({has:page.getByText(name,{exact:true})}).click();
       const visual=recipe.getByRole("img");
       await visual.scrollIntoViewIfNeeded();
       await page.waitForFunction(()=>document.querySelector("#health-meals img")?.naturalWidth===768);
@@ -85,7 +85,7 @@ try {
       assert.ok(await recipe.getByText("KI-Serviervorschlag",{exact:true}).isVisible());
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
     }
-    assert.deepEqual(imageRequests,imageRecipes.map(entry=>"/meal-ideas/"+entry[2]+"-v1.webp"));
+    assert.deepEqual(imageRequests,imageRecipes.map(({id})=>"/meal-ideas/"+id+"-v1.webp"));
     await recipe.getByRole("button",{name:"Filter zurücksetzen"}).click();
     const newFilter=recipe.getByRole("button",{name:"Neu hinzugefügt",exact:true});
     await newFilter.click();
