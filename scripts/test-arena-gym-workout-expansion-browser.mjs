@@ -28,22 +28,27 @@ try{
   await page.goto(origin+"/arena");
   const gym=page.getByRole("group",{name:"Arena-Kategorien"}).getByRole("button",{name:"Gym",exact:true});
   await gym.click();
-  await page.getByText("65 Workout-Übungen · 31 Anleitungen",{exact:true}).waitFor();
+  await page.getByText("100 Workout-Übungen · 31 Anleitungen",{exact:true}).waitFor();
   const search=page.getByRole("searchbox",{name:"Übungen suchen"});
-  await search.fill("Trap Bar");
-  const trap=page.locator("article").filter({has:page.getByRole("heading",{name:"Trap-Bar-Kreuzheben",exact:true})});
-  await trap.getByRole("button",{name:"+ Zum Workout",exact:true}).click();
+  await search.fill("Medizinball");
+  await page.getByText(/^9 Workout-Übungen · /).waitFor();
+  await page.getByRole("combobox",{name:"Muskelgruppe",exact:true}).selectOption("torso");
+  await page.getByText(/^7 Workout-Übungen · /).waitFor();
+  await page.getByRole("combobox",{name:"Muskelgruppe",exact:true}).selectOption("all");
+  await search.fill("medicine ball");
+  const med=page.locator("article").filter({has:page.getByRole("heading",{name:"Medizinball-Slam über Kopf",exact:true})});
+  await med.getByRole("button",{name:"+ Zum Workout",exact:true}).click();
   await search.fill("Kurzhantel-Floor-Press");
   const floor=page.locator("article").filter({has:page.getByRole("heading",{name:"Kurzhantel-Floor-Press",exact:true})});
   await floor.getByRole("button",{name:"+ Zum Workout",exact:true}).click();
   await page.getByRole("button",{name:"Workout starten",exact:true}).click();
   await page.getByRole("heading",{name:"Aktives Workout",exact:true}).waitFor();
-  const startSet=page.getByRole("button",{name:"Satz starten: Trap-Bar-Kreuzheben",exact:true});
+  const startSet=page.getByRole("button",{name:"Satz starten: Medizinball-Slam über Kopf",exact:true});
   await startSet.waitFor({state:"visible"});
   assert.equal(await startSet.isEnabled(),true);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true);
   assert.deepEqual(writes,[]);
   await context.close();
-  console.log("Arena "+viewport.width+"px: gym filter reports 65, new and promoted exercises found and added, set action ready.");
+  console.log("Arena "+viewport.width+"px: gym filter reports 100, nine medicine-ball options and seven core options, exercises added, set action ready.");
   }
 }finally{await browser.close();}

@@ -21,12 +21,12 @@ const oldIds=new Set(gym.filter(item=>/^gym-\d\d$/.test(item.slug)).map(item=>it
 const newIds=new Set(arenaNewGymGuides.map(item=>item.slug));
 const normalized=name=>name.normalize("NFKC").toLowerCase().trim().replace(/\s+/g," ");
 
-test("Arena has exactly 65 unique gym workout choices, without changing the guide inventory",()=>{
-  assert.equal(gym.length,65);
+test("Arena has exactly 100 unique gym workout choices, without changing the guide inventory",()=>{
+  assert.equal(gym.length,100);
   assert.equal(oldIds.size,30);
-  assert.equal(gymWorkoutRoster.length,35);
+  assert.equal(gymWorkoutRoster.length,70);
   assert.equal(new Set(arenaWorkoutExercises.map(x=>x.slug)).size,arenaWorkoutExercises.length);
-  assert.equal(new Set(gym.map(x=>normalized(x.name))).size,65);
+  assert.equal(new Set(gym.map(x=>normalized(x.name))).size,100);
   assert.equal(arenaWorkoutExercises.filter(x=>x.category==="bodyweight").length,30);
   assert.equal(findArenaGuide("gym","").length,31);
 });
@@ -48,12 +48,30 @@ test("all added workout choices have exercise-specific technique, muscle filteri
     assert.ok(gym.some(item=>item.slug===id&&matchesArenaExercise(item,query)),id);
   }
 });
-test("a workout copy accepts a new machine exercise and a promoted guide",()=>{
+test("Medizinball and English equipment aliases find the same nine actions",()=>{
+  const medicine=gym.filter(item=>item.slug.startsWith("gym-medball-"));
+  assert.equal(medicine.length,9);
+  for(const term of ["Medizinball","Medizin Ball","medicine ball","med ball","medball"]){
+    assert.deepEqual(gym.filter(item=>matchesArenaExercise(item,term)).map(item=>item.slug),medicine.map(item=>item.slug),term);
+  }
+  assert.equal(medicine.filter(item=>matchesArenaMuscle(item.slug,"torso")).length,7);
+  for(const item of medicine){
+    assert.ok(item.equipment.includes("Medizinball"),item.slug);
+    assert.ok(repSuggestion(item.reps)!==null,item.slug);
+  }
+  for(const id of ["gym-medball-rotational-wall-throw","gym-medball-kneeling-chest-pass","gym-medball-overhead-slam"]){
+    const item=medicine.find(entry=>entry.slug===id);
+    assert.match(item.safety,/Wurfzone|Freie Fläche/);
+    assert.match(item.safety,/nicht (auffangen|fangen)|nicht aus dem Rückprall fangen/);
+  }
+});
+test("a workout copy accepts a medicine ball action, machine exercise and promoted guide",()=>{
   const plan=validateWorkoutCopy({
     id:"gym-expansion",name:"Gemischtes Training",place:"gym",exercises:[
       {slug:"gym-assisted-pull-up",sets:3,reps:"6–10"},
       {slug:"floor-press",sets:3,reps:"8–12"},
+      {slug:"gym-medball-overhead-slam",sets:2,reps:"6–10"},
     ],
   },arenaWorkoutExercises);
-  assert.deepEqual(plan?.exercises.map(x=>x.slug),["gym-assisted-pull-up","floor-press"]);
+  assert.deepEqual(plan?.exercises.map(x=>x.slug),["gym-assisted-pull-up","floor-press","gym-medball-overhead-slam"]);
 });
