@@ -36,19 +36,52 @@ try{
       .getByRole("button",{name:"+ Zum Workout",exact:true}).click();
     const timer=page.getByRole("region",{name:"Pausentimer",exact:true});
     const timeLabel=timer.getByRole("timer");
+    const header=page.locator('[data-arena-workout-heading="active"]');
+    const activeExercises=page.getByRole("region",{name:"Workout-Übungen",exact:true});
+    const ensureControls=async()=>{
+      if(!(await timer.locator("#arena-rest-controls").isVisible()))await timer.getByRole("button",{name:"Timer öffnen",exact:true}).click();
+    };
+    const closeControls=async()=>{
+      if(await timer.locator("#arena-rest-controls").isVisible())await timer.getByRole("button",{name:"Timer schließen",exact:true}).click();
+    };
     const startRest=()=>timer.getByRole("button",{name:"Starten",exact:true}).click();
     const state=()=>page.evaluate(id=>JSON.parse(localStorage.getItem("bodyquest:arena-draft:v2:"+id)),uid);
     await clock(0);
     await page.goto(origin+"/arena");
     await add();
+    const second=page.locator("article").filter({has:page.getByRole("heading",{name:"Erhöhte Liegestütze",exact:true})})
+      .getByRole("button",{name:"+ Zum Workout",exact:true});
+    await second.click();
     await exactButton("Workout starten").click();
+    await header.waitFor();
+    assert.equal(await header.locator('[data-workout-timer-compact="true"]').count(),1);
+    assert.equal(await timer.locator("#arena-rest-controls").isVisible(),false);
+    assert.equal(await exactButton("Schritt für Schritt").getAttribute("aria-pressed"),"true");
+    assert.equal(await activeExercises.getByText("Erhöhte Liegestütze",{exact:true}).count(),0);
+    await exactButton("Nächste Übung").click();
+    await activeExercises.getByText("Erhöhte Liegestütze",{exact:true}).waitFor();
+    await exactButton("Übersicht").click();
+    await activeExercises.getByText("Wandliegestütze",{exact:true}).waitFor();
+    await exactButton("Schritt für Schritt").click();
+    await activeExercises.getByText("Erhöhte Liegestütze",{exact:true}).waitFor();
+    assert.equal(await activeExercises.getByText("Wandliegestütze",{exact:true}).count(),0);
+    await ensureControls();
     await timer.getByRole("combobox").selectOption("30");
     await startRest();
+    await closeControls();
+    const memberScroll=page.locator("[data-bodyquest-member-scroll]");
+    await memberScroll.evaluate(el=>el.scrollTop=el.scrollHeight);
+    const top=await header.boundingBox();
+    assert.ok(top&&top.y>=0&&top.y<160&&top.height<=132,JSON.stringify(top));
+    assert.equal(await timer.count(),1);
     await clock(10_000);
+    await timeLabel.getByText("0:20",{exact:true}).waitFor();
     await exactButton("Zur Übungsauswahl").click();
     await exactButton("Workout fortsetzen").click();
     await timeLabel.getByText("0:20",{exact:true}).waitFor();
+    await ensureControls();
     await timer.getByRole("button",{name:"Anhalten",exact:true}).click();
+    await closeControls();
     const snapshot=await state();
     assert.deepEqual(snapshot.rest,{preset:30,left:20_000,deadline:null});
     await clock(40_000);
@@ -58,12 +91,15 @@ try{
     assert.equal(await timer.locator("#arena-rest-controls").isVisible(),false);
     await exactButton("Workout fortsetzen").click();
     await timeLabel.getByText("0:20",{exact:true}).waitFor();
+    await ensureControls();
     await timer.getByRole("button",{name:"Fortsetzen",exact:true}).click();
     await clock(75_000);
     await page.reload();
     await exactButton("Workout fortsetzen").click();
     await timeLabel.getByText("0:00",{exact:true}).waitFor();
+    await ensureControls();
     await timer.getByRole("button",{name:"Neu starten",exact:true}).click();
+    await closeControls();
     await timeLabel.getByText("0:30",{exact:true}).waitFor();
     await exactButton("Zur Übungsauswahl").click();
     await exactButton("Entwurf verwerfen").click();
@@ -71,6 +107,7 @@ try{
     await add();
     await exactButton("Workout starten").click();
     await timeLabel.getByText("1:00",{exact:true}).waitFor();
+    await ensureControls();
     const options=timer.getByRole("combobox");
     assert.deepEqual(await options.locator("option").evaluateAll(items=>items.map(item=>Number(item.value))),
       [30,45,60,75,90,105,120,135,150,165,180]);
@@ -96,6 +133,6 @@ try{
     assert.deepEqual(writes,[]);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true);
     await context.close();
-    console.log("Arena rest timer "+mode+": active and paused time survives, expired stops, discarded timer does not leak.");
+    console.log("Arena rest timer "+mode+": single sticky countdown survives scroll; guided view defaults, overview is optional, return retains exercise; active and paused time survive, no writes.");
   }
 }finally{await browser.close();}

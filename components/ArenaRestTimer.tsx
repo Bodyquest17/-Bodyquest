@@ -19,9 +19,9 @@ const vibrationCopy = {
   uk:"Вібрація наприкінці паузи",ru:"Вибрация в конце паузы",
 } as const;
 
-export function ArenaRestTimer({timer,onChange,controlsDisabled=false,nextCue=null,minimized=false,onToggleMinimized,onResume,wakeRef}: {
+export function ArenaRestTimer({timer,onChange,controlsDisabled=false,nextCue=null,minimized=false,integrated=false,onToggleMinimized,onResume,wakeRef}: {
   timer:RestTimer;onChange:(timer:RestTimer)=>void;controlsDisabled?:boolean;nextCue?:string|null;
-  minimized?:boolean;onToggleMinimized?:()=>void;onResume?:()=>void;wakeRef?:RefObject<(()=>void)|null>;
+  minimized?:boolean;integrated?:boolean;onToggleMinimized?:()=>void;onResume?:()=>void;wakeRef?:RefObject<(()=>void)|null>;
 }) {
   const { language, direction } = useBodyQuestLocale();
   const [heading, remaining, duration, secondsLabel, start, pause, resume, restart, reset, ready, done] = restTimerCopy[language];
@@ -131,18 +131,25 @@ export function ArenaRestTimer({timer,onChange,controlsDisabled=false,nextCue=nu
   }
 
   return (
-    <section data-bodyquest-resumable-rest-timer lang={language} dir={direction} aria-labelledby="arena-rest-heading" className={`space-y-3 rounded-xl border border-accent/30 p-3 sm:p-4 ${minimized?"sticky top-2 z-20 bg-surface shadow-lg":"bg-accent/5"}`}>
+    <section data-bodyquest-resumable-rest-timer lang={language} dir={direction} aria-labelledby="arena-rest-heading" data-workout-timer-compact={integrated?"true":undefined}
+      className={integrated?"relative rounded-lg bg-accent/5 px-2":"space-y-3 rounded-xl border border-accent/30 bg-surface p-3 shadow-lg sm:p-4"}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="arena-rest-heading" className="font-semibold">{heading}</h3>
-        <span role="timer" aria-label={remaining} dir="ltr" className="font-display text-3xl font-bold tabular-nums text-accent">{formatRest(left).replace(/[0-9]/g, digit => number.format(Number(digit)))}</span>
+        <h3 id="arena-rest-heading" className={integrated?"text-xs font-semibold":"font-semibold"}>{heading}</h3>
+        <span role="timer" aria-label={remaining} dir="ltr" className={`font-display font-bold tabular-nums text-accent ${integrated?"text-2xl":"text-3xl"}`}>{formatRest(left).replace(/[0-9]/g, digit => number.format(Number(digit)))}</span>
+        {integrated&&onToggleMinimized&&<button type="button" className="btn-ghost min-h-11 px-2 text-xs" lang="de"
+          aria-expanded={!minimized} aria-controls="arena-rest-controls" onClick={onToggleMinimized}>
+          {minimized?"Timer öffnen":"Timer schließen"}
+        </button>}
       </div>
-      {(onToggleMinimized||onResume)&&<div className="flex flex-wrap gap-2" lang="de">
+      {!integrated&&(onToggleMinimized||onResume)&&<div className="flex flex-wrap gap-2" lang="de">
         {onToggleMinimized&&<button type="button" className="btn-ghost min-h-11 px-2 text-sm" aria-expanded={!minimized} aria-controls="arena-rest-controls" onClick={onToggleMinimized}>
           {minimized?"Timer öffnen":"Timer minimieren"}
         </button>}
         {onResume&&<button type="button" className="btn-primary min-h-11 px-2 text-sm" onClick={onResume}>Zum Workout</button>}
       </div>}
-      <div id="arena-rest-controls" hidden={minimized} className="space-y-3">
+      <div id="arena-rest-controls" hidden={minimized} className={integrated
+        ?"absolute inset-x-0 top-full z-10 mt-1 max-h-[min(48dvh,26rem)] space-y-3 overflow-y-auto overscroll-contain rounded-xl border border-accent/30 bg-surface p-3 shadow-lg"
+        :"space-y-3"}>
       <label className="grid gap-1 text-sm">
         {duration}
         <select className="field min-h-11 w-full" disabled={running||controlsDisabled} value={timer.preset}
@@ -167,8 +174,8 @@ export function ArenaRestTimer({timer,onChange,controlsDisabled=false,nextCue=nu
         <button type="button" onClick={() => onChange(initialRestTimer(timer.preset))} disabled={controlsDisabled} className="btn-ghost min-h-11 min-w-0 px-2 [overflow-wrap:anywhere]">{reset}</button>
       </div>
       </div>
-      <p role="status" className="text-sm text-muted">{left === 0 ? done : ready}</p>
-      {left===0&&nextCue&&<p lang="de" role="status" className="text-sm font-semibold text-accent">Als Nächstes: {nextCue}. Starte selbst, wenn du bereit bist.</p>}
+      <p role="status" className={integrated?"sr-only":"text-sm text-muted"}>{left === 0 ? done : ready}</p>
+      {left===0&&nextCue&&<p lang="de" role="status" className={integrated?"py-1 text-xs font-semibold text-accent":"text-sm font-semibold text-accent"}>Als Nächstes: {nextCue}. Starte selbst, wenn du bereit bist.</p>}
     </section>
   );
 }
