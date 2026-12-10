@@ -64,6 +64,22 @@ async function run(label,device,locked=false,checkLocales=false){
     await picker.getByRole("button",{name:"Alle Planfilter zurücksetzen",exact:true}).click();
     assert.equal(await muscles.inputValue(),"all");
     assert.equal(await levels.inputValue(),"all");
+    for (const [area,goal,level,muscle,id] of [
+      ["Gym","lower","3","legs","gym-legs-hinge-control"],
+      ["Gym","lower","5","legs","gym-legs-barbell-machines-advanced"],
+      ["Zuhause","upper","4","shoulders","home-upper-pike-balance"],
+      ["Zuhause","upper","5","shoulders","home-upper-pike-close-advanced"],
+      ["Calisthenics","upper","1","chest","calisthenics-upper-wall-beginner"],
+      ["Calisthenics","lower","1","legs","calisthenics-lower-foundation-beginner"],
+    ]) {
+      await nav.getByRole("button",{name:area,exact:true}).click();
+      await picker.getByLabel("Trainingsziel",{exact:true}).selectOption(goal);
+      await levels.selectOption(level);
+      await muscles.selectOption(muscle);
+      assert.deepEqual(await visibleOptions(),[id]);
+      assert.ok(await picker.getByRole("list",{name:"Übungen dieser Vorlage"}).locator("li").count()>=2);
+      await picker.getByRole("button",{name:"Alle Planfilter zurücksetzen",exact:true}).click();
+    }
     await page.getByRole("group",{name:"Arena-Kategorien"}).getByRole("button",{name:"Bodyweight",exact:true}).click();
     const starter=picker.getByRole("checkbox",{name:"Nur Einstieg und sanfte Pläne",exact:true});
     await starter.check();
