@@ -32,9 +32,9 @@ try{
   const search=page.getByRole("searchbox",{name:"Übungen suchen"});
   await search.fill("Medizinball");
   await page.getByText(/^9 Workout-Übungen · /).waitFor();
-  await page.getByLabel("Muskelgruppe",{exact:true}).selectOption("torso");
+  await page.getByRole("combobox",{name:"Muskelgruppe",exact:true}).selectOption("torso");
   await page.getByText(/^7 Workout-Übungen · /).waitFor();
-  await page.getByLabel("Muskelgruppe",{exact:true}).selectOption("all");
+  await page.getByRole("combobox",{name:"Muskelgruppe",exact:true}).selectOption("all");
   await search.fill("medicine ball");
   const med=page.locator("article").filter({has:page.getByRole("heading",{name:"Medizinball-Slam über Kopf",exact:true})});
   await med.getByRole("button",{name:"+ Zum Workout",exact:true}).click();
