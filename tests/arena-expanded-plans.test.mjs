@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import {makeArenaPlanSearchIndex,searchArenaPlans,isArenaStarterPlan} from "../lib/arenaPlanSearch.mjs";
+import {matchesArenaMuscle} from "../lib/arenaMuscles.mjs";
 import {arenaRoutines,filterArenaRoutines,routineDifficulties,routineEquipment,routineExercises,routineGoals,routinePlaces} from "../lib/arenaRoutines.mjs";
 
 // The catalog is a typed export of a JSON-compatible array.
@@ -32,7 +34,10 @@ test("templates are distinct and only contain independently verified assignable 
     const rows=routineExercises(r,starterExercises);
     assert.ok(r.slugs.length>=2&&r.slugs.length<=4,r.id);
     assert.deepEqual(rows.map(ex=>ex.slug),r.slugs,r.id);
-    assert.ok(rows.every(ex=>ex.category===(r.place==="gym"?"gym":"bodyweight")),r.id);
+    const gymCore=r.place==="gym"&&r.goal==="core";
+    assert.ok(rows.every(ex=>ex.category===(r.place==="gym"?"gym":"bodyweight") ||
+      (gymCore&&ex.category==="bodyweight"&&matchesArenaMuscle(ex.slug,"torso"))),r.id);
+    if(gymCore) assert.ok(rows.some(ex=>ex.category==="gym"),r.id);
     assert.ok(Object.hasOwn(routineGoals,r.goal),r.id);
     assert.ok(r.equipment.length>0&&r.equipment.every(e=>Object.hasOwn(routineEquipment,e)&&e!=="all"),r.id);
     assert.ok(r.label&&r.gear&&r.description&&r.level,r.id);
@@ -48,4 +53,27 @@ test("the existing templates are preserved in order",()=>{
   ]);
   assert.deepEqual(filterArenaRoutines({place:"gym",goal:"upper",equipment:"dumbbells",maxMinutes:"15"}).map(r=>r.id),["gym-arm-dumbbell"]);
   assert.deepEqual(filterArenaRoutines({place:"home",goal:"cardio",equipment:"none",maxMinutes:"15"}).map(r=>r.id),["home-low-impact"]);
+});
+
+test("Gym: Bauch search, torso filter and beginner filter resolve complete core routines",()=>{
+  const gym=filterArenaRoutines({place:"gym",goal:"core"});
+  const index=makeArenaPlanSearchIndex(arenaRoutines,item=>[
+    item.label,item.level,item.gear,item.description,routineGoals[item.goal],
+    ...routineExercises(item,starterExercises).map(exercise=>exercise.name),
+  ]);
+  const searchResults=searchArenaPlans(index,"Bauch").filter(item=>item.place==="gym");
+  const muscleResults=filterArenaRoutines({place:"gym"}).filter(
+    item=>item.slugs.some(slug=>matchesArenaMuscle(slug,"torso")),
+  );
+  for(const difficulty of [1,2,3,4,5]){
+    const routine=gym.find(item=>item.difficulty===difficulty);
+    assert.ok(routine);
+    assert.ok(searchResults.includes(routine),routine.id);
+    assert.ok(muscleResults.includes(routine),routine.id);
+    const exercises=routineExercises(routine,starterExercises);
+    assert.ok(exercises.length>=2,routine.id);
+    assert.ok(exercises.every(item=>matchesArenaMuscle(item.slug,"torso")),routine.id);
+    assert.ok(exercises.some(item=>item.category==="gym"),routine.id);
+  }
+  assert.ok(searchResults.some(item=>item.goal==="core"&&isArenaStarterPlan(item)));
 });
