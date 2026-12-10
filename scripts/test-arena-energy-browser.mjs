@@ -53,7 +53,8 @@ try{
     }
     await page.getByRole("button",{name:"Workout starten",exact:true}).click();
     for(const name of ["Wandliegestütze","Erhöhte Liegestütze"]){
-      await page.getByRole("button",{name:"Einen Satz hinzufügen: "+name,exact:true}).click();
+      await page.getByRole("button",{name:"Satz starten: "+name,exact:true}).click();
+      await page.getByRole("button",{name:"Satz beenden: "+name,exact:true}).click();
     }
     const total=page.locator("[data-bodyquest-workout-energy-total]");
     assert.equal(await total.count(),0);

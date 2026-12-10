@@ -30,7 +30,7 @@ try{
     const exactButton=(label)=>page.getByRole("button",{name:label,exact:true});
     const card=name=>page.locator("article").filter({has:page.getByRole("heading",{name,exact:true})});
     const add=name=>card(name).getByRole("button",{name:"+ Zum Workout",exact:true}).click();
-    const addSet=name=>exactButton("Einen Satz hinzufügen: "+name).click();
+    const addSet=async name=>{await exactButton("Satz starten: "+name).click();await exactButton("Satz beenden: "+name).click();};
     const weight=name=>page.getByRole("spinbutton",{name:"Gewicht in kg: "+name,exact:true});
     const draft=()=>page.evaluate(id=>JSON.parse(sessionStorage.getItem("bodyquest:arena-draft:v1:"+id)),uid);
     const removed="Brustpresse", kept="Bankdrücken Langhantel";

@@ -73,7 +73,7 @@ try{
     const options=timer.getByRole("combobox");
     assert.deepEqual(await options.locator("option").evaluateAll(items=>items.map(item=>Number(item.value))),
       [30,45,60,75,90,105,120,135,150,165,180]);
-    const signal=timer.getByRole("button",{name:"Signal am Pausenende",exact:true});
+    const signal=timer.getByRole("button",{name:"Vibration am Pausenende",exact:true});
     assert.equal(await signal.getAttribute("aria-pressed"),"false");
     await options.selectOption("180");
     await startRest();

@@ -74,11 +74,12 @@ async function run(label,device,locked=false){
       await workout.getByRole("button",{name:"Schritt für Schritt",exact:true}).click();
       await workout.getByRole("heading",{name:"Übung 1 von 3",exact:true}).waitFor();
       assert.equal(await workout.getByRole("button",{name:"Vorherige Übung",exact:true}).isDisabled(),true);
-      assert.equal(await workout.getByRole("button",{name:/^Einen Satz hinzufügen:/}).count(),1);
-      await workout.getByRole("button",{name:"Einen Satz hinzufügen: Wandliegestütze",exact:true}).click();
+      assert.equal(await workout.getByRole("button",{name:/^Satz starten:/}).count(),1);
+      await workout.getByRole("button",{name:"Satz starten: Wandliegestütze",exact:true}).click();
+      await workout.getByRole("button",{name:"Satz beenden: Wandliegestütze",exact:true}).click();
       await workout.getByRole("button",{name:"Nächste Übung",exact:true}).click();
       await workout.getByRole("heading",{name:"Übung 2 von 3",exact:true}).waitFor();
-      assert.equal(await workout.getByRole("button",{name:"Einen Satz hinzufügen: Wandliegestütze",exact:true}).count(),0);
+      assert.equal(await workout.getByRole("button",{name:"Satz starten: Wandliegestütze",exact:true}).count(),0);
       assert.equal(await workout.getByRole("button",{name:"Workout abschließen",exact:true}).isEnabled(),true);
       await workout.getByRole("button",{name:"Nächste Übung",exact:true}).click();
       await workout.getByRole("heading",{name:"Übung 3 von 3",exact:true}).waitFor();
@@ -150,7 +151,7 @@ async function run(label,device,locked=false){
         await page.clock.resume();
       }
       await workout.getByRole("button",{name:"Übersicht",exact:true}).click();
-      assert.equal(await workout.getByRole("button",{name:/^Einen Satz hinzufügen:/}).count(),3);
+      assert.equal(await workout.getByRole("button",{name:/^Satz starten:/}).count(),3);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
 
       await page.waitForFunction(()=>JSON.parse(sessionStorage.getItem("bodyquest:arena-draft:v1:11111111-0000-0000-0000-000000000001")||"{}").targets?.["bodyweight-01"]?.sets===4);

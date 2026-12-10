@@ -76,7 +76,8 @@ try {
     await page.goto(origin+"/arena");
     await page.getByRole("button",{name:"+ Zum Workout",exact:true}).first().click();
     await page.getByRole("button",{name:"Workout starten",exact:true}).click();
-    await page.getByRole("button",{name:/^Einen Satz hinzufügen:/}).first().click();
+    await page.getByRole("button",{name:/^Satz starten:/}).first().click();
+    await page.getByRole("button",{name:/^Satz beenden:/}).first().click();
     const jump=page.getByRole("link",{name:"Kalorien und Makros für heute anpassen"});
     assert.equal(await jump.count(),0);
     await page.getByRole("button",{name:"Workout abschließen",exact:true}).click();
