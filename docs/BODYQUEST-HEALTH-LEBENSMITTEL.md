@@ -33,3 +33,20 @@ Quelle der 25 unten aufgeführten Lebensmittel: Max Rubner-Institut (2025): *Bun
 | Kartoffelsalat mit Brühe | [BLS 46208](https://blsdb.de/food?foodId=46208) | 180 g |
 | Grüne Bohnensuppe mit Kartoffeln | [BLS 39262](https://blsdb.de/food?foodId=39262) | 300 g |
 | Lahmacun, ohne Füllung | [BLS 45617](https://blsdb.de/food?foodId=45617) | 160 g |
+
+## Alltagsbegriffe und Herstellerangaben (10.12.2026)
+
+Die eingebaute Suche enthielt vor diesem Pflegepaket bereits 7.161 Einträge, einschließlich des großen BLS-Bestands. Sie enthält jetzt 7.169. Alltagsbegriffe wie „Zaziki“, „Dinkelflocken“, „Möhren gekocht“, „Pellkartoffeln gekocht“ und „Magerquark natur“ verweisen auf vorhandene Einträge; alte Namen und Favoriten bleiben gültig. Mehrere Garzustände (etwa rohe oder gekochte Gerstenflocken) bleiben getrennt.
+
+Die folgenden Ergänzungen sind **Herstellerwerte für das genau benannte Produkt pro 100 g**, keine Werte für eine ganze Produktgruppe. Geänderte Rezepturen auf der Packung haben Vorrang. Mengen-Vorschläge im Tagebuch sind editierbar. Etikettwerte trockener Nudeln gelten nicht für das Gewicht nach dem Kochen. Bei der Bohnenkonserve wird die Grundlage des Herstellers übernommen, nicht als eigener abgetropfter Richtwert umgerechnet.
+
+| Eintrag | Primärquelle |
+| --- | --- |
+| High Protein Pudding Vanille | [Ehrmann](https://www.ehrmann.de/produkte/high-protein/sorten/pudding-dessert-pudding-vanilla-im-becher-200-g) |
+| High Protein Pudding Schoko, vegan | [Ehrmann](https://www.ehrmann.de/high-protein-chocolate-flavour/) |
+| High Protein Skyr Vanille | [Ehrmann](https://www.ehrmann.de/high-protein-vanilla-skyr/) |
+| Fusilli aus roten Linsen, trocken | [dmBio](https://www.dm.de/p/d/1517830/dmbio-nudeln-fusilli-aus-roten-linsen) |
+| Fusilli aus Kichererbsen, trocken | [dmBio](https://www.dm.de/p/d/1517827/dmbio-nudeln-fusilli-aus-kichererbsen) |
+| Vollkornnudeln aus Dinkel, trocken | [dmBio](https://www.dm.de/p/d/1445885/dmbio-nudeln-locken-aus-dinkel-vollkorn) |
+| Schwarze Bohnen, gekocht, Konserve | [Davert](https://davert.de/collections/hulsenfruchte/products/schwarze-bohnen-400g) |
+| Schwarze Bohnen, trocken | [Davert](https://www.davert.de/produkte/schwarze-bohnen-500g) |
