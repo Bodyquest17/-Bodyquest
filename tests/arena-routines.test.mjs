@@ -20,7 +20,11 @@ test("templates are only made from currently supported exercises and know their 
     assert.ok(routine.slugs.length>=2 && routine.slugs.length<=4);
     assert.ok(routine.minutes[0]>0 && routine.minutes[0]<=routine.minutes[1]);
     assert.ok(routine.gear && routine.level);
-    assert.ok(routine.slugs.every(slug=>slug.startsWith(routine.id.startsWith("gym")?"gym-":"bodyweight-")));
+    const gym=routine.place==="gym";
+    const gymMatCore=["bodyweight-17","bodyweight-18","bodyweight-20","bodyweight-28"];
+    assert.ok(routine.slugs.every(slug=>slug.startsWith(gym?"gym-":"bodyweight-")||
+      (gym&&routine.goal==="core"&&gymMatCore.includes(slug))),routine.id);
+    if(gym) assert.ok(routine.slugs.some(slug=>slug.startsWith("gym-")),routine.id);
   }
   assert.deepEqual(routineExercises(arenaRoutines[0],[]),[]);
 });

@@ -718,7 +718,7 @@ export default function HealthPage() {
             <div className="rounded-lg bg-accent/5 p-2.5">
               <p className="text-sm font-semibold">{chosenFood.name}</p>
               <p className="text-xs text-muted">{chosenFood.source ? <>
-                {chosenFood.source.kind === "reference" ? "Durchschnittswert · " : chosenFood.source.kind==="community"?"Online-Etikett pro 100 g · ":"Herstellerwert pro 100 g · "}
+                {chosenFood.source.kind === "reference" ? "Durchschnittswert pro 100 g · " : chosenFood.source.kind==="community"?"Online-Etikett pro 100 g · ":"Herstellerwert pro 100 g · "}
                 <a className="underline" href={chosenFood.source.href} target="_blank" rel="noreferrer">{chosenFood.source.label}</a>{chosenFood.source.code ? ` (${chosenFood.source.code})` : ""}
               </> : "category" in chosenFood ? "Integrierter Richtwert, kein Markenwert." : "Open Food Facts: Werte bitte mit der Packung abgleichen."}</p>
             </div>

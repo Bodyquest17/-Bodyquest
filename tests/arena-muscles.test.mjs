@@ -8,7 +8,7 @@ test("each guide and workout item has valid explicit muscle zones without overla
   const workoutSource = readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"utf8");
   const workout = [...workoutSource.matchAll(/"slug": "([^"]+)"/g)].map(x=>x[1]);
   assert.equal(workout.length,60);
-  assert.equal(arenaGuide.length,172);
+  assert.equal(arenaGuide.length,185);
   for(const slug of [...workout,...arenaGuide.map(x=>x.slug)]){
     const map=getArenaMuscles(slug);
     assert.ok(map?.primary.length,slug);

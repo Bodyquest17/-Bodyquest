@@ -172,6 +172,13 @@ export function HealthLexicon({ onChooseFood,onChooseDrink,onOpenDrinks,onOpenSu
       <label htmlFor="health-lex-search" className="flex items-center gap-2 text-sm font-semibold"><Search size={16} aria-hidden="true" /> Stichwort suchen</label>
       <input id="health-lex-search" type="search" value={query} onChange={event => { setQuery(event.target.value); setExpanded(false); setFoodLimit(4); setSupplementLimit(4); }}
         maxLength={120} className="field" placeholder="Kreatin, Wasser, Schlaf …" />
+      {!query.trim() && (category==="all"||category==="nutrition") && <div role="group" aria-label="Lebensmittel direkt suchen" className="flex flex-wrap gap-2">
+        {["Reis gekocht","Magerquark natur","Linsennudeln","Vanille Proteinpudding"].map(example=>
+          <button key={example} type="button" className="btn-ghost min-h-11 px-2.5 text-xs" onClick={()=>{
+            setFoodCategory("all"); setQuery(example); setExpanded(false); setFoodLimit(4); setSupplementLimit(4);
+            document.getElementById("health-lex-search")?.focus();
+          }}>{example}</button>)}
+      </div>}
       {query.trim().length>=2 && (category==="all"||category==="nutrition") && <label className="grid gap-1 text-xs">
         Lebensmittel-Kategorie
         <select className="field min-h-11 w-full min-w-0" value={foodCategory}

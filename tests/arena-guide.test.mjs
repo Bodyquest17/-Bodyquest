@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { arenaGuide, findArenaGuide } from "../lib/arenaGuide.mjs";
 
-test("the guide has 172 distinct entries with specific cues in five categories", () => {
-  assert.equal(arenaGuide.length,172);
-  assert.equal(new Set(arenaGuide.map(x=>x.slug)).size,172);
+test("the guide has 185 distinct entries with specific cues in five categories", () => {
+  assert.equal(arenaGuide.length,185);
+  assert.equal(new Set(arenaGuide.map(x=>x.slug)).size,185);
   assert.equal(new Set(arenaGuide.map(x=>x.category)).size,5);
   assert.ok(arenaGuide.every(x=>x.instructions.length>28 && x.cue.length>15));
 });
