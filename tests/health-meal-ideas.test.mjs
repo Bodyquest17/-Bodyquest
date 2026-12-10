@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { findMealIdeas, mealIdeas, mealPage, mealCategories, mealStyles, MEALS_PAGE_SIZE } from "../lib/healthMealIdeas.mjs";
 
-test("the catalog includes 86 distinct complete recipes for all meal types", () => {
-  assert.equal(mealIdeas.length, 86);
+test("the catalog includes 110 distinct complete recipes for all meal types", () => {
+  assert.equal(mealIdeas.length, 110);
   assert.equal(new Set(mealIdeas.map(({id}) => id)).size, mealIdeas.length);
   assert.equal(new Set(mealIdeas.map(({name}) => name)).size, mealIdeas.length);
   const categories = new Set(mealCategories.slice(1).map(([id]) => id));
@@ -17,7 +17,7 @@ test("the catalog includes 86 distinct complete recipes for all meal types", () 
     assert.ok(recipe.steps.length >= 2 && recipe.steps.every((step) => step.trim().length > 20));
     assert.equal("kcal" in recipe, false);
   }
-  assert.deepEqual(Object.fromEntries([...categories].map(category => [category, findMealIdeas({category}).length])), {breakfast:21,lunch:22,dinner:22,snack:21});
+  assert.deepEqual(Object.fromEntries([...categories].map(category => [category, findMealIdeas({category}).length])), {breakfast:27,lunch:28,dinner:28,snack:27});
 });
 
 test("recipe name, ingredient and German spelling variants can all be searched", () => {
@@ -87,13 +87,22 @@ test("recipe time budgets are estimated cutoffs and exclude prep that requires o
   assert.deepEqual(findMealIdeas({quick:true}),findMealIdeas({maxMinutes:20}));
 });
 
-test("new recipe filter finds five additions for each meal and composes with existing filters", () => {
+test("new recipe filter finds eleven additions for each meal and composes with existing filters", () => {
   for (const [category] of mealCategories.slice(1)) {
-    assert.equal(findMealIdeas({category, onlyNew:true}).length, 5);
+    assert.equal(findMealIdeas({category, onlyNew:true}).length, 11);
   }
   assert.ok(findMealIdeas({query:"huettenkaese radieschen",onlyNew:true}).some(r=>r.id==="brot-huettenkaese-radieschen"));
   assert.deepEqual(findMealIdeas({category:"lunch",style:"vegetarian",maxMinutes:20,query:"Linsennudeln",onlyNew:true}).map(r=>r.id), ["linsenfusilli-brokkoli-zitronenquark"]);
   assert.deepEqual(findMealIdeas({category:"dinner",style:"plant",maxMinutes:20,query:"one pot",onlyNew:true}), []);
   assert.ok(findMealIdeas({category:"dinner",query:"one pot",onlyNew:true}).some(r=>r.id==="pilz-graupen-topf"));
   assert.ok(findMealIdeas({onlyNew:true}).every(r=>r.tags.length>=2));
+});
+
+test("latest recipes lead the new results and work with meal, time, style and ingredient filters", () => {
+  assert.deepEqual(mealPage(findMealIdeas({onlyNew:true})).items.map(({id})=>id), [
+    "orange-mohn-griess","couscous-zitrus-edamame","kraeuter-kartoffeln-bohnen-blech","erdbeer-skyr-knusperglas",
+  ]);
+  assert.deepEqual(findMealIdeas({onlyNew:true,category:"lunch",style:"plant",maxMinutes:10,query:"kichererbsen sellerie"}).map(({id})=>id), ["garbanzos-sellerie-fladen"]);
+  assert.deepEqual(findMealIdeas({onlyNew:true,category:"dinner",style:"fish",maxMinutes:30,query:"kabeljau fenchel"}), []);
+  assert.deepEqual(findMealIdeas({onlyNew:true,category:"dinner",style:"fish",query:"kabeljau fenchel"}).map(({id})=>id), ["kabeljau-fenchel-blech"]);
 });

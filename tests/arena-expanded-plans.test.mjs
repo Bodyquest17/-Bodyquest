@@ -77,3 +77,16 @@ test("Gym: Bauch search, torso filter and beginner filter resolve complete core 
   }
   assert.ok(searchResults.some(item=>item.goal==="core"&&isArenaStarterPlan(item)));
 });
+
+test("fifteen additional templates span Gym, Zuhause and Calisthenics with useful search terms",()=>{
+  assert.equal(arenaRoutines.length,74);
+  const added=arenaRoutines.slice(-15);
+  for(const place of ["gym","home","calisthenics"]) assert.equal(added.filter(plan=>plan.place===place).length,5);
+  const index=makeArenaPlanSearchIndex(added,plan=>[plan.label,plan.description]);
+  for(const [query,id] of [
+    ["Chest","gym-chest-machine-basics"],["Rückentag","gym-back-simple"],
+    ["Glutes","gym-legs-glutes-quad"],["Legs","home-leg-control-no-jumps"],
+    ["Sixpack","home-core-narrow-room"],["Abs","calisthenics-first-planks"],
+    ["Beintraining","calisthenics-legs-stairs"],
+  ]) assert.ok(searchArenaPlans(index,query).some(plan=>plan.id===id),query);
+});
