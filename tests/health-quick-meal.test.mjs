@@ -51,3 +51,12 @@ test("typing a meal fragment shows relevant presets without guessing unknown or 
     assert.ok(!parsed.unmatched&&parsed.rows.length>=3,hit.input);
   }
 });
+test("photo preparation stays explicit, and duplicate matches preserve the first portion for review",()=>{
+  const result=matchPhotoMeal([{name:"Lachs",grams:125},{name:"gekochter Reis",grams:160},
+    {name:"Reis, gekocht",grams:140},{name:"Joghurt",grams:35},{name:"gegarter Kabeljau",grams:90}]);
+  assert.deepEqual(names(result.rows),{"Reis, gekocht":160,"Kabeljau, gegart":90});
+  assert.deepEqual(result.pending,[{id:0,name:"Lachs",grams:"125"},{id:2,name:"Reis, gekocht",grams:"140"},{id:3,name:"Joghurt",grams:"35"}]);
+  assert.equal(totalQuickMeal(result.rows).kcal,289);
+  assert.equal(totalQuickMeal(result.rows.map(row=>row.food.name==="Reis, gekocht"?{...row,grams:"100"}:row)).kcal,211);
+  assert.deepEqual(names(matchPhotoMeal([{name:"Reis, trocken",grams:100}]).rows),{"Reis, trocken":100});
+});
