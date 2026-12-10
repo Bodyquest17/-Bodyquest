@@ -238,7 +238,7 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
   {(query.trim()||muscle!=="all")&&<p role="status" className="text-sm text-muted">{!guideOnlyView&&`${visible.length} ${visible.length===1?"Workout-Übung":"Workout-Übungen"} · `}{guide.length} {guide.length===1?"Anleitung":"Anleitungen"}</p>}
 </div>}
 {!active&&guide.length>0&&<a href="#arena-exercise-guide" className="btn-ghost w-full text-sm">Zur Übungsbibliothek · {guide.length} {guide.length===1?"Anleitung":"Anleitungen"}</a>}
-{started&&chosen.length>0&&<ArenaRestTimer key={ownerId??""} timer={restTimer} onChange={setRestTimer} controlsDisabled={runningSet!==null} nextCue={nextCue}
+{started&&chosen.length>0&&<ArenaRestTimer key={"arena-rest:"+(ownerId??"")} timer={restTimer} onChange={setRestTimer} controlsDisabled={runningSet!==null} nextCue={nextCue}
   wakeRef={restSignalWake} minimized={timerMinimized||!active} onToggleMinimized={()=>{if(!active)setActive(true);setTimerMinimized(active&&!timerMinimized);}}
   onResume={!active?()=>{setActive(true);setTimerMinimized(true);}:undefined}/>}
 {active?<section className="card space-y-4"><h2 ref={workoutHeading} tabIndex={-1} className="scroll-m-4 text-xl font-bold">Aktives Workout</h2><p className="text-sm text-muted">Starte und beende jeden Satz selbst. Beim Beenden startet die eingestellte Pause.</p><p role="status" className="text-sm text-accent">{completedSets} {completedSets===1?"Satz":"Sätze"} erfasst · {completedExercises} von {chosen.length} Übungen</p><ArenaWorkoutSteps exercises={chosen} busy={busy||runningSet!==null} guidedSlug={guidedSlug} onGuide={setGuidedSlug} renderExercise={x=><div className="rounded-xl border border-white/10 p-3" key={x.slug}><p className="font-semibold">{x.name}</p><p className="text-sm text-muted">Empfehlung: {x.sets} Sätze · {x.reps}</p><ArenaExerciseDetails slug={x.slug} label="Technik, Sicherheit & Muskeln" className="mt-2 text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails>{["gym","bodyweight","calisthenics"].includes(x.category)&&repSuggestion(x.reps)!==null?<ArenaSetLogger
@@ -269,5 +269,5 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
 <ArenaGuideLibrary key={profile?.id ?? "anonymous"} userId={profile?.id ?? null} entries={guide}
   visibleCount={guideCount} recovery={recoveryView} onMore={()=>setGuideCount(n=>n+8)} onResetCount={()=>setGuideCount(8)} />
 </>}
-{profile&&<ArenaHistory key={profile.id} refresh={historyRefresh}/>}</div>}
+{profile&&<ArenaHistory key={"arena-history:"+profile.id} refresh={historyRefresh}/>}</div>}
 export default function ArenaPage(){return <Suspense fallback={<p className="card">Lade Arena…</p>}><ArenaContent/></Suspense>}

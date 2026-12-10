@@ -59,6 +59,7 @@ try{
     await page.getByLabel("Übungen suchen",{exact:true}).fill("Bankdrücken Langhantel");
     await add("Bankdrücken Langhantel");
     await exactButton("Workout starten").click();
+    assert.equal(await page.locator("[data-bodyquest-resumable-rest-timer]").count(),1);
     assert.equal(await timer().getByRole("button",{name:"Signal am Pausenende",exact:true}).getAttribute("aria-pressed"),"false");
     assert.equal(await page.evaluate(()=>window.bqSounds),0);
     await timer().getByRole("button",{name:"Signal am Pausenende",exact:true}).click();
@@ -75,6 +76,7 @@ try{
     assert.equal((await state()).rest.deadline,startTime+45000);
     await exactButton("Gym").click();
     await exactButton("Zum Workout").waitFor();
+    assert.equal(await page.locator("[data-bodyquest-resumable-rest-timer]").count(),1);
     assert.equal(await timer().evaluate(el=>getComputedStyle(el).position),"sticky");
     await clock(22000);
     await clockLabel().getByText("0:23",{exact:true}).waitFor();
