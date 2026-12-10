@@ -108,8 +108,9 @@ try {
     const before=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith("bodyquest-health:"))));
     await recipe.getByRole("button",{name:/^Apfel-Zimt-Porridge/}).click();
     assert.equal(await recipe.getByText("50 g Haferflocken").isVisible(),true);
-    assert.equal(await recipe.getByRole("img").count(),0);
-    assert.equal(await recipe.getByText("KI-Serviervorschlag",{exact:true}).count(),0);
+    const porridgeImageCount=getMealImage("apfel-zimt-porridge")?1:0;
+    assert.equal(await recipe.getByRole("img").count(),porridgeImageCount);
+    assert.equal(await recipe.getByText("KI-Serviervorschlag",{exact:true}).count(),porridgeImageCount);
     await recipe.getByRole("button",{name:/^Zitronen-Hähnchen-Bowl/}).click();
     assert.equal(await recipe.getByText("50 g Haferflocken").isVisible(),false);
     assert.equal(await recipe.getByText("150 g Hähnchenbrust",{exact:true}).isVisible(),true);
