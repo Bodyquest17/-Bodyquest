@@ -36,7 +36,7 @@ try{
   await jump.getByRole("link",{name:"Vorlagen",exact:true}).click();
   assert.equal(await page.locator("#arena-workout-templates").evaluate(el=>el.open),true);
   assert.equal(await page.locator("#arena-workout-templates").getByRole("button",{name:"Gym",exact:true}).getAttribute("aria-pressed"),"true");
-  await page.locator("#arena-workout-templates summary").click();
+  await page.locator("#arena-workout-templates > summary").click();
   const movement=categories.getByText("Bewegung & Erholung",{exact:true});
   await movement.click();
   assert.equal(await button("Cardio",categories).isVisible(),false);
@@ -65,6 +65,7 @@ try{
   assert.equal(await video.getAttribute("preload"),"none");
   assert.equal(await video.getAttribute("autoplay"),null);
   await page.goto(origin+"/arena?uebung=bodyweight-01");
+  await page.locator("[data-bodyquest-technique-clip] > summary").click();
   await page.getByRole("img",{name:/Schematische Figur/}).waitFor();
   await page.locator("[data-bodyquest-exercise-anatomy]").waitFor();
   assert.deepEqual(writes,[]);
