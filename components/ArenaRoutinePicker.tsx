@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { Check, ListStart } from "lucide-react";
 import { ARENA_PLAN_COPY, ARENA_PLAN_DURATION_COPY, ARENA_PLAN_SEARCH_COPY, ARENA_PLAN_SECTIONS, ARENA_PLAN_RESET_COPY, ARENA_STARTER_FILTER_COPY, ARENA_PLAN_VARIETY_COPY, arenaPlanDuration, arenaPlanNumber, type ArenaPlanSection } from "@/lib/arena-plan-locale";
 import { homeDirection, type HomeLanguage } from "@/lib/home-locale";
@@ -28,7 +28,8 @@ const clearStrengthFilters:Record<StrengthPlace,StrengthPlanFilters>={
 };
 const field = "field min-h-11 w-full min-w-0 text-sm";
 export type { ArenaPlanSection } from "@/lib/arena-plan-locale";
-type Props = {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void;ownerId:string|null};
+export type ArenaPlanSearchHandle = {findPlans:(query:string)=>void};
+type Props = {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void;ownerId:string|null;searchHandle?:Ref<ArenaPlanSearchHandle>};
 
 const guideExerciseNames=new Map(arenaGuide.map(item=>[item.slug,item.name]));
 const strengthIndex=makeArenaPlanSearchIndex(arenaRoutines,item=>[
@@ -44,7 +45,7 @@ function guideFields(item:{label:string;level:string;gear:string;steps:{slug:str
   return [item.label,item.level,item.gear,...item.steps.map(step=>guideExerciseNames.get(step.slug))];
 }
 
-export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{section:ArenaPlanSection;onSection:(s:ArenaPlanSection)=>void;language:HomeLanguage}) {
+export function ArenaRoutinePicker({section,onSection,language,searchHandle,...props}:Props&{section:ArenaPlanSection;onSection:(s:ArenaPlanSection)=>void;language:HomeLanguage}) {
   const [summary,intro,group,...labels]=ARENA_PLAN_COPY[language];
   const strength = section==="home"||section==="gym"||section==="calisthenics";
   const [guideSessions,setGuideSessions]=useState<Partial<Record<GuidePlanCategory,GuidePlanSession>>>({});
@@ -55,6 +56,18 @@ export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{
   const [muscleGroup,setMuscleGroup]=useState<MuscleFilter>("all");
   const [strengthFilters,setStrengthFilters]=useState(clearStrengthFilters);
   const input=useRef<HTMLInputElement>(null);
+  const panel=useRef<HTMLDetailsElement>(null);
+  useImperativeHandle(searchHandle,()=>({
+    findPlans(term){
+      const details=panel.current;
+      if(!details)return;
+      setQuery(term);
+      details.open=true;
+      // Retain a visible keyboard position without opening the mobile keyboard.
+      details.querySelector("summary")?.focus({preventScroll:true});
+      details.scrollIntoView({block:"start"});
+    },
+  }),[]);
   const [searchLabel,searchHint,clearLabel]=ARENA_PLAN_SEARCH_COPY[language];
   const numbers=arenaPlanNumber(language);
   const [durationLabel,allTimes,upTo,timeHint]=ARENA_PLAN_DURATION_COPY[language];
@@ -80,7 +93,7 @@ export function ArenaRoutinePicker({section,onSection,language,...props}:Props&{
     const forPlace=(place:StrengthPlace)=>filterArenaRoutines({place,...strengthFilters[place]}).filter(item=>routines.includes(item));
     return {home:forPlace("home"),gym:forPlace("gym"),calisthenics:forPlace("calisthenics"),mobility:guides("mobility"),cardio:guides("cardio"),regeneration:guides("regeneration")};
   },[query,maxMinutes,starterOnly,strengthFilters,difficulty,muscleGroup]);
-  return <details id="arena-workout-templates" lang={language} dir={homeDirection(language)} className="card scroll-m-4">
+  return <details ref={panel} id="arena-workout-templates" lang={language} dir={homeDirection(language)} className="card scroll-m-4">
     <summary className="min-h-11 cursor-pointer py-2 font-semibold text-accent"><ListStart size={18} aria-hidden="true" className="me-2 inline"/> {summary}</summary>
     <div className="mt-2 grid gap-2.5">
       <p className="text-sm text-muted">{intro}</p>
