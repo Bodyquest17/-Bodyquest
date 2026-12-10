@@ -17,7 +17,7 @@ const {
   HOME_COUNT_STEP_MS, HOME_READY_HOLD_MS, HOME_NAV_TIMEOUT_MS,
 } = await importHelper("../lib/home-boot.ts");
 const {
-  HOME_COPY, HOME_LANGUAGE_OPTIONS, introGreetingLanguage, selectHomeLanguage, homeDirection, formatHomeProgress,
+  HOME_COPY, HOME_LANGUAGE_OPTIONS, INTRO_GREETINGS, introGreeting, selectHomeLanguage, homeDirection, formatHomeProgress,
 } = await importHelper("../lib/home-locale.ts");
 
 const flush = async () => {
@@ -47,12 +47,22 @@ test("all ten home/intro translations have the same complete keys", () => {
   assert.deepEqual(Object.values(HOME_COPY).map(copy=>copy.welcome), ["Hallo","Hello","Merhaba","مرحبًا","Bonjour","Hola","Ciao","Cześć","Привіт","Привет"]);
 });
 
-test("the visible greeting cycles through ten languages starting with the selected one", () => {
-  const visited = Array.from({length:10},(_,step)=>introGreetingLanguage("fr",step*10));
-  assert.equal(visited[0],"fr");
-  assert.equal(new Set(visited).size,10);
-  assert.equal(introGreetingLanguage("fr",100),visited.at(-1));
-  assert.equal(introGreetingLanguage("ar",NaN),"ar");
+test("the visual intro uses 14 distinct greetings, with Greek included and Turkish exactly seventh", () => {
+  const steps = INTRO_GREETINGS.length;
+  assert.equal(steps, 14);
+  const visited = Array.from({length: steps}, (_, step) => introGreeting((step + .5) * 100 / steps));
+  assert.deepEqual(visited.map(({language, text}) => [language, text]), INTRO_GREETINGS);
+  assert.equal(new Set(visited.map(({language}) => language)).size, steps);
+  assert.deepEqual(visited[5], {language:"el", text:"Γεια σου", direction:"ltr"});
+  assert.deepEqual(visited[6], {language:"tr", text:"Merhaba", direction:"ltr"});
+  assert.equal(visited[7].direction, "rtl");
+  assert.deepEqual(introGreeting(100), visited.at(-1));
+  assert.deepEqual(introGreeting(120), visited.at(-1));
+  assert.deepEqual(introGreeting(-1), visited[0]);
+  assert.deepEqual(introGreeting(NaN), visited[0]);
+  for (const extra of ["el", "pt", "nl", "ja"]) {
+    assert.equal(Object.hasOwn(HOME_COPY, extra), false, "greeting-only language: " + extra);
+  }
 });
 
 test("saved locale takes precedence; browser order, regions and fallback work", () => {
@@ -86,6 +96,7 @@ test("fast guest boot renders intermediate percentages in strictly increasing or
     assert.ok((events.at(-1) ?? 0) < 100);
   }
   assert.ok(events.length >= 5);
+  assert.equal(new Set([0, ...events].map(progress => introGreeting(progress).language)).size, INTRO_GREETINGS.length);
   tick(HOME_FINISH_TARGET_MS % HOME_COUNT_STEP_MS || HOME_COUNT_STEP_MS);
   assert.equal(events.at(-1), 100);
   assert.ok(events.every((value, i) => value > (events[i - 1] ?? 0)));

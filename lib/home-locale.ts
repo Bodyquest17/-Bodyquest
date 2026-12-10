@@ -151,11 +151,28 @@ export function formatHomeProgress(language: HomeLanguage, progress: number): st
 }
 
 
-/** Rotate the decorative greeting, beginning with the selected language. */
-export function introGreetingLanguage(preferred: HomeLanguage, progress: number): HomeLanguage {
-  const count = HOME_LANGUAGE_OPTIONS.length;
-  const beginning = Math.max(0, HOME_LANGUAGE_OPTIONS.findIndex(([locale]) => locale === preferred));
+/** Decorative intro only: extra greetings do not add full home/app translations. */
+export const INTRO_GREETINGS = [
+  ["de", HOME_COPY.de.welcome],
+  ["en", HOME_COPY.en.welcome],
+  ["fr", HOME_COPY.fr.welcome],
+  ["es", HOME_COPY.es.welcome],
+  ["it", HOME_COPY.it.welcome],
+  ["el", "Γεια σου"],
+  ["tr", HOME_COPY.tr.welcome],
+  ["ar", HOME_COPY.ar.welcome],
+  ["pl", HOME_COPY.pl.welcome],
+  ["uk", HOME_COPY.uk.welcome],
+  ["ru", HOME_COPY.ru.welcome],
+  ["pt", "Olá"],
+  ["nl", "Hoi"],
+  ["ja", "こんにちは"],
+] as const;
+
+/** A fixed visual sequence; the loading duration and accessible locale are independent. */
+export function introGreeting(progress: number) {
+  const count = INTRO_GREETINGS.length;
   const safeProgress = Number.isFinite(progress) ? Math.min(100, Math.max(0, progress)) : 0;
-  const step = Math.min(count - 1, Math.floor(safeProgress * count / 100));
-  return HOME_LANGUAGE_OPTIONS[(beginning + step) % count][0];
+  const [language, text] = INTRO_GREETINGS[Math.min(count - 1, Math.floor(safeProgress * count / 100))];
+  return { language, text, direction: language === "ar" ? "rtl" as const : "ltr" as const };
 }
