@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Clock3, Leaf, Search, Star } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Clock3, Copy, Leaf, Search, Star } from "lucide-react";
 import {
-  findMealIdeas, mealCategories, mealPage, mealStyles, readMealFavorites, toggleMealFavorite, type MealCategory, type MealStyle,
+  findMealIdeas, mealCategories, mealPage, mealStyles, readMealFavorites, toggleMealFavorite, type MealCategory, type MealIdea, type MealStyle,
 } from "@/lib/healthMealIdeas.mjs";
 
 import { getMealImage } from "@/lib/healthMealImages.mjs";
@@ -19,6 +19,49 @@ function RecipeIllustration({ recipeId }: {recipeId: string}) {
       <img {...image} loading="lazy" decoding="async" className="block h-auto w-full" onError={() => setUnavailable(true)} />
       <figcaption className="px-2.5 py-1.5 text-xs text-muted">KI-Serviervorschlag</figcaption>
     </figure>
+  );
+}
+
+function RecipeIngredientCopy({ meal }: {meal: MealIdea}) {
+  const [copyState, setCopyState] = useState<"idle" | "copying" | "copied" | "manual">("idle");
+  const manualInput = useRef<HTMLTextAreaElement>(null);
+  const inputId = `health-meal-shopping-${meal.id}`;
+  const shoppingText = [`${meal.name} · ca. 1 Portion`, ...meal.ingredients.map(item => `- ${item}`)].join("\n");
+
+  useEffect(() => {
+    if (copyState === "manual") {
+      manualInput.current?.focus();
+      manualInput.current?.select();
+    }
+  }, [copyState]);
+
+  async function copyIngredients() {
+    if (copyState === "copying") return;
+    setCopyState("copying");
+    try {
+      await navigator.clipboard.writeText(shoppingText);
+      setCopyState("copied");
+    } catch {
+      setCopyState("manual");
+    }
+  }
+
+  return (
+    <div className="grid gap-1">
+      <button type="button" className="btn-ghost min-h-11 w-fit gap-2 px-2.5 text-xs"
+        aria-disabled={copyState === "copying"} onClick={copyIngredients}>
+        <Copy size={15} aria-hidden="true" /> Zutaten kopieren
+      </button>
+      <div aria-live="polite" className="text-xs text-muted">
+        {copyState === "copied" && "Zutaten kopiert."}
+        {copyState === "manual" && "Automatisches Kopieren nicht verfügbar. Kopiere den markierten Text manuell."}
+      </div>
+      {copyState === "manual" && (
+        <textarea id={inputId} ref={manualInput} aria-label="Einkaufsliste zum manuellen Kopieren"
+          className="min-w-0 w-full rounded-lg border border-accent/25 bg-bg p-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          rows={4} readOnly value={shoppingText} onFocus={event => event.currentTarget.select()} />
+      )}
+    </div>
   );
 }
 
@@ -199,6 +242,7 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
                     <ul className="list-disc space-y-0.5 pl-5 text-muted">
                       {meal.ingredients.map(ingredient => <li key={ingredient}>{ingredient}</li>)}
                     </ul>
+                    <RecipeIngredientCopy meal={meal} />
                     <p className="mt-1 font-semibold text-accent">Zubereitung</p>
                     <ol className="list-decimal space-y-1 pl-5 text-muted">
                       {meal.steps.map(step => <li key={step}>{step}</li>)}
