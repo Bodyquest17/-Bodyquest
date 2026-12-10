@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { Film, Image } from "lucide-react";
 import { arenaExerciseHref } from "@/lib/arenaExerciseLink";
 import { ArenaTechniqueClip } from "@/components/ArenaTechniqueClip";
 import { ArenaTechniqueVideo, hasArenaTechniqueVideo } from "@/components/ArenaTechniqueVideo";
@@ -83,7 +84,7 @@ export function ArenaExerciseDetails({slug,label,children,className,summaryClass
   const [failedVideo,setFailedVideo]=useState<string|null>(null);
   const showVideo=hasVideo&&failedVideo!==slug;
   return <details data-arena-exercise={slug} className={className} open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
-    <summary className={summaryClassName}>{label}{(hasVideo||clip)&&<span className="ml-1.5 inline-block rounded border border-accent/30 px-1.5 text-[0.65rem] font-medium text-accent">{showVideo?"Technikvideo":"Mini-Clip"}</span>}</summary>
+    <summary className={summaryClassName}>{label}{(hasVideo||clip)&&<span className="ml-1.5 inline-flex max-w-full items-center gap-1 rounded border border-accent/30 px-1.5 text-[0.65rem] font-medium text-accent">{showVideo?<Film size={12} aria-hidden="true"/>:<Image size={12} aria-hidden="true"/>}{showVideo?"Technikvideo":"Mini-Clip"}</span>}</summary>
     {open&&showVideo&&<ArenaTechniqueVideo key={slug} slug={slug} onError={()=>setFailedVideo(slug)}/>}
     {open&&clip&&!showVideo&&<ArenaTechniqueClip key={slug} clip={clip}/>}
     <div className="mt-2 flex flex-wrap items-start gap-2">

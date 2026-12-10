@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+const {chromium,devices}=await import(process.env.PLAYWRIGHT_TEST_MODULE??"playwright");
+const origin=process.env.BODYQUEST_TEST_ORIGIN??"http://127.0.0.1:3086", fixture="https://bq-fixture.invalid";
+const uid="11111111-0000-0000-0000-000000000001";
+const profile={id:uid,username:"Fixture",level:2,age:28,weight_kg:80,goal_primary:"kraft",goals_secondary:[],onboarding_done:true,total_xp:0};
+const user={id:uid,aud:"authenticated",role:"authenticated",app_metadata:{},user_metadata:{},created_at:"2026-01-01"};
+const session={access_token:"fixture-token",refresh_token:"fixture-refresh",token_type:"bearer",expires_at:Math.floor(Date.now()/1000)+3600,user};
+const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
+try{
+  const context=await browser.newContext({...devices["Pixel 7"],viewport:{width:320,height:780},locale:"de-DE"});
+  const writes=[];
+  const externalRequests=[];
+  await context.addInitScript(s=>{
+    localStorage.setItem("bodyquest.locale","de");
+    localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(s));
+  },session);
+  await context.route("**/*",route=>{
+    const req=route.request(), url=new URL(req.url());
+    if(url.origin===origin)return route.continue();
+    if(url.origin!==fixture){externalRequests.push(url.origin);return route.abort();}
+    const p=url.pathname,headers={"access-control-allow-origin":origin,"access-control-allow-methods":"*","access-control-allow-headers":"*"};
+    if(req.method()==="OPTIONS")return route.fulfill({status:204,headers});
+    if(req.method()!=="GET"&&!p.endsWith("/arena_has_access"))writes.push(p);
+    return route.fulfill({status:200,headers,json:p==="/rest/v1/profiles"?profile:p==="/auth/v1/user"?user:p.endsWith("/arena_has_access")?false:[]});
+  });
+  const page=await context.newPage(); page.setDefaultTimeout(12000);
+  await page.goto(origin+"/arena");
+  const button=(name,root=page)=>root.getByRole("button",{name,exact:true});
+  const jump=page.getByRole("navigation",{name:"Training, Vorlagen und Übungsbibliothek"});
+  const categories=page.getByRole("group",{name:"Arena-Kategorien"});
+  assert.equal(await button("Alle",categories).getAttribute("aria-pressed"),"true");
+  await button("Gym",categories).click();
+  assert.equal(await button("Gym",categories).getAttribute("aria-pressed"),"true");
+  assert.ok((await button("Gym",categories).boundingBox()).height>=44);
+  assert.equal(await button("Gym",categories).locator("svg[aria-hidden=true]").count(),1);
+  await jump.getByRole("link",{name:"Vorlagen",exact:true}).click();
+  assert.equal(await page.locator("#arena-workout-templates").evaluate(el=>el.open),true);
+  assert.equal(await page.locator("#arena-workout-templates").getByRole("button",{name:"Gym",exact:true}).getAttribute("aria-pressed"),"true");
+  await page.locator("#arena-workout-templates summary").click();
+  const movement=categories.getByText("Bewegung & Erholung",{exact:true});
+  await movement.click();
+  assert.equal(await button("Cardio",categories).isVisible(),false);
+  await movement.click();
+  await button("Cardio",categories).click();
+  assert.equal(await button("Cardio",categories).getAttribute("aria-pressed"),"true");
+  await button("Alle",categories).click();
+  await jump.getByRole("link",{name:"Übungen",exact:true}).click();
+  assert.ok(page.url().endsWith("#arena-exercise-tools"));
+  const search=page.getByRole("searchbox",{name:"Übungen suchen"});
+  await search.fill("Wandliegestütze");
+  await page.locator("article").filter({has:page.getByRole("heading",{name:"Wandliegestütze",exact:true})})
+    .getByRole("button",{name:"+ Zum Workout",exact:true}).click();
+  await jump.getByRole("link",{name:"Workout",exact:true}).click();
+  assert.ok(page.url().endsWith("#arena-workout-builder"));
+  await button("Workout starten").click();
+  await page.getByRole("heading",{name:"Aktives Workout",exact:true}).waitFor();
+  await button("Zur Übungsauswahl").click();
+  await button("Laufendes Workout öffnen").click();
+  await page.getByRole("heading",{name:"Aktives Workout",exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true);
+  await button("Zur Übungsauswahl").click();
+  await page.goto(origin+"/arena?uebung=bodyweight-06");
+  const video=page.locator('video[src="/arena-media/kniebeugen-technik-v1.mp4"]');
+  await video.waitFor({state:"visible"});
+  assert.equal(await video.getAttribute("preload"),"none");
+  assert.equal(await video.getAttribute("autoplay"),null);
+  await page.goto(origin+"/arena?uebung=bodyweight-01");
+  await page.getByRole("img",{name:/Schematische Figur/}).waitFor();
+  await page.locator("[data-bodyquest-exercise-anatomy]").waitFor();
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(externalRequests,[]);
+  await context.close();
+  console.log("Arena 320px: icon categories, optional foldout, synced plans, fast navigation and resume, existing opt-in video, no overflow or external requests.");
+}finally{await browser.close();}
