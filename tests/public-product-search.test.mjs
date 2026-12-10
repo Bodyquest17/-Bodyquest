@@ -158,3 +158,41 @@ test("the added sport labels distinguish two Whey formulas and declared creatine
   assert.equal(catalogSupplementNutrition(creatine,"grams","3,5","").active,3);
   assert.equal(catalogSupplementNutrition(creatine,"grams","3,5","").unknown,true);
 });
+
+
+test("checked retailer labels distinguish both REWE variants by their exact GTIN",async()=>{
+  const {findVerifiedBarcodeProduct}=await import("../lib/public-product-search.mjs");
+  const sicily=findVerifiedBarcodeProduct("foods","4 337256 367493");
+  assert.equal(sicily.code,"4337256367493");
+  assert.equal(sicily.food.source.kind,"label");
+  assert.equal(sicily.food.source.code,sicily.code);
+  assert.match(sicily.link,/2953026$/);
+  assert.deepEqual(sicily.partial,{kcal:53,protein:3.5,carbs:1.9,fat:3.1});
+  assert.deepEqual(sicily.extra,{sugar:1.5,saturated:0.3,fiber:1.8,salt:2.88});
+  assert.equal(sicily.basis,"per100g");
+  assert.equal(findVerifiedBarcodeProduct("foods","04337256367493").code,sicily.code);
+  const tuscany=findVerifiedBarcodeProduct("foods","4388860544213");
+  assert.notEqual(tuscany.code,sicily.code);
+  assert.equal(tuscany.partial.kcal,92);
+  assert.equal(tuscany.extra.fiber,undefined);
+  assert.equal(findVerifiedBarcodeProduct("foods","4337256367494"),null);
+  assert.equal(findVerifiedBarcodeProduct("foods","5449000000996"),null);
+  assert.equal(findVerifiedBarcodeProduct("drinks",sicily.code),null);
+  assert.equal(findVerifiedBarcodeProduct("supplements",sicily.code),null);
+});
+
+test("barcode fallback never turns digits into a brand query; name search de-duplicates but not adjacent varieties",async()=>{
+  const {barcodeFallbackQuery,verifiedNameProductResults}=await import("../lib/public-product-search.mjs");
+  assert.equal(barcodeFallbackQuery("foods","4337256367493"),null);
+  assert.equal(barcodeFallbackQuery("foods","  "),null);
+  assert.equal(barcodeFallbackQuery("foods","x"),null);
+  assert.equal(barcodeFallbackQuery("foods"," REWE Knoblauch sizilianische Art "),"REWE Knoblauch sizilianische Art");
+  const overseas={title:"Provider variant",code:"04337256367493"};
+  const distinct={title:"Provider adjacent variant",code:"4388860544213"};
+  const matches=verifiedNameProductResults("foods","REWE Knoblauch sizilianische Art",[overseas,distinct]);
+  assert.deepEqual(matches.map(row=>row.code),["4337256367493","4388860544213"]);
+  assert.equal(matches[0].partial.kcal,53);
+  assert.deepEqual(verifiedNameProductResults("foods","REWE Knoblauch Toscana").map(row=>row.code),["4388860544213"]);
+  assert.deepEqual(verifiedNameProductResults("drinks","REWE Knoblauch"),[]);
+  assert.deepEqual(verifiedNameProductResults("foods","REWE Knoblauch",[],2),[]);
+});
