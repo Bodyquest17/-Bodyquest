@@ -27,6 +27,7 @@ import { ArenaExerciseTechnique } from "@/components/ArenaExerciseTechnique";
 import { ArenaShareExercise } from "@/components/ArenaShareExercise";
 import { ArenaExerciseDetails } from "@/components/ExerciseAnatomy";
 import { matchesArenaMuscle, muscleFilters, type MuscleFilter } from "@/lib/arenaMuscles.mjs";
+import { ARENA_PLAN_VARIETY_COPY } from "@/lib/arena-plan-locale";
 import { useProfile } from "@/lib/useProfile";
 import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 import { arenaDraftCopy } from "@/lib/arena-workout-draft-copy";
@@ -39,6 +40,12 @@ const findMatchingPlansCopy = {
   de:"Vorlagen dazu suchen", en:"Find matching plans", tr:"Uygun şablonları ara", ar:"ابحث عن خطط مطابقة",
   fr:"Chercher des modèles adaptés", es:"Buscar planes relacionados", it:"Cerca schede corrispondenti",
   pl:"Wyszukaj pasujące plany", uk:"Знайти відповідні плани", ru:"Найти подходящие планы",
+} as const;
+const exerciseMuscles=Object.keys(muscleFilters) as MuscleFilter[];
+const exerciseMuscleGroupCopy={
+  de:"Muskelgruppe", en:"Muscle group", tr:"Kas grubu", ar:"مجموعة العضلات",
+  fr:"Groupe musculaire", es:"Grupo muscular", it:"Gruppo muscolare",
+  pl:"Grupa mięśni", uk:"Група м’язів", ru:"Группа мышц",
 } as const;
 function ArenaContent(){
 const {language,direction}=useBodyQuestLocale();
@@ -181,12 +188,17 @@ function clearDraft(){
 }
 const workoutHeading = useRef<HTMLHeadingElement>(null);
 const planSearch = useRef<ArenaPlanSearchHandle>(null);
+const exerciseMuscleLabels=ARENA_PLAN_VARIETY_COPY[language].slice(9);
+const exerciseMuscleGroupLabel=exerciseMuscleGroupCopy[language];
+function updateExerciseMuscle(next:MuscleFilter){
+  setMuscle(next);setVisibleCount(12);setGuideCount(8);
+}
 function findPlansForExerciseSearch(){
   const term=query.trim().slice(0,100).trimEnd();
-  if(!term||!planSearch.current)return;
+  if((!term&&muscle==="all")||!planSearch.current)return;
   const section=planSectionsByExerciseCategory[category];
   if(section)setPlanSection(section);
-  planSearch.current.findPlans(term);
+  planSearch.current.findPlans(term,muscle);
 }
 useEffect(() => {
   if (active) workoutHeading.current?.focus();
@@ -348,13 +360,18 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
 </section>}
 {!active&&<div id="arena-exercise-tools" className="scroll-m-4 space-y-2">
   <input type="search" className="field" aria-label="Übungen suchen" placeholder="Übung, Muskel oder Gerät" value={query} onChange={e=>{setQuery(e.target.value);setVisibleCount(12);setGuideCount(8);}}/>
-  {query.trim()&&<button type="button" className="btn-ghost min-h-11 w-full text-sm sm:w-auto" lang={language} dir={direction} aria-controls="arena-workout-templates" onClick={findPlansForExerciseSearch}>{findMatchingPlansCopy[language]}</button>}
   <div className="grid gap-1">
-    <label htmlFor="arena-muscle-filter" className="text-xs font-semibold text-muted">Muskelgruppe</label>
-    <select id="arena-muscle-filter" value={muscle} className="field min-h-11 w-full text-sm" onChange={event=>{setMuscle(event.target.value as MuscleFilter);setVisibleCount(12);setGuideCount(8);}}>
-      {Object.entries(muscleFilters).map(([id,label])=><option key={id} value={id}>{label}</option>)}
+    <label htmlFor="arena-muscle-filter" lang={language} dir={direction} className="text-xs font-semibold text-muted">{exerciseMuscleGroupLabel}</label>
+    <div role="group" aria-label={exerciseMuscleGroupLabel} lang={language} dir={direction} className="flex flex-wrap gap-1.5" data-arena-quick-muscle>
+      {(["torso","legs","back"] as const).map(id=><button key={id} type="button" aria-pressed={muscle===id}
+        className={`${muscle===id?"btn-primary":"btn-ghost"} min-h-11 px-2.5 text-sm`}
+        onClick={()=>updateExerciseMuscle(muscle===id?"all":id)}>{exerciseMuscleLabels[exerciseMuscles.indexOf(id)]}</button>)}
+    </div>
+    <select id="arena-muscle-filter" lang={language} dir={direction} value={muscle} className="field min-h-11 w-full text-sm" onChange={event=>updateExerciseMuscle(event.target.value as MuscleFilter)}>
+      {exerciseMuscles.map((id,i)=><option key={id} value={id}>{exerciseMuscleLabels[i]}</option>)}
     </select>
   </div>
+  {(query.trim()||muscle!=="all")&&<button type="button" className="btn-ghost min-h-11 w-full text-sm sm:w-auto" lang={language} dir={direction} aria-controls="arena-workout-templates" onClick={findPlansForExerciseSearch}>{findMatchingPlansCopy[language]}</button>}
   {(query.trim()||muscle!=="all")&&<p role="status" className="text-sm text-muted">{!guideOnlyView&&`${visible.length} ${visible.length===1?"Workout-Übung":"Workout-Übungen"} · `}{guide.length} {guide.length===1?"Anleitung":"Anleitungen"}</p>}
 </div>}
 {!active&&guide.length>0&&<a href="#arena-exercise-guide" className="btn-ghost w-full text-sm">Zur Übungsbibliothek · {guide.length} {guide.length===1?"Anleitung":"Anleitungen"}</a>}

@@ -28,7 +28,7 @@ const clearStrengthFilters:Record<StrengthPlace,StrengthPlanFilters>={
 };
 const field = "field min-h-11 w-full min-w-0 text-sm";
 export type { ArenaPlanSection } from "@/lib/arena-plan-locale";
-export type ArenaPlanSearchHandle = {findPlans:(query:string)=>void};
+export type ArenaPlanSearchHandle = {findPlans:(query:string, focus:MuscleFilter)=>void};
 type Props = {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void;ownerId:string|null;searchHandle?:Ref<ArenaPlanSearchHandle>};
 
 const guideExerciseNames=new Map(arenaGuide.map(item=>[item.slug,item.name]));
@@ -58,10 +58,11 @@ export function ArenaRoutinePicker({section,onSection,language,searchHandle,...p
   const input=useRef<HTMLInputElement>(null);
   const panel=useRef<HTMLDetailsElement>(null);
   useImperativeHandle(searchHandle,()=>({
-    findPlans(term){
+    findPlans(term,focus){
       const details=panel.current;
       if(!details)return;
       setQuery(term);
+      setMuscleGroup(focus);
       details.open=true;
       // Retain a visible keyboard position without opening the mobile keyboard.
       details.querySelector("summary")?.focus({preventScroll:true});
