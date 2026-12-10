@@ -40,7 +40,7 @@ test("all added workout choices have exercise-specific technique, muscle filteri
     if(!newIds.has(item.slug)){
       assert.ok(arenaGuide.some(x=>x.slug===item.slug && x.name===item.name),item.slug);
       if(getTechniqueClip(item.slug))drawings++;
-    } else assert.equal(getTechniqueClip(item.slug),undefined,item.slug);
+    } else assert.equal(getTechniqueClip(item.slug),null,item.slug);
   }
   assert.equal(drawings,29);
   assert.ok(gym.some(x=>x.slug==="gym-stability-ball-crunch" && matchesArenaMuscle(x.slug,"torso")));
