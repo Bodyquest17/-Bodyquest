@@ -1,30 +1,31 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import type { Exercise } from "@/lib/arenaExercises";
 import { workoutStepsCopy } from "@/lib/arena-workout-steps-copy";
 import { localizeBodyQuestText } from "@/lib/bodyquest-locale-format";
 import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 
-export function ArenaWorkoutSteps({ exercises, busy, renderExercise }: {
+export function ArenaWorkoutSteps({ exercises, busy, guidedSlug, onGuide, renderExercise }: {
   exercises: Exercise[];
   busy: boolean;
+  guidedSlug: string | null;
+  onGuide: (slug: string | null) => void;
   renderExercise: (exercise: Exercise) => ReactNode;
 }) {
   const { language, direction } = useBodyQuestLocale();
   const [view, overview, guide, stage, progress, navigation, previous, next, last] = workoutStepsCopy[language];
   const localeAttrs = { lang: language, dir: direction };
   const buttonClass = "min-h-11 min-w-0 px-2 text-sm [overflow-wrap:anywhere]";
-  const [guided, setGuided] = useState(false);
-  const [step, setStep] = useState(0);
+  const guided = guidedSlug!==null;
   const heading = useRef<HTMLHeadingElement>(null);
-  const index = Math.min(step, exercises.length - 1);
+  const index = Math.max(0,exercises.findIndex(exercise=>exercise.slug===guidedSlug));
   const current = exercises[index];
   const number = new Intl.NumberFormat(language === "ar" ? "ar-u-nu-arab" : language);
 
   function go(next: number) {
     if (busy || next < 0 || next >= exercises.length) return;
-    setStep(next);
+    onGuide(exercises[next].slug);
     heading.current?.focus({ preventScroll: true });
     heading.current?.scrollIntoView({ block: "nearest" });
   }
@@ -32,9 +33,9 @@ export function ArenaWorkoutSteps({ exercises, busy, renderExercise }: {
   return <>
     {exercises.length > 1 && <div {...localeAttrs} role="group" aria-label={view} className="grid grid-cols-2 gap-2">
       <button type="button" className={`${guided ? "btn-ghost" : "btn-primary"} ${buttonClass}`} aria-pressed={!guided}
-        disabled={busy} onClick={() => setGuided(false)}><span className="min-w-0">{overview}</span></button>
+        disabled={busy} onClick={() => onGuide(null)}><span className="min-w-0">{overview}</span></button>
       <button type="button" className={`${guided ? "btn-primary" : "btn-ghost"} ${buttonClass}`} aria-pressed={guided}
-        disabled={busy} onClick={() => setGuided(true)}><span className="min-w-0">{guide}</span></button>
+        disabled={busy} onClick={() => onGuide(exercises[0]?.slug??null)}><span className="min-w-0">{guide}</span></button>
     </div>}
     {!guided || !current ? exercises.map(renderExercise) : <div className="grid gap-3">
       <h3 {...localeAttrs} ref={heading} tabIndex={-1} aria-live="polite" className="text-sm font-semibold text-accent">
