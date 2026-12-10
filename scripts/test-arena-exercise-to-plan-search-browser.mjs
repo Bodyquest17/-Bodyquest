@@ -28,7 +28,7 @@ try{
   await page.goto(origin+"/arena");
   const category=page.getByRole("group",{name:"Arena-Kategorien"});
   const section=page.locator("#arena-workout-templates");
-  const summary=section.locator("summary");
+  const summary=section.locator(":scope > summary");
   const plans=section.locator("#arena-plan-search");
   const exercises=page.getByRole("searchbox",{name:"Übungen suchen"});
   const transfer=page.getByRole("button",{name:"Vorlagen dazu suchen",exact:true});
