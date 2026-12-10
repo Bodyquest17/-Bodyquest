@@ -2,7 +2,7 @@
 import {useMemo,useState} from "react";
 import {Plus,Search,Trash2} from "lucide-react";
 import {basicFoods,findBasicFoods,type BasicFood} from "@/lib/healthFoodCatalog.mjs";
-import {findQuickMealTemplates,matchPhotoMeal,quickMealExamples,suggestQuickMeal,totalQuickMeal,type QuickMealRow,type QuickMealTotals} from "@/lib/healthQuickMeal.mjs";
+import {findQuickMealTemplates,matchPhotoMeal,quickMealExamples,suggestQuickMeal,totalQuickMeal,type QuickMealRow,type QuickMealTotals,type PhotoMealPending} from "@/lib/healthQuickMeal.mjs";
 import {HealthMealPhoto} from "@/components/HealthMealPhoto";
 
 const field="w-full min-w-0 rounded-lg border border-white/20 bg-surface px-2.5 py-2 text-sm";
@@ -14,7 +14,8 @@ export function HealthQuickMeal({type,onType,save}:{type:QuickMealType;onType:(t
   const [addText,setAddText]=useState("");
   const [photoNote,setPhotoNote]=useState("");
   const [photoSource,setPhotoSource]=useState(false);
-  const [photoUnknown,setPhotoUnknown]=useState<string[]>([]);
+  const [photoPending,setPhotoPending]=useState<PhotoMealPending[]>([]);
+  const [selectedPending,setSelectedPending]=useState<number|null>(null);
   const [saved,setSaved]=useState(false);
   const suggestion=useMemo(()=>text.trim().length>=2 ? suggestQuickMeal(text) : {rows:[],portions:1,unmatched:false},[text]);
   const rows=edited??suggestion.rows;
@@ -26,13 +27,15 @@ export function HealthQuickMeal({type,onType,save}:{type:QuickMealType;onType:(t
   const numeric=new Intl.NumberFormat("de-DE",{maximumFractionDigits:1});
 
   function updateText(next:string){
-    setText(next);setEdited(null);setSaved(false);setPhotoNote("");setPhotoSource(false);setPhotoUnknown([]);setAddText("");
+    setText(next);setEdited(null);setSaved(false);setPhotoNote("");setPhotoSource(false);setPhotoPending([]);setSelectedPending(null);setAddText("");
   }
 
   function add(food:BasicFood){
     if(rows.length>=12) return;
-    setEdited([...rows,{food,grams:String(food.portionGrams??100)}]);setAddText("");setSaved(false);
-    setPhotoUnknown(unknown=>unknown.filter(name=>name!==addText));
+    const pending=photoPending.find(item=>item.id===selectedPending);
+    setEdited([...rows,{food,grams:pending?.grams??String(food.portionGrams??100)}]);
+    if(pending) setPhotoPending(items=>items.filter(item=>item.id!==pending.id));
+    setSelectedPending(null);setAddText("");setSaved(false);
   }
 
   return <div className="grid gap-3 rounded-xl border border-accent/35 bg-accent/5 p-3" aria-labelledby="health-quick-meal">
@@ -58,7 +61,7 @@ export function HealthQuickMeal({type,onType,save}:{type:QuickMealType;onType:(t
     </div>}
     <HealthMealPhoto onResult={result=>{
       const match=matchPhotoMeal(result.ingredients);
-      setText("Mahlzeit vom Foto");setEdited(match.rows);setPhotoSource(true);setPhotoUnknown(match.unmatched);setPhotoNote(result.notes);setSaved(false);
+      setText("Mahlzeit vom Foto");setEdited(match.rows);setPhotoSource(true);setPhotoPending(match.pending);setSelectedPending(null);setAddText("");setPhotoNote(result.notes);setSaved(false);
     }}/>
     {!!rows.length && <div className="grid gap-2" aria-label="Vorgeschlagene Zutaten">
       <p className="text-xs text-muted">Grobe Richtwerte{!photoSource&&suggestion.portions>1?` für ${suggestion.portions} Stück`:""}. Prüfe Zutaten und Mengen vor dem Speichern.</p>
@@ -74,21 +77,30 @@ export function HealthQuickMeal({type,onType,save}:{type:QuickMealType;onType:(t
     {text.trim().length>=2&&!rows.length&&!saved&&!templates.length&&!foodSuggestions.length&&<p className="text-xs text-muted">Keine passenden Zutaten gefunden. Suche sie einzeln oder nutze die manuelle Eingabe.</p>}
     {!photoSource&&suggestion.unmatched&&rows.length>0&&<p className="text-xs text-muted">Nicht alle Wörter wurden zugeordnet. Ergänze fehlende Zutaten.</p>}
     {photoNote&&<p className="text-xs text-muted">{photoNote}</p>}
-    {!!photoUnknown.length&&<p className="text-xs text-muted">Nicht in der Bibliothek zugeordnet: {photoUnknown.join(", ")}. Ergänze passende Zutaten einzeln.</p>}
-    {(!!rows.length||text.trim().length>=2)&&<details className="rounded-lg border border-accent/20 p-2.5" open={!!photoUnknown.length||undefined}>
+    {!!photoPending.length&&<div className="grid gap-1.5 text-xs" aria-label="Offene Fotozutaten">
+      <p className="text-muted">Ordne diese Vorschläge zu oder lass sie bewusst weg. Bis dahin zeigt die Summe nur zugeordnete Zutaten.</p>
+      {photoPending.map(item=><div key={item.id} className="flex flex-wrap items-center gap-1.5">
+        <span className="min-w-0 flex-1 break-words">{item.name} · ca. {item.grams} g</span>
+        <button type="button" className="btn-ghost min-h-11 px-2" aria-label={`Zutat zuordnen: ${item.name}`}
+          aria-pressed={selectedPending===item.id} onClick={()=>{setSelectedPending(item.id);setAddText(item.name);}}>Zuordnen</button>
+        <button type="button" className="btn-ghost min-h-11 px-2" aria-label={`Zutat weglassen: ${item.name}`}
+          onClick={()=>{setPhotoPending(items=>items.filter(row=>row.id!==item.id));if(selectedPending===item.id){setSelectedPending(null);setAddText("");}}}>Weglassen</button>
+      </div>)}
+    </div>}
+    {(!!rows.length||text.trim().length>=2)&&<details className="rounded-lg border border-accent/20 p-2.5" open={selectedPending!==null||undefined}>
       <summary className="cursor-pointer text-sm"><Plus size={14} className="mr-1 inline" aria-hidden="true"/> Zutat ergänzen</summary>
       <input type="search" aria-label="Zutat suchen" className={field+" mt-2"} value={addText} onChange={event=>setAddText(event.target.value)} maxLength={80} />
       {matches.map(food=><button key={food.name} type="button" className="block min-h-11 text-start text-sm text-accent" onClick={()=>add(food)}>{food.name}</button>)}
       {addText.trim().length>=2&&!matches.length&&<p className="mt-2 text-xs text-muted">Kein weiterer Treffer in der Bibliothek.</p>}
     </details>}
-    {total&&<p role="status" className="text-xs text-muted">Ca. {numeric.format(total.grams)} g · {numeric.format(total.kcal)} kcal · P {numeric.format(total.protein)} g · KH {numeric.format(total.carbs)} g · F {numeric.format(total.fat)} g</p>}
+    {total&&<p role="status" className="text-xs text-muted">{photoPending.length?"Bisher zugeordnet: ca. ":"Ca. "}{numeric.format(total.grams)} g · {numeric.format(total.kcal)} kcal · P {numeric.format(total.protein)} g · KH {numeric.format(total.carbs)} g · F {numeric.format(total.fat)} g</p>}
     {!!rows.length&&!total&&<p className="text-xs text-muted">Bitte pro Zutat 1 bis 5.000 g eingeben.</p>}
     {!!rows.length&&<div className="grid grid-cols-2 gap-2">
       <select aria-label="Mahlzeittyp für Schnellerfassung" className={field} value={type} onChange={event=>onType(event.target.value as QuickMealType)}>
         {meals.map(meal=><option key={meal}>{meal}</option>)}
       </select>
-      <button type="button" className="btn-primary min-h-11 px-2 text-sm" disabled={!total||saved} onClick={()=>{
-        if(!total || saved) return;
+      <button type="button" className="btn-primary min-h-11 px-2 text-sm" disabled={!total||saved||photoPending.length>0} onClick={()=>{
+        if(!total || saved || photoPending.length) return;
         const name = photoSource ? rows.map(row=>row.food.name).join(" + ") : text.trim()||rows.map(row=>row.food.name).join(" + ");
         if(save(name.slice(0,120),total,rows))setSaved(true);
       }}>{saved?"Übernommen":"Ins Tagebuch"}</button>
