@@ -5,8 +5,8 @@ const SITE="https://body-quest.de";
 const SHA=/^[a-f0-9]{40}$/;
 const PAGE_PATHS=["/login","/registrieren","/bestaetigt","/dashboard","/arena","/quests","/health","/profil","/mitteilungen","/fortschritt","/pro-tipps"];
 export const requiredMarkers={
-  "/arena":["arena-workout-templates","data-arena-guide-plans","data-bodyquest-plan-reset","data-bodyquest-plan-energy-forecast","data-bodyquest-exercise-energy-forecast","cardio-timer:"],
-  "/health":["data-bodyquest-macro-overview","data-bodyquest-food-supplements","data-bodyquest-food-overview-compact","data-bodyquest-workout-estimates","data-bodyquest-daily-micro-balance","data-bodyquest-micro-per-100","Die bisherige Trefferliste bleibt","data-bodyquest-barcode-market-fallback"],
+  "/arena":["arena-workout-templates","data-arena-guide-plans","data-bodyquest-plan-reset","data-bodyquest-set-logger","cardio-timer:"],
+  "/health":["data-bodyquest-macro-overview","data-bodyquest-food-supplements","data-bodyquest-food-overview-compact","data-bodyquest-workout-estimates","data-bodyquest-daily-micro-balance","data-bodyquest-micro-per-100","Die bisherige Trefferliste bleibt","data-bodyquest-barcode-market-fallback","health-meals-time","Ziehzeit"],
   "/quests":["data-bodyquest-week-multiple-sports","data-bodyquest-daily-quest-locale","data-bodyquest-history-locale"],
   "/mitteilungen":["data-bodyquest-inbox-locale","data-bodyquest-inbox-status-filter"],
 };
