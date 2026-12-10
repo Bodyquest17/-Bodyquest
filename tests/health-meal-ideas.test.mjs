@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { findMealIdeas, mealIdeas, mealPage, mealCategories, mealStyles, MEALS_PAGE_SIZE } from "../lib/healthMealIdeas.mjs";
 
-test("the catalog includes 110 distinct complete recipes for all meal types", () => {
-  assert.equal(mealIdeas.length, 110);
+test("the catalog includes 114 distinct complete recipes for all meal types", () => {
+  assert.equal(mealIdeas.length, 114);
   assert.equal(new Set(mealIdeas.map(({id}) => id)).size, mealIdeas.length);
   assert.equal(new Set(mealIdeas.map(({name}) => name)).size, mealIdeas.length);
   const categories = new Set(mealCategories.slice(1).map(([id]) => id));
@@ -17,12 +17,12 @@ test("the catalog includes 110 distinct complete recipes for all meal types", ()
     assert.ok(recipe.steps.length >= 2 && recipe.steps.every((step) => step.trim().length > 20));
     assert.equal("kcal" in recipe, false);
   }
-  assert.deepEqual(Object.fromEntries([...categories].map(category => [category, findMealIdeas({category}).length])), {breakfast:27,lunch:28,dinner:28,snack:27});
+  assert.deepEqual(Object.fromEntries([...categories].map(category => [category, findMealIdeas({category}).length])), {breakfast:28,lunch:29,dinner:29,snack:28});
 });
 
 test("recipe name, ingredient and German spelling variants can all be searched", () => {
   for (const query of ["Zitrone Hahnchen", "Hähnchen Zitrone", "haehnchen ZITRONE"]) {
-    assert.deepEqual(findMealIdeas({query}).map(({id}) => id), ["zitronen-haehnchen-bowl"]);
+    assert.deepEqual(findMealIdeas({query}).map(({id}) => id), ["zitronen-haehnchen-bowl","kapern-haehnchen-gruene-bohnen"]);
   }
   assert.ok(findMealIdeas({query:"edamame erdnuss"}).some(({id}) => id === "erdnuss-soba-edamame"));
   assert.equal(findMealIdeas({query:"Bleistiftregal"}).length, 0);
@@ -87,9 +87,9 @@ test("recipe time budgets are estimated cutoffs and exclude prep that requires o
   assert.deepEqual(findMealIdeas({quick:true}),findMealIdeas({maxMinutes:20}));
 });
 
-test("new recipe filter finds eleven additions for each meal and composes with existing filters", () => {
+test("new recipe filter finds twelve additions for each meal and composes with existing filters", () => {
   for (const [category] of mealCategories.slice(1)) {
-    assert.equal(findMealIdeas({category, onlyNew:true}).length, 11);
+    assert.equal(findMealIdeas({category, onlyNew:true}).length, 12);
   }
   assert.ok(findMealIdeas({query:"huettenkaese radieschen",onlyNew:true}).some(r=>r.id==="brot-huettenkaese-radieschen"));
   assert.deepEqual(findMealIdeas({category:"lunch",style:"vegetarian",maxMinutes:20,query:"Linsennudeln",onlyNew:true}).map(r=>r.id), ["linsenfusilli-brokkoli-zitronenquark"]);
@@ -100,9 +100,24 @@ test("new recipe filter finds eleven additions for each meal and composes with e
 
 test("latest recipes lead the new results and work with meal, time, style and ingredient filters", () => {
   assert.deepEqual(mealPage(findMealIdeas({onlyNew:true})).items.map(({id})=>id), [
-    "orange-mohn-griess","couscous-zitrus-edamame","kraeuter-kartoffeln-bohnen-blech","erdbeer-skyr-knusperglas",
+    "kartoffelroesti-kraeuterquark","erbsen-zitronen-spaetzle","kapern-haehnchen-gruene-bohnen","ananas-spiesse-kokosjoghurt",
   ]);
   assert.deepEqual(findMealIdeas({onlyNew:true,category:"lunch",style:"plant",maxMinutes:10,query:"kichererbsen sellerie"}).map(({id})=>id), ["garbanzos-sellerie-fladen"]);
   assert.deepEqual(findMealIdeas({onlyNew:true,category:"dinner",style:"fish",maxMinutes:30,query:"kabeljau fenchel"}), []);
   assert.deepEqual(findMealIdeas({onlyNew:true,category:"dinner",style:"fish",query:"kabeljau fenchel"}).map(({id})=>id), ["kabeljau-fenchel-blech"]);
+});
+
+test("each new plate is independently searchable by ingredient, meal and time, without changing previous recipes", () => {
+  for (const [category,id,query,style,maxMinutes] of [
+    ["breakfast","kartoffelroesti-kraeuterquark","roesti schnittlauch","vegetarian",30],
+    ["lunch","erbsen-zitronen-spaetzle","spaetzle erbsen","vegetarian",20],
+    ["dinner","kapern-haehnchen-gruene-bohnen","kapern bohnen","meat",undefined],
+    ["snack","ananas-spiesse-kokosjoghurt","ananas kokosjoghurt","plant",20],
+  ]) {
+    const found=findMealIdeas({category,style,maxMinutes,query,onlyNew:true});
+    assert.deepEqual(found.map(r=>r.id),[id]);
+    assert.ok(found[0].ingredients.every(value=>/\d|[¼½¾]/.test(value)));
+    assert.ok(found[0].steps.length>=2);
+  }
+  assert.equal(mealIdeas.filter(meal=>meal.id==="orange-mohn-griess").length,1);
 });
