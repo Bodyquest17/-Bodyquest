@@ -47,6 +47,8 @@ function Figure({clip,pose,farPose,position}: {clip:TechniqueClipData;pose:ClipP
     <Scene scene={clip.scene}/>
     {clip.equipmentPaths?.map(path=><path key={path} d={path} fill="none" stroke="#857862" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>)}
     {clip.dynamicLine==="shoes-to-hands"&&<polyline points={pts(hand,midpoint(heel,toe),farHand)} fill="none" stroke="#88a69a" strokeWidth="2" data-clip-band/>}
+    {clip.dynamicLine==="knees-between"&&farPose&&<polyline points={pts(midpoint(hip,knee),midpoint(farPose[2],farPose[5]))} fill="none" stroke="#88a69a" strokeWidth="3" data-clip-band/>}
+    {clip.walkingPoles&&[farHand,hand].map(([x,y],index)=><path key={index} d={`M${x} ${y}L${x-26} 195`} fill="none" stroke="#857862" strokeWidth="3" strokeLinecap="round" data-clip-walking-pole/>)}
     {clip.dynamicLine==="hands-between"&&<polyline points={pts(hand,farHand)} fill="none" stroke="#88a69a" strokeWidth="2" data-clip-band/>}
     {clip.recoveryPad&&<g data-clip-recovery-pad={clip.recoveryPad.kind} fill="#506a62" stroke="#88a69a" strokeWidth="1.5">
       <circle cx={clip.recoveryPad.at[0]} cy={clip.recoveryPad.at[1]} r={clip.recoveryPad.kind==="ball"?5:10}/>
@@ -113,6 +115,10 @@ function Figure({clip,pose,farPose,position}: {clip:TechniqueClipData;pose:ClipP
       <path d="M0-10v20" stroke="#fff0bc" strokeWidth="3"/>
       <rect x="-4" y="-13" width="8" height="5" rx="1" fill="#66563c"/>
       <rect x="-4" y="8" width="8" height="5" rx="1" fill="#66563c"/>
+    </g>}
+    {clip.twoKettlebells&&clip.prop==="kettlebell"&&farPose&&<g transform={`translate(${farHand[0]} ${farHand[1]})`} stroke="#fff0bc" strokeWidth="1.1">
+      <path d="M-4 5V2a4 4 0 0 1 8 0v3" fill="none" strokeWidth="2"/>
+      <ellipse cy="9" rx="6" ry="5" fill="#66563c"/>
     </g>}
     {clip.prop&&<g transform={`translate(${hand[0]} ${hand[1]}) rotate(${clip.prop==="goblet"||clip.prop==="kettlebell"?0:clip.prop==="hammer"?gripAngle+90:gripAngle})`} stroke="#fff0bc" strokeWidth="1.1">
       {clip.prop==="kettlebell" ? <>
