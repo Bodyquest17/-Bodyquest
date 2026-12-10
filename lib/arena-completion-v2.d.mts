@@ -1,0 +1,12 @@
+export type ArenaObservedSet={reps?:number;weight_kg?:number;seconds?:number};
+export type ArenaSetDetails={slug:string;sets:ArenaObservedSet[]}[];
+export type ArenaCompletionAttempt={format:2;owner:string;workoutId:string;key:string;exercises:ArenaSetDetails};
+export function validArenaUuid(value:unknown):value is string;
+export function normalizeArenaSetDetails(value:unknown):ArenaSetDetails|null;
+export function buildArenaSetDetails(draft:unknown):ArenaSetDetails|null;
+export function newArenaCompletionAttempt(owner:unknown,workoutId:unknown,draft:unknown):ArenaCompletionAttempt|null;
+export function readArenaCompletionAttempt(raw:string|null,owner:unknown,workoutId:unknown):ArenaCompletionAttempt|null;
+export function prepareArenaCompletionDraft(raw:string|null,owner:string,workoutId:string,draft:unknown):{attempt:ArenaCompletionAttempt;storage:string}|null;
+export function canClearArenaCompletion(receipt:unknown,attempt:ArenaCompletionAttempt,currentOwner:string|null,currentStorage:string|null):boolean;
+export function ownArenaHistoryDetails(row:unknown,owner:unknown):ArenaSetDetails|null;
+export function findArenaCompletionAttempt(raw:string|null,owner:unknown):ArenaCompletionAttempt|null;
