@@ -6,6 +6,22 @@ import {
   findMealIdeas, mealCategories, mealPage, mealStyles, readMealFavorites, toggleMealFavorite, type MealCategory, type MealStyle,
 } from "@/lib/healthMealIdeas.mjs";
 
+import { getMealImage } from "@/lib/healthMealImages.mjs";
+
+function RecipeIllustration({ recipeId }: {recipeId: string}) {
+  const [unavailable, setUnavailable] = useState(false);
+  const image = getMealImage(recipeId);
+  if (!image || unavailable) return null;
+  return (
+    <figure className="mb-1 w-full max-w-xl overflow-hidden rounded-lg border border-accent/20 bg-bg">
+      {/* The source is already resized and compressed; no runtime optimization request is needed. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img {...image} loading="lazy" decoding="async" className="block h-auto w-full" onError={() => setUnavailable(true)} />
+      <figcaption className="px-2.5 py-1.5 text-xs text-muted">KI-Serviervorschlag</figcaption>
+    </figure>
+  );
+}
+
 type TimeBudget = "" | "10" | "20" | "30";
 const selectedBudget = {"":undefined,"10":10,"20":20,"30":30} as const;
 
@@ -24,6 +40,7 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
   const [open, setOpen] = useState<string | null>(null);
   const [favorites,setFavorites] = useState<string[]>([]);
   const [ready,setReady] = useState(false);
+  const [onlyImages, setOnlyImages] = useState(false);
   const [onlyNew, setOnlyNew] = useState(false);
   const [onlyFavorites,setOnlyFavorites] = useState(false);
   const [storageFailed,setStorageFailed] = useState(false);
@@ -33,9 +50,10 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
     setReady(true);
   },[favoritesKey]);
   const allMatches = findMealIdeas({ query, category, style, maxMinutes: selectedBudget[timeBudget], onlyNew });
-  const matches = onlyFavorites?allMatches.filter(meal=>favorites.includes(meal.id)):allMatches;
+  const matches = allMatches.filter(meal => (!onlyFavorites || favorites.includes(meal.id))
+    && (!onlyImages || getMealImage(meal.id)));
   const result = mealPage(matches, index);
-  const hasFilters = category !== "all" || style !== "all" || query.trim() !== "" || timeBudget !== "" || onlyFavorites || onlyNew;
+  const hasFilters = category !== "all" || style !== "all" || query.trim() !== "" || timeBudget !== "" || onlyFavorites || onlyNew || onlyImages;
 
   function resetResults() {
     setIndex(0);
@@ -54,6 +72,7 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
     setTimeBudget("");
     setOnlyFavorites(false);
     setOnlyNew(false);
+    setOnlyImages(false);
     setQuery("");
     resetResults();
     queryInput.current?.focus();
@@ -98,6 +117,11 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
             onClick={() => { setOnlyNew(value => !value); resetResults(); }}
             className={`${onlyNew ? "btn-primary" : "btn-ghost"} min-h-11 px-2.5 text-xs`}>
             Neu hinzugefügt
+          </button>
+          <button type="button" aria-pressed={onlyImages}
+            onClick={() => { setOnlyImages(value => !value); resetResults(); }}
+            className={`${onlyImages ? "btn-primary" : "btn-ghost"} min-h-11 px-2.5 text-xs`}>
+            Mit Bild
           </button>
         </div>
       </div>
@@ -170,6 +194,7 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
                 </div>
                 <div id={detailId} hidden={!expanded}>
                   {expanded && <div className="grid gap-2 border-t border-accent/15 px-3 py-3 text-sm">
+                    <RecipeIllustration recipeId={meal.id} />
                     <p className="font-semibold text-accent">Zutaten · ca. 1 Portion</p>
                     <ul className="list-disc space-y-0.5 pl-5 text-muted">
                       {meal.ingredients.map(ingredient => <li key={ingredient}>{ingredient}</li>)}

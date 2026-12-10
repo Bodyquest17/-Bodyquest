@@ -57,6 +57,36 @@ try {
       assert.equal(await recipe.getByRole("status").innerText(),count+" Rezepte");
     }
     await recipe.getByRole("button",{name:"Alle",exact:true}).click();
+    const imageFilter=recipe.getByRole("button",{name:"Mit Bild",exact:true});
+    const imageRequests=[];
+    page.on("request",request=>{
+      if (new URL(request.url()).pathname.startsWith("/meal-ideas/")) imageRequests.push(new URL(request.url()).pathname);
+    });
+    await imageFilter.click();
+    assert.equal(await recipe.getByRole("status").innerText(),"4 Rezepte");
+    assert.equal(await recipe.getByRole("img").count(),0);
+    assert.deepEqual(imageRequests,[]);
+    const imageRecipes=[
+      ["Frühstück","Birnen-Skyr mit Walnüssen","birne-walnuss-skyr"],
+      ["Mittagessen","Couscous-Salat mit Edamame und Orange","couscous-zitrus-edamame"],
+      ["Abendessen","Sesam-Tofu mit Rotkohl und Reisnudeln","sesam-tofu-rotkohl-nudeln"],
+      ["Snacks","Erdbeer-Skyr mit Pistazien","erdbeer-skyr-knusperglas"],
+    ];
+    for (const [label,name,id] of imageRecipes) {
+      await recipe.getByRole("button",{name:label,exact:true}).click();
+      assert.equal(await recipe.getByRole("status").innerText(),"1 Rezept");
+      await recipe.getByRole("button",{name:new RegExp("^"+name)}).click();
+      const visual=recipe.getByRole("img");
+      await visual.scrollIntoViewIfNeeded();
+      await page.waitForFunction(()=>document.querySelector("#health-meals img")?.naturalWidth===768);
+      assert.equal(await visual.getAttribute("src"),"/meal-ideas/"+id+"-v1.webp");
+      assert.ok((await visual.getAttribute("alt")).length>10);
+      assert.equal(await visual.getAttribute("loading"),"lazy");
+      assert.ok(await recipe.getByText("KI-Serviervorschlag",{exact:true}).isVisible());
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+    }
+    assert.deepEqual(imageRequests,imageRecipes.map(entry=>"/meal-ideas/"+entry[2]+"-v1.webp"));
+    await recipe.getByRole("button",{name:"Filter zurücksetzen"}).click();
     const newFilter=recipe.getByRole("button",{name:"Neu hinzugefügt",exact:true});
     await newFilter.click();
     assert.equal(await newFilter.getAttribute("aria-pressed"),"true");
@@ -78,6 +108,8 @@ try {
     const before=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith("bodyquest-health:"))));
     await recipe.getByRole("button",{name:/^Apfel-Zimt-Porridge/}).click();
     assert.equal(await recipe.getByText("50 g Haferflocken").isVisible(),true);
+    assert.equal(await recipe.getByRole("img").count(),0);
+    assert.equal(await recipe.getByText("KI-Serviervorschlag",{exact:true}).count(),0);
     await recipe.getByRole("button",{name:/^Zitronen-Hähnchen-Bowl/}).click();
     assert.equal(await recipe.getByText("50 g Haferflocken").isVisible(),false);
     assert.equal(await recipe.getByText("150 g Hähnchenbrust",{exact:true}).isVisible(),true);
