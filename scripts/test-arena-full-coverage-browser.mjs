@@ -17,7 +17,7 @@ const source=readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"u
 const start=source.indexOf("[",source.indexOf(" = ",source.indexOf("export const starterExercises")));
 const workout=JSON.parse(source.slice(start,source.lastIndexOf("]")+1));
 const records=[...workout,...arenaGuide];
-assert.equal(new Set(records.map(e=>e.slug)).size,232);
+assert.equal(new Set(records.map(e=>e.slug)).size,245);
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 const newStrengthSlugs=new Set([...arenaGymFreshMoves,...arenaHomeFreshMoves].map(({exercise})=>exercise.slug));
 const limit=process.env.ARENA_FRESH_STRENGTH==="1"?records.filter(e=>newStrengthSlugs.has(e.slug)):process.env.ARENA_CALISTHENICS==="1"?records.filter(e=>e.slug.startsWith("calisthenics-")):process.env.ARENA_SMOKE==="1"?records.filter(e=>[
