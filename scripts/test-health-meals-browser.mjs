@@ -50,13 +50,25 @@ try {
       const rect=heading.getBoundingClientRect();
       return rect.top>=0&&rect.bottom<=innerHeight;
     }),true);
-    assert.equal(await recipe.getByRole("status").innerText(),"66 Rezepte");
+    assert.equal(await recipe.getByRole("status").innerText(),"86 Rezepte");
     assert.equal(await recipe.getByRole("heading",{level:4}).count(),4);
-    for (const [label, count] of [["Frühstück",16],["Mittagessen",17],["Abendessen",17],["Snacks",16]]) {
+    for (const [label, count] of [["Frühstück",21],["Mittagessen",22],["Abendessen",22],["Snacks",21]]) {
       await recipe.getByRole("button",{name:label,exact:true}).click();
       assert.equal(await recipe.getByRole("status").innerText(),count+" Rezepte");
     }
     await recipe.getByRole("button",{name:"Alle",exact:true}).click();
+    const newFilter=recipe.getByRole("button",{name:"Neu hinzugefügt",exact:true});
+    await newFilter.click();
+    assert.equal(await newFilter.getAttribute("aria-pressed"),"true");
+    assert.equal(await recipe.getByRole("status").innerText(),"20 Rezepte");
+    await recipe.getByRole("button",{name:"Mittagessen",exact:true}).click();
+    assert.equal(await recipe.getByRole("status").innerText(),"5 Rezepte");
+    await recipe.getByRole("searchbox").fill("Linsennudeln");
+    assert.equal(await recipe.getByRole("status").innerText(),"1 Rezept");
+    await recipe.getByRole("button",{name:/^Linsenfusilli/}).click();
+    assert.equal(await recipe.getByText("75 g rote Linsenfusilli, trocken",{exact:true}).isVisible(),true);
+    await recipe.getByRole("button",{name:"Filter zurücksetzen"}).click();
+
     assert.equal(await page.getByRole("heading",{name:"Ernährung",exact:true}).isVisible(),false);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
     const before=await page.evaluate(()=>Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith("bodyquest-health:"))));
@@ -75,7 +87,7 @@ try {
       await page.keyboard.press("Tab");
       assert.equal(await recipe.getByRole("list",{name:"Passende Rezepte"}).getByRole("button").first().evaluate(el=>el===document.activeElement),true);
     }
-    assert.equal(await recipe.getByText("Seite 2 von 17").isVisible(),true);
+    assert.equal(await recipe.getByText("Seite 2 von 22").isVisible(),true);
     assert.equal(await recipe.getByText("150 g Hähnchenbrust",{exact:true}).isVisible(),false);
     await recipe.getByRole("button",{name:"Mittagessen",exact:true}).click();
     await recipe.getByRole("combobox",{name:"Ernährungsstil"}).selectOption("plant");
@@ -91,7 +103,7 @@ try {
     await recipe.getByRole("searchbox",{name:"Rezept oder Zutat suchen"}).fill("keine-zutat-123");
     assert.equal(await recipe.getByText(/^Keine Treffer/).isVisible(),true);
     await recipe.getByRole("button",{name:"Filter zurücksetzen"}).click();
-    assert.equal(await recipe.getByRole("status").innerText(),"66 Rezepte");
+    assert.equal(await recipe.getByRole("status").innerText(),"86 Rezepte");
     assert.equal(await recipe.getByRole("searchbox").evaluate(el=>el===document.activeElement),true);
     await recipe.getByRole("searchbox").fill("Karotten Overnight");
     await recipe.getByRole("button",{name:/^Karotten-Overnight-Oats/}).waitFor();
@@ -211,7 +223,7 @@ try {
     assert.equal(requests.some(([method])=>!["GET","OPTIONS"].includes(method)),false);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
     await context.close();
-    console.log(`BodyQuest /health verified ${mode}: navigation, 66 recipes in four meal types, accordion, pagination, combinable filters, no overflow, deep link/back, favorites isolation and preserved diary.`);
+    console.log(`BodyQuest /health verified ${mode}: navigation, 86 recipes in four meal types, accordion, pagination, combinable filters, no overflow, deep link/back, favorites isolation and preserved diary.`);
   }
 } finally {
   await browser.close();
