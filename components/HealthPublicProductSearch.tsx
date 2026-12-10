@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState,type MouseEvent} from "react";
 import {HealthBarcodeCamera} from "@/components/HealthBarcodeCamera";
-import {normalizeProductBarcode,parsePublicBarcodeProduct,parsePublicProductResults,publicProductBarcodeUrl,publicProductSearchUrl,type ProductScope,type PublicProduct,type LabelExtras,type LabelModifiers} from "@/lib/public-product-search.mjs";
+import {barcodeFallbackQuery,findVerifiedBarcodeProduct,verifiedNameProductResults,normalizeProductBarcode,parsePublicBarcodeProduct,parsePublicProductResults,publicProductBarcodeUrl,publicProductSearchUrl,type ProductScope,type PublicProduct,type LabelExtras,type LabelModifiers} from "@/lib/public-product-search.mjs";
 
 const fmt=new Intl.NumberFormat("de-DE",{maximumFractionDigits:4});
 const names={kcal:"Kalorien",protein:"Eiweiß",carbs:"Kohlenhydrate",fat:"Fett"};
@@ -42,6 +42,7 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
   const [drinkMatch,setDrinkMatch]=useState(false);
   const [message,setMessage]=useState("");
   const [barcodeFallback,setBarcodeFallback]=useState(false);
+  const [nameSuggestions,setNameSuggestions]=useState(false);
   const onlineField=useRef<HTMLInputElement>(null);
   const [page,setPage]=useState(0);
   const [more,setMore]=useState(false);
@@ -53,47 +54,87 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
   const transferable=product?.food??product?.drink;
   const canSearchOnline=Boolean(publicProductSearchUrl(scope,onlineQuery));
   useEffect(()=>{
+    if(barcodeFallback&&!loading&&!results.length)onlineField.current?.focus();
+  },[barcodeFallback,loading,results.length]);
+  useEffect(()=>{
     request.current?.abort();request.current=null;
     setOnlineQuery(query);
-    setDrinkMatch(false);setResults([]);setPage(0);setMore(false);setSelected("");setConfirmed(false);setLoading(null);setMessage("");setBarcodeFallback(false);
+    setDrinkMatch(false);setResults([]);setPage(0);setMore(false);setSelected("");setConfirmed(false);setLoading(null);setMessage("");setBarcodeFallback(false);setNameSuggestions(false);
     return ()=>request.current?.abort();
   },[query,scope]);
 
   function editOnlineQuery(value:string){
     request.current?.abort();request.current=null;
-    setOnlineQuery(value);setLoading(null);setDrinkMatch(false);setResults([]);setSelected("");setConfirmed(false);setMessage("");setPage(0);setMore(false);setBarcodeFallback(false);
+    setOnlineQuery(value);setLoading(null);setDrinkMatch(false);setResults([]);setSelected("");setConfirmed(false);setMessage("");setPage(0);setMore(false);setBarcodeFallback(false);setNameSuggestions(false);
   }
 
   async function search(targetPage:number,code?:string,keepPage=false){
+    if(request.current)return;
+    const verified=code?findVerifiedBarcodeProduct(scope,code):null;
     const href=code?publicProductBarcodeUrl(code):publicProductSearchUrl(scope,onlineQuery,targetPage);
-    if(!href||request.current)return;
+    if(!href)return;
     const type=code?"barcode":"words";
-    if(Date.now()-lastSearch.current[type]<(code?1200:6100)){setMessage("Bitte warte einen Moment bis zur nächsten Suche.");return;}
+    if(!verified&&Date.now()-lastSearch.current[type]<(code?1200:6100)){setMessage("Bitte warte einen Moment bis zur nächsten Suche.");return;}
+    setDrinkMatch(false);setSelected("");setConfirmed(false);setMessage("");setBarcodeFallback(false);setNameSuggestions(false);
+    if(!keepPage){setResults([]);setPage(0);setMore(false);}
+    if(verified){
+      setResults([verified]);setSelected(verified.code);
+      setMessage("Exakter Barcode im geprüften BodyQuest-Katalog gefunden.");
+      return;
+    }
     const controller=new AbortController();
     request.current=controller;lastSearch.current[type]=Date.now();
-    setDrinkMatch(false);setSelected("");setConfirmed(false);setLoading(type);setMessage("");setBarcodeFallback(false);
-    if(!keepPage){setResults([]);setPage(0);setMore(false);}
+    setLoading(type);
     const timeout=setTimeout(()=>controller.abort(),7500);
+    const read=async(url:string,barcodeRequest=false)=>{
+      const response=await fetch(url,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"});
+      if(!response.ok&&!(barcodeRequest&&response.status===404))throw Error("search unavailable");
+      return response.status===404?null:await response.json();
+    };
+    const active=()=>request.current===controller&&!controller.signal.aborted;
+    const fallback=code?barcodeFallbackQuery(scope,onlineQuery):null;
     try{
-      const response=await fetch(href,{signal:controller.signal,credentials:"omit",referrerPolicy:"no-referrer"});
-      if(!response.ok&&!(code&&response.status===404))throw Error("search unavailable");
-      const raw=response.status===404?null:await response.json();
+      const raw=await read(href,Boolean(code));
+      if(!active())return;
       let data=code?parsePublicBarcodeProduct(raw,code,scope==="foods"?"foods":"drinks"):parsePublicProductResults(raw,scope);
       const alternate=code&&scope==="foods"&&onUseDrink&&!data.products.length
         ?parsePublicBarcodeProduct(raw,code,"drinks"):null;
       if(alternate?.products.length)data=alternate;
-      if(request.current!==controller||controller.signal.aborted)return;
-      if(keepPage&&!data.products.length){
+      if(code&&data.products.length===0){
+        setBarcodeFallback(true);
+        const fallbackHref=fallback?publicProductSearchUrl(scope,fallback):null;
+        if(!fallbackHref||!fallback||Date.now()-lastSearch.current.words<6100){
+          setMessage("Kein exakter Barcode-Treffer. Gib den Produktnamen für die Online-Suche ein oder nutze dein Etikett.");
+          return;
+        }
+        setLoading("words");
+        lastSearch.current.words=Date.now();
+        // Re-use only the name already entered by the user. Similar results are
+        // never selected, treated as a matching barcode or saved automatically.
+        const words=parsePublicProductResults(await read(fallbackHref),scope);
+        if(!active())return;
+        const suggestions=verifiedNameProductResults(scope,fallback,words.products);
+        setNameSuggestions(true);setResults(suggestions);
+        setMessage(suggestions.length?"Kein exakter Barcode-Treffer. Hier sind Vorschläge zum eingegebenen Namen. Bitte Sorte und EAN vergleichen.":"Kein exakter Barcode- oder Namenstreffer. Prüfe Marke und Sorte oder nutze dein Etikett.");
+        return;
+      }
+      const products=code?data.products:verifiedNameProductResults(scope,onlineQuery,data.products,targetPage);
+      if(keepPage&&!products.length){
         setMessage("Auf der angefragten Seite gibt es keine passenden Produkte. Die bisherige Trefferliste bleibt geöffnet.");
         return;
       }
-      setDrinkMatch(Boolean(alternate?.products.length));setResults(data.products);setMore(data.more);setPage(code?0:targetPage);
-      if(code&&data.products.length===1)setSelected(data.products[0].code);
-      if(code&&!data.products.length)setBarcodeFallback(true);
-      if(!data.products.length)setMessage(code?"Kein passender Eintrag zu diesem Barcode. Such nach dem Namen oder trage die Werte vom Etikett ein.":"Auf dieser Seite gibt es keine passenden Produkte. Prüfe Marke und Sorte.");
+      setDrinkMatch(Boolean(alternate?.products.length));setResults(products);setMore(data.more);setPage(code?0:targetPage);
+      if(code&&products.length===1){setSelected(products[0].code);setMessage("Exakter Barcode gefunden. Prüfe die Angaben an der Packung.");}
+      if(!products.length)setMessage("Auf dieser Seite gibt es keine passenden Produkte. Prüfe Marke und Sorte.");
     }catch{
-      if(request.current===controller&&code)setBarcodeFallback(true);
-      if(request.current===controller)setMessage(code?"Barcode erkannt, aber die Online-Datenbank antwortet gerade nicht. Versuch es erneut oder suche nach dem Produktnamen.":keepPage?"Seite konnte nicht geladen werden. Die bisherige Trefferliste bleibt geöffnet. Versuch es erneut.":"Online-Suche gerade nicht erreichbar. Die lokale Suche und eigene Etiketten funktionieren weiter.");
+      if(request.current!==controller)return;
+      if(code)setBarcodeFallback(true);
+      const local=!keepPage?verifiedNameProductResults(scope,code?fallback:onlineQuery):[];
+      if(local.length){
+        setResults(local);
+        if(code)setNameSuggestions(true);
+        setMessage(code?"Der Barcode konnte online nicht bestätigt werden. Diese Vorschläge stammen aus deinem Suchbegriff, nicht aus dem Barcode.":"Online-Suche gerade nicht erreichbar. Hier sind passende geprüfte Katalogprodukte.");
+      }else setMessage(code?"Barcode erkannt, aber kein Treffer geladen. Such nach dem Produktnamen oder nutze dein Etikett.":keepPage?"Seite konnte nicht geladen werden. Die bisherige Trefferliste bleibt geöffnet. Versuch es erneut.":"Online-Suche gerade nicht erreichbar. Die lokale Suche und eigene Etiketten funktionieren weiter.");
     }finally{
       clearTimeout(timeout);
       if(request.current===controller){request.current=null;setLoading(null);}
@@ -103,7 +144,7 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
   return <details open={open} onToggle={event=>setOpen(event.currentTarget.open)} className="rounded-lg border border-accent/20 p-2.5" data-bodyquest-product-web-search={scope}>
     <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">Weitere Marken und Sorten online suchen</summary>
     <div className="grid gap-2">
-      <p className="text-xs text-muted">Nur dein Suchbegriff{canBarcode?" oder Strichcode":""} wird an <a className="underline" href="https://world.openfoodfacts.org/" target="_blank" rel="noreferrer">Open Food Facts</a> gesendet. Keine Mengen, Profile oder Tagebuchdaten. Die Daten stammen aus einer offenen Datenbank. Prüfe sie an deiner Packung.</p>
+      <p className="text-xs text-muted">Bei der Online-Suche wird nur dein Suchbegriff{canBarcode?" oder Strichcode":""} an <a className="underline" href="https://world.openfoodfacts.org/" target="_blank" rel="noreferrer">Open Food Facts</a> gesendet. Keine Mengen, Profile oder Tagebuchdaten. Die Daten stammen aus einer offenen Datenbank. Prüfe sie an deiner Packung.</p>
       <label className="grid min-w-0 gap-1 text-xs font-semibold">Marke oder Produkt online suchen
         <input ref={onlineField} type="search" autoComplete="off" maxLength={100} placeholder="Z. B. Alpro Barista"
           className="field min-h-11 w-full min-w-0 text-sm" value={onlineQuery} onChange={event=>editOnlineQuery(event.target.value)}
@@ -115,14 +156,14 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
       {canBarcode&&<div ref={barcodeSection} id={scope==="foods"?"health-barcode":undefined} tabIndex={scope==="foods"?-1:undefined} className="grid scroll-m-4 gap-1 border-t border-accent/20 pt-2" data-bodyquest-drink-barcode={scope==="drinks"?true:undefined} data-bodyquest-food-barcode={scope==="foods"?true:undefined}>
         {open&&<HealthBarcodeCamera onCode={code=>{
           if(request.current){request.current.abort();request.current=null;setLoading(null);}
-          setBarcode(code);setBarcodeFallback(false);setDrinkMatch(false);setResults([]);setSelected("");setConfirmed(false);setPage(0);setMore(false);
+          setBarcode(code);setBarcodeFallback(false);setNameSuggestions(false);setDrinkMatch(false);setResults([]);setSelected("");setConfirmed(false);setPage(0);setMore(false);
           void search(1,code);
         }}/>}
         <label className="grid min-w-0 gap-1 text-xs font-semibold">Strichcode (EAN/GTIN)
           <input type="text" inputMode="numeric" autoComplete="off" maxLength={32} placeholder="Ziffern unter dem Strichcode"
             className="field min-h-11 w-full min-w-0 text-sm" value={barcode} onChange={event=>{
               if(request.current){request.current.abort();request.current=null;setLoading(null);}
-              setBarcode(event.target.value);setBarcodeFallback(false);setDrinkMatch(false);setResults([]);setMessage("");setSelected("");setConfirmed(false);setPage(0);setMore(false);
+              setBarcode(event.target.value);setBarcodeFallback(false);setNameSuggestions(false);setDrinkMatch(false);setResults([]);setMessage("");setSelected("");setConfirmed(false);setPage(0);setMore(false);
             }}/>
         </label>
         {barcode.trim()&&!validCode&&<p className="text-xs text-muted">Der Code muss 8, 12, 13 oder 14 Ziffern und eine gültige Prüfziffer haben.</p>}
@@ -135,7 +176,7 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
         <button type="button" className="btn-ghost min-h-11 text-xs" onClick={()=>onlineField.current?.focus()}>Nach Produktnamen suchen</button>
         {onOpenManual&&<button type="button" className="btn-ghost min-h-11 text-xs" onClick={onOpenManual}>Manuelle Eingabe öffnen</button>}
       </div>}
-      {results.length>0&&<label className="grid min-w-0 gap-1 text-xs">Online-Ergebnis auswählen
+      {results.length>0&&<label className="grid min-w-0 gap-1 text-xs">{nameSuggestions?"Vorschlag zum Namen auswählen":"Suchergebnis auswählen"}
         <select aria-label="Online-Ergebnis auswählen" className="field min-h-11 w-full min-w-0 text-sm" value={selected} disabled={Boolean(loading)}
           onChange={event=>{setSelected(event.target.value);setConfirmed(false)}}>
           <option value="">Bitte auswählen</option>
@@ -148,7 +189,7 @@ export function HealthPublicProductSearch({scope,query,onUse,barcodeShortcut=0,o
       </div>}
       {product&&<div className="grid gap-1 rounded-lg bg-white/5 p-2.5 text-xs">
         <p className="break-words font-semibold">{product.title} · {product.code}</p>
-        <a href={product.link} target="_blank" rel="noreferrer" className="min-h-11 content-center text-accent underline">Produkt und Etikett bei Open Food Facts ansehen</a>
+        <a href={product.link} target="_blank" rel="noreferrer" className="min-h-11 content-center text-accent underline">{product.sourceLabel?`Produkt bei ${product.sourceLabel} ansehen`:"Produkt und Etikett bei Open Food Facts ansehen"}</a>
         {!!product.basis&&Object.keys(product.partial).length>0&&<p className="text-muted">
           Pro {product.basis==="per100ml"?"100 ml":"100 g"}: {(Object.entries(product.partial) as [keyof typeof names,number][]).map(([key,n])=>`${names[key]} ${product.modifiers[key]?product.modifiers[key]+" ":""}${fmt.format(n)} ${key==="kcal"?"kcal":"g"}`).join(" · ")}
         </p>}
