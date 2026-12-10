@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>BodyQuest · Sichtbarkeit auswählen · Vorschau</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; color: #fff6e2; background: #100e0a; }
+    body { margin: 0; }
+    main { max-width: 39rem; margin-inline: auto; padding: 1.25rem; }
+    h1 { font-size: clamp(1.7rem, 7vw, 2.45rem); line-height: 1.2; margin-block: .4rem .8rem; }
+    fieldset { display: grid; gap: .75rem; min-inline-size: 0; margin: 0; border: 1px solid #816943; border-radius: .75rem; padding: 1rem; }
+    label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: .65rem; min-height: 44px; cursor: pointer; }
+    input { accent-color: #efc96a; }
+    input:focus-visible, button:focus-visible { outline: 2px solid #ffd87c; outline-offset: 3px; }
+    button { font: inherit; margin-block-start: 1rem; padding: .5rem .75rem; min-height: 44px; border: 1px solid #ebc46e; color: #ffe3a3; background: #251e13; border-radius: .5rem; }
+    button:disabled { opacity: .7; }
+    p { margin-block: .5rem 1rem; }
+    #result { color: #ffe3a3; min-height: 2.8rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <p>Nur Vorschau · Es wird nichts gespeichert</p>
+    <h1>Wer darf dein BodyQuest-Profil sehen?</h1>
+    <fieldset id="visibility" aria-describedby="visibility-help">
+      <legend>Sichtbarkeit wählen</legend>
+      <label><input type="radio" name="profile-visibility" value="private" aria-describedby="choice-private">
+        <span><strong>Privat</strong><br><span id="choice-private">Andere Mitglieder sehen dein Profil und deinen Platz in der Rangliste nicht.</span></span>
+      </label>
+      <label><input type="radio" name="profile-visibility" value="members" aria-describedby="choice-members">
+        <span><strong>Für angemeldete Mitglieder sichtbar</strong><br><span id="choice-members">Angemeldete Mitglieder sehen deinen Spitznamen, dein Level und deine XP in Profil und Rangliste. Ein Profilbild ist optional.</span></span>
+      </label>
+    </fieldset>
+    <p id="visibility-help">E-Mail, Körpermaße, Ernährung und Quest-Nachweise gehören nicht zur sichtbaren Profilkarte. Die Auswahl ist freiwillig.</p>
+    <button id="review" type="button" disabled>Auswahl in der Vorschau prüfen</button>
+    <p id="result" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    function previewVisibility(choice) {
+      if (choice !== "private" && choice !== "members") return null;
+      const visible = choice === "members";
+      return { is_public: visible, show_in_leaderboard: visible };
+    }
+
+    const choices = document.getElementById("visibility");
+    const review = document.getElementById("review");
+    const result = document.getElementById("result");
+    const readChoice = () => choices.querySelector('input[name="profile-visibility"]:checked')?.value;
+    choices.addEventListener("change", () => {
+      review.disabled = !previewVisibility(readChoice());
+      result.textContent = "";
+    });
+    review.addEventListener("click", () => {
+      const proposed = previewVisibility(readChoice());
+      if (!proposed) return;
+      result.textContent = proposed.is_public
+        ? "Vorschau: Für angemeldete Mitglieder sichtbar. Nichts gespeichert."
+        : "Vorschau: Privat. Nichts gespeichert.";
+    });
+  </script>
+</body>
+</html>
