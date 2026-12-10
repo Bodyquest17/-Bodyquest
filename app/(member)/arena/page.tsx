@@ -15,6 +15,7 @@ import { ArenaCategoryNavigator, ArenaQuickAccess } from "@/components/ArenaNavi
 import { arenaDurableDraftKey, arenaWorkoutDraftKey, restoreArenaDurableDraft, restoreArenaWorkoutDraft, sanitizeArenaWorkoutDraft } from "@/lib/arenaWorkoutDraft.mjs";
 import { mergeArenaExercises } from "@/lib/arenaRoutines.mjs";
 import { ArenaHistory } from "@/components/ArenaHistory";
+import { canClearArenaCompletion,findArenaCompletionAttempt,prepareArenaCompletionDraft,readArenaCompletionAttempt,type ArenaCompletionAttempt } from "@/lib/arena-completion-v2.mjs";
 import { ArenaSetLogger } from "@/components/ArenaSetLogger";
 import {finishArenaSet,parseSetWeight,repSuggestion,replaceSetLog,type SetEntry,type SetLog} from "@/lib/arena-set-log.mjs";
 import { ArenaWorkoutSteps } from "@/components/ArenaWorkoutSteps";
@@ -29,6 +30,7 @@ import { matchesArenaMuscle, muscleFilters, type MuscleFilter } from "@/lib/aren
 import { useProfile } from "@/lib/useProfile";
 import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 import { arenaDraftCopy } from "@/lib/arena-workout-draft-copy";
+const arenaSetDetailsEnabled=process.env.NEXT_PUBLIC_BODYQUEST_ARENA_SET_DETAILS==="1";
 const categories = [{id:"all",name:"Alle"},{id:"gym",name:"Gym"},{id:"bodyweight",name:"Bodyweight"},{id:"calisthenics",name:"Calisthenics"},{id:"quick",name:"Quick"},{id:"recovery",name:"Mobility"},{id:"cardio",name:"Cardio"},{id:"regeneration",name:"Regeneration"},{id:"stretching",name:"Dehnen"},{id:"functional",name:"Functional"}];
 // Existing Arena slugs: keep the server-side workout and XP contract unchanged.
 const planSectionsByExerciseCategory: Record<string,ArenaPlanSection> = {bodyweight:"home",gym:"gym",calisthenics:"calisthenics",quick:"home",recovery:"mobility",cardio:"cardio",regeneration:"regeneration"};
@@ -47,6 +49,10 @@ useEffect(()=>{if(!profile)return;const sb=getSupabase();void sb.rpc("arena_has_
 const premium=(profile?.level||1)>=5&&!access;
 const [draftOwner,setDraftOwner]=useState<string|null>(null);
 const [started,setStarted]=useState(false);
+const [workoutId,setWorkoutId]=useState<string|null>(null);
+const [frozenAttempt,setFrozenAttempt]=useState<ArenaCompletionAttempt|null>(null);
+const frozenAttemptRef=useRef<ArenaCompletionAttempt|null>(null);
+const frozenLock=Boolean(frozenAttempt);
 const [restTimer,setRestTimer]=useState(()=>initialRestTimer());
 const [runningSet,setRunningSet]=useState<string|null>(null);
 const [pendingReps,setPendingReps]=useState("");
@@ -76,12 +82,14 @@ useEffect(()=>{
 useEffect(()=>{
   if(!ownerId){ setDraftOwner(null); return; }
   let restored=null;
+  let attempt:ArenaCompletionAttempt|null=null;
   const durableKey=arenaDurableDraftKey(ownerId);
   try {
     const raw=durableKey?localStorage.getItem(durableKey):null;
     restored=raw===null
       ? restoreArenaWorkoutDraft(sessionStorage.getItem(arenaWorkoutDraftKey(ownerId)),starterExercises)
       : restoreArenaDurableDraft(raw,ownerId,starterExercises);
+    attempt=restored?.workoutId?readArenaCompletionAttempt(raw,ownerId,restored.workoutId):null;
     setDraftStorageOK(Boolean(durableKey));
   } catch {
     // When persistent storage is blocked, keep the already open tab usable.
@@ -105,19 +113,34 @@ useEffect(()=>{
   setNextCue(null);
   setActive(false);
   setStarted(restored?.started??false);
+  setWorkoutId(restored?.workoutId??null);
+  frozenAttemptRef.current=attempt;
+  setFrozenAttempt(attempt);
   setRestTimer(restored?.rest??initialRestTimer());
   setConfirmDiscard(false);
   persistedDraft.current=null; // Also migrate a valid older draft for this same account.
   setDraftOwner(ownerId);
 },[ownerId]);
+function currentDraftSnapshot(){return sanitizeArenaWorkoutDraft({slugs:chosen.map(item=>item.slug),targets:Object.fromEntries(chosen.map(({slug,sets,reps})=>[slug,{sets,reps}])),done,weights,setLogs,started,workoutId,rest:restTimer,guided:guidedSlug!==null,guidedSlug,pending:runningSet?{slug:runningSet,reps:pendingReps}:null},starterExercises);}
 useEffect(()=>{
-  if(!ownerId||draftOwner!==ownerId)return;
-  const snapshot=sanitizeArenaWorkoutDraft({slugs:chosen.map(item=>item.slug),targets:Object.fromEntries(chosen.map(({slug,sets,reps})=>[slug,{sets,reps}])),done,weights,setLogs,started,rest:restTimer,guided:guidedSlug!==null,guidedSlug,pending:runningSet?{slug:runningSet,reps:pendingReps}:null},starterExercises);
+  if(!ownerId||draftOwner!==ownerId||frozenAttemptRef.current?.owner===ownerId)return;
+  const snapshot=currentDraftSnapshot();
   const serialized=snapshot.slugs.length?JSON.stringify(snapshot):null;
   if(serialized===persistedDraft.current)return;
   try {
     const key=arenaDurableDraftKey(ownerId);
     if(!key)throw new Error("Missing draft owner");
+    const outstanding=findArenaCompletionAttempt(localStorage.getItem(key),ownerId);
+    if(outstanding){
+      if(outstanding.workoutId===workoutId){
+        frozenAttemptRef.current=outstanding;
+        setFrozenAttempt(outstanding);
+      }else{
+        setDraftStorageOK(false);
+        setFinishFeedback({status:"error",text:"Auf diesem Gerät wartet ein anderer Abschluss auf Bestätigung. Lade die Arena erneut, um ihn fortzusetzen."});
+      }
+      return;
+    }
     if(serialized)localStorage.setItem(key,JSON.stringify({v:2,owner:ownerId,...snapshot}));
     else localStorage.removeItem(key);
     persistedDraft.current=serialized;
@@ -131,8 +154,9 @@ useEffect(()=>{
       else sessionStorage.removeItem(key);
     } catch {}
   }
-},[ownerId,draftOwner,chosen,done,weights,setLogs,started,restTimer,guidedSlug,runningSet,pendingReps]);
+},[ownerId,draftOwner,chosen,done,weights,setLogs,started,restTimer,guidedSlug,runningSet,pendingReps,workoutId]);
 function removeFromWorkout(slug:string){
+  if(frozenAttemptRef.current)return;
   if(slug===runningSet){cancelRunningSet();}
   if(slug===guidedSlug)setGuidedSlug(null);
   if(chosen.length===1&&chosen[0].slug===slug){setStarted(false);setRestTimer(initialRestTimer());}
@@ -148,8 +172,10 @@ function removeFromWorkout(slug:string){
   setWeights(withoutExercise);
 }
 function clearDraft(){
+  if(frozenAttemptRef.current)return;
   finishRetry.current=null;
   setFinishFeedback(null);
+  setWorkoutId(null);
   cancelRunningSet();setNextCue(null);setGuidedSlug(null);
   setActive(false);setStarted(false);setChosen([]);setDone({});setSetLogs({});setWeights({});setRestTimer(initialRestTimer());setConfirmDiscard(false);
 }
@@ -172,7 +198,7 @@ const guideOnlyView=recoveryView||category==="stretching";
 const focusCopy=arenaFocusCopy[language];
 const focus=category==="stretching"||category==="functional"?category:null;
 function startSet(slug:string){
-  if(busy||runningSetRef.current!==null||(done[slug]??0)>=20)return;
+  if(frozenAttemptRef.current||busy||runningSetRef.current!==null||(done[slug]??0)>=20)return;
   restSignalWake.current?.();
   runningSetRef.current=slug;
   setRunningSet(slug);
@@ -181,7 +207,7 @@ function startSet(slug:string){
   setRestTimer(initialRestTimer(restTimer.preset));
 }
 function endSet(exercise:Exercise,entry:SetEntry){
-  if(busy)return false;
+  if(frozenAttemptRef.current||busy)return false;
   const slug=exercise.slug;
   const next=finishArenaSet(runningSetRef.current,slug,done[slug]??0,setLogs[slug],entry,restTimer.preset,Date.now());
   if(!next)return false;
@@ -209,6 +235,45 @@ async function finish(){
   setMsg("");
   setFinishFeedback({status:"saving",text:"Workout wird gespeichert …"});
   try {
+    if(workoutId){
+      const draftKey=arenaDurableDraftKey(ownerId);
+      if(!draftKey)throw Error("No arena owner");
+      const stored=localStorage.getItem(draftKey);
+      const frozen=readArenaCompletionAttempt(stored,ownerId,workoutId);
+      // A rollout-off switch stops new v2 saves; never rebook an outstanding v2 as v1.
+      if(!frozen&&!arenaSetDetailsEnabled){
+        setFinishFeedback({status:"error",text:"Satzdetails werden gerade nicht gespeichert. Dein Entwurf bleibt auf diesem Gerät."});
+        return;
+      }
+      const prepared=prepareArenaCompletionDraft(stored,ownerId,workoutId,currentDraftSnapshot());
+      if(!prepared){
+        setFinishFeedback({status:"error",text:"Der sichere Speicherstand konnte nicht bestätigt werden. Öffne den Entwurf erneut; es wurde nichts erneut gesendet."});
+        return;
+      }
+      const attempt=prepared.attempt;
+      if(prepared.storage!==stored)localStorage.setItem(draftKey,prepared.storage);
+      // Freeze before making the request. The original owner, UUID, format and payload now survive reload.
+      frozenAttemptRef.current=attempt;
+      setFrozenAttempt(attempt);
+      const {data,error}=await getSupabase().rpc("arena_complete_session_v2",{
+        p_exercises:attempt.exercises,p_idempotency:attempt.key,p_expected_owner:attempt.owner,
+      });
+      if(error)throw error;
+      if(finishOwner.current!==ownerId)return;
+      if(!canClearArenaCompletion(data,attempt,finishOwner.current,localStorage.getItem(draftKey))){
+        setFinishFeedback({status:"error",text:"Speichern nicht eindeutig bestätigt. Versuche denselben Abschluss erneut; dein Entwurf bleibt erhalten."});
+        return;
+      }
+      // Clear only the storage snapshot that matches the actual acknowledged v2 attempt.
+      localStorage.removeItem(draftKey);
+      persistedDraft.current=null;
+      frozenAttemptRef.current=null;
+      setFrozenAttempt(null);
+      setMsg("Workout gespeichert!");
+      clearDraft();
+      setHistoryRefresh(n=>n+1);
+      return;
+    }
     const exercises=chosen.map(x=>({slug:x.slug,sets:done[x.slug]||0,weight_kg:parseSetWeight(weights[x.slug])}));
     const fingerprint=JSON.stringify(exercises);
     const previous=finishRetry.current;
@@ -261,7 +326,7 @@ if(requestedExercise!==null&&!active) {
 }
 return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold uppercase tracking-widest text-accent">BodyQuest</p><h1 className="font-display text-3xl font-bold">Trainings-Arena</h1><p className="text-sm text-muted">Zusätzlich trainieren – ohne Druck, in deinem Tempo.</p></div>
 {!active&&<ArenaQuickAccess canBuild={!guideOnlyView&&!premium} onResume={started&&hasDraft&&!premium?()=>{setActive(true);setTimerMinimized(false);setMsg("");setConfirmDiscard(false);}:undefined}/>}
-{!active&&<ArenaRoutinePicker key={"routine-picker:"+(ownerId??"anonymous")} language={language} section={planSection} onSection={setPlanSection} searchHandle={planSearch} ownerId={profile?.onboarding_done?profile.id:null} chosen={chosen} canAdd={Boolean(profile?.onboarding_done) && !premium} onAdd={items=>setChosen(current=>mergeArenaExercises(current,items))}/>}
+{!active&&<ArenaRoutinePicker key={"routine-picker:"+(ownerId??"anonymous")} language={language} section={planSection} onSection={setPlanSection} searchHandle={planSearch} ownerId={profile?.onboarding_done?profile.id:null} chosen={chosen} canAdd={Boolean(profile?.onboarding_done) && !premium && !frozenLock} onAdd={items=>setChosen(current=>mergeArenaExercises(current,items))}/>}
 {msg&&<div className="card grid gap-2 border border-accent/30 text-sm"><p role="status">{msg}</p>
   {msg.startsWith("Workout gespeichert!")&&<>
     <Link href="/health#health-calories" className="min-h-11 content-center text-accent underline underline-offset-4">Kalorien und Makros für heute anpassen</Link>
@@ -296,8 +361,8 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
 {started&&chosen.length>0&&<ArenaRestTimer key={"arena-rest:"+(ownerId??"")} timer={restTimer} onChange={setRestTimer} controlsDisabled={runningSet!==null} nextCue={nextCue}
   wakeRef={restSignalWake} minimized={timerMinimized||!active} onToggleMinimized={()=>{if(!active)setActive(true);setTimerMinimized(active&&!timerMinimized);}}
   onResume={!active?()=>{setActive(true);setTimerMinimized(true);}:undefined}/>}
-{active?<section className="card space-y-4"><h2 ref={workoutHeading} tabIndex={-1} className="scroll-m-4 text-xl font-bold">Aktives Workout</h2><p className="text-sm text-muted">Starte und beende jeden Satz selbst. Beim Beenden startet die eingestellte Pause.</p><p role="status" className="text-sm text-accent">{completedSets} {completedSets===1?"Satz":"Sätze"} erfasst · {completedExercises} von {chosen.length} Übungen</p><ArenaWorkoutSteps exercises={chosen} busy={busy||runningSet!==null} guidedSlug={guidedSlug} onGuide={setGuidedSlug} renderExercise={x=><div className="rounded-xl border border-white/10 p-3" key={x.slug}><p className="font-semibold">{x.name}</p><p className="text-sm text-muted">Empfehlung: {x.sets} Sätze · {x.reps}</p><ArenaExerciseDetails slug={x.slug} label="Technik, Sicherheit & Muskeln" className="mt-2 text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails>{["gym","bodyweight","calisthenics"].includes(x.category)&&repSuggestion(x.reps)!==null?<ArenaSetLogger
-  key={x.slug} name={x.name} target={x.reps} count={done[x.slug]??0} log={setLogs[x.slug]??[]} busy={busy}
+{active?<section className="card space-y-4"><h2 ref={workoutHeading} tabIndex={-1} className="scroll-m-4 text-xl font-bold">Aktives Workout</h2><p className="text-sm text-muted">Starte und beende jeden Satz selbst. Beim Beenden startet die eingestellte Pause.</p><p role="status" className="text-sm text-accent">{completedSets} {completedSets===1?"Satz":"Sätze"} erfasst · {completedExercises} von {chosen.length} Übungen</p><ArenaWorkoutSteps exercises={chosen} busy={busy||frozenLock||runningSet!==null} guidedSlug={guidedSlug} onGuide={setGuidedSlug} renderExercise={x=><div className="rounded-xl border border-white/10 p-3" key={x.slug}><p className="font-semibold">{x.name}</p><p className="text-sm text-muted">Empfehlung: {x.sets} Sätze · {x.reps}</p><ArenaExerciseDetails slug={x.slug} label="Technik, Sicherheit & Muskeln" className="mt-2 text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails>{["gym","bodyweight","calisthenics"].includes(x.category)&&repSuggestion(x.reps)!==null?<ArenaSetLogger
+  key={x.slug} name={x.name} target={x.reps} count={done[x.slug]??0} log={setLogs[x.slug]??[]} busy={busy||frozenLock}
   running={runningSet===x.slug} anotherRunning={runningSet!==null&&runningSet!==x.slug}
   weight={x.category==="gym"?weights[x.slug]??"":undefined}
   onWeight={x.category==="gym"?value=>setWeights(w=>({...w,[x.slug]:value})):undefined}
@@ -309,22 +374,23 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
   onEdit={(index,entry)=>setSetLogs(logs=>({...logs,[x.slug]:replaceSetLog(logs[x.slug],done[x.slug]??0,index,entry)}))}
   onRemove={()=>{
     const count=done[x.slug]??0;
-    if(busy||count<1)return;
+    if(busy||frozenAttemptRef.current||count<1)return;
     setSetLogs(logs=>({...logs,[x.slug]:(logs[x.slug]??[]).slice(0,count-1)}));
     setDone(current=>({...current,[x.slug]:count-1}));
   }}
-/>:<div className="mt-2 flex items-center gap-2"><button type="button" className="btn-ghost min-h-11 min-w-11" aria-label={`Einen Satz abziehen: ${x.name}`} disabled={busy||runningSet!==null||!(done[x.slug]>0)} onClick={()=>setDone(d=>({...d,[x.slug]:Math.max(0,(d[x.slug]||0)-1)}))}>−</button><span className="min-w-20 text-center">{done[x.slug]||0} {done[x.slug]===1?"Satz":"Sätze"}</span><button type="button" className="btn-primary min-h-11 min-w-11" aria-label={`Einen Satz hinzufügen: ${x.name}`} disabled={busy||runningSet!==null||done[x.slug]>=20} onClick={()=>setDone(d=>({...d,[x.slug]:Math.min(20,(d[x.slug]||0)+1)}))}>+</button></div>}
-{x.category==="gym"&&repSuggestion(x.reps)===null&&<input className="field mt-2" type="number" min="0" max="1000" step="0.5" disabled={busy} aria-label={`Gewicht in kg: ${x.name}`} placeholder="Gewicht in kg (optional)" value={weights[x.slug]||""} onChange={e=>setWeights(w=>({...w,[x.slug]:e.target.value}))}/>}</div>}/><div className="grid gap-2">
+/>:<div className="mt-2 flex items-center gap-2"><button type="button" className="btn-ghost min-h-11 min-w-11" aria-label={`Einen Satz abziehen: ${x.name}`} disabled={busy||frozenLock||runningSet!==null||!(done[x.slug]>0)} onClick={()=>setDone(d=>({...d,[x.slug]:Math.max(0,(d[x.slug]||0)-1)}))}>−</button><span className="min-w-20 text-center">{done[x.slug]||0} {done[x.slug]===1?"Satz":"Sätze"}</span><button type="button" className="btn-primary min-h-11 min-w-11" aria-label={`Einen Satz hinzufügen: ${x.name}`} disabled={busy||frozenLock||runningSet!==null||done[x.slug]>=20} onClick={()=>setDone(d=>({...d,[x.slug]:Math.min(20,(d[x.slug]||0)+1)}))}>+</button></div>}
+{x.category==="gym"&&repSuggestion(x.reps)===null&&<input className="field mt-2" type="number" min="0" max="1000" step="0.5" disabled={busy||frozenLock} aria-label={`Gewicht in kg: ${x.name}`} placeholder="Gewicht in kg (optional)" value={weights[x.slug]||""} onChange={e=>setWeights(w=>({...w,[x.slug]:e.target.value}))}/>}</div>}/><div className="grid gap-2">
   <button type="button" className="btn-primary w-full" aria-describedby="arena-finish-feedback" aria-busy={finishFeedback?.status==="saving"}
     disabled={busy||premium||runningSet!==null||completedSets===0} onClick={()=>void finish()}>
     {finishFeedback?.status==="saving"?"Workout wird gespeichert …":"Workout abschließen"}
   </button>
+  {frozenLock&&<p className="text-sm text-accent">Dieser Abschluss wird unverändert erneut gesendet. Übungen und Sätze bleiben bis zur Bestätigung gesperrt.</p>}
   <p id="arena-finish-feedback" role="status" aria-live="polite" className={`text-sm ${finishFeedback?.status==="error"?"text-amber-200":"text-muted"}`}>
     {finishFeedback?.status==="saving"?finishFeedback.text:runningSet!==null
       ?"Beende oder brich zuerst den laufenden Satz ab."
       :finishFeedback?.text??(completedSets===0?"Erfasse mindestens einen abgeschlossenen Satz.":"")}
   </p>
-</div><button className="btn-ghost w-full" disabled={busy||runningSet!==null} onClick={()=>setActive(false)}>Zur Übungsauswahl</button></section>:<>{!guideOnlyView&&<><section id="arena-workout-builder" className="card scroll-m-4 space-y-3"><h2 className="font-semibold">Mein Workout ({chosen.length} Übungen)</h2>{hasDraft&&<p {...draftLocale} className="text-sm text-muted">{draftStorageOK?(language==="de"?"Workout-Entwurf auf diesem Gerät gespeichert.":draftSaved):draftUnavailable} {draftSaveOnFinish}</p>}<div className="flex flex-wrap gap-2">{chosen.map(x=><button className="rounded-lg border border-white/20 px-3 py-2 text-sm" key={x.slug} onClick={()=>removeFromWorkout(x.slug)}>{x.name} ×</button>)}</div><button {...(hasDraft?draftLocale:{})} className="btn-primary w-full [overflow-wrap:anywhere]" disabled={!chosen.length||premium} onClick={()=>{setStarted(true);setActive(true);setTimerMinimized(false);setMsg("");setConfirmDiscard(false)}}>{hasDraft?draftResume:"Workout starten"}</button>{hasDraft&&(!confirmDiscard?<button {...draftLocale} type="button" className="btn-ghost w-full text-sm [overflow-wrap:anywhere]" onClick={()=>setConfirmDiscard(true)}>{draftDiscard}</button>:<div {...draftLocale} className="space-y-2" role="group" aria-label={draftConfirm}><p className="text-xs text-muted">{draftExplanation}</p><div className="flex flex-wrap gap-2"><button type="button" className="btn-ghost text-sm" onClick={()=>setConfirmDiscard(false)}>{draftKeep}</button><button type="button" className="btn-ghost text-sm" onClick={clearDraft}>{draftRemove}</button></div></div>)}{!premium&&!chosen.length&&<p className="text-xs text-muted">Wähle unten mindestens eine Übung mit „+ Zum Workout“. Im Cardio-Tab kannst du den Timer ohne Übung starten.</p>}{premium&&<p className="text-xs text-muted">Eigene Workouts werden nach der Freischaltung verfügbar. Einzelübungen kannst du weiterhin ansehen.</p>}</section><div className="grid gap-3 sm:grid-cols-2">{visible.slice(0,visibleCount).map(x=><article className="card space-y-2 border border-white/10" key={x.slug}><div className="flex justify-between gap-2"><h3 className="font-semibold">{x.name}</h3><span className="text-xs text-accent">{x.difficulty}</span></div><p className="text-xs text-muted">{x.muscle} · {x.equipment}</p><p className="text-sm">{x.sets} × {x.reps}</p><ArenaExerciseDetails directLink slug={x.slug} label="Technik, Sicherheit & Muskeln" className="text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails><button className="btn-ghost w-full" disabled={premium} onClick={()=>{if(chosen.some(y=>y.slug===x.slug))removeFromWorkout(x.slug);else setChosen(c=>c.some(y=>y.slug===x.slug)?c:[...c,x]);}}>{chosen.some(y=>y.slug===x.slug)?"Entfernen":"+ Zum Workout"}</button></article>)}</div>
+</div><button className="btn-ghost w-full" disabled={busy||runningSet!==null} onClick={()=>setActive(false)}>Zur Übungsauswahl</button></section>:<>{!guideOnlyView&&<><section id="arena-workout-builder" className="card scroll-m-4 space-y-3"><h2 className="font-semibold">Mein Workout ({chosen.length} Übungen)</h2>{hasDraft&&<p {...draftLocale} className="text-sm text-muted">{draftStorageOK?(language==="de"?"Workout-Entwurf auf diesem Gerät gespeichert.":draftSaved):draftUnavailable} {draftSaveOnFinish}</p>}<div className="flex flex-wrap gap-2">{chosen.map(x=><button className="rounded-lg border border-white/20 px-3 py-2 text-sm" key={x.slug} disabled={frozenLock} onClick={()=>removeFromWorkout(x.slug)}>{x.name} ×</button>)}</div><button {...(hasDraft?draftLocale:{})} className="btn-primary w-full [overflow-wrap:anywhere]" disabled={!chosen.length||premium} onClick={()=>{if(!started&&arenaSetDetailsEnabled){setWorkoutId(crypto.randomUUID());}setStarted(true);setActive(true);setTimerMinimized(false);setMsg("");setConfirmDiscard(false)}}>{hasDraft?draftResume:"Workout starten"}</button>{hasDraft&&!frozenLock&&(!confirmDiscard?<button {...draftLocale} type="button" className="btn-ghost w-full text-sm [overflow-wrap:anywhere]" onClick={()=>setConfirmDiscard(true)}>{draftDiscard}</button>:<div {...draftLocale} className="space-y-2" role="group" aria-label={draftConfirm}><p className="text-xs text-muted">{draftExplanation}</p><div className="flex flex-wrap gap-2"><button type="button" className="btn-ghost text-sm" onClick={()=>setConfirmDiscard(false)}>{draftKeep}</button><button type="button" className="btn-ghost text-sm" onClick={clearDraft}>{draftRemove}</button></div></div>)}{!premium&&!chosen.length&&<p className="text-xs text-muted">Wähle unten mindestens eine Übung mit „+ Zum Workout“. Im Cardio-Tab kannst du den Timer ohne Übung starten.</p>}{premium&&<p className="text-xs text-muted">Eigene Workouts werden nach der Freischaltung verfügbar. Einzelübungen kannst du weiterhin ansehen.</p>}</section><div className="grid gap-3 sm:grid-cols-2">{visible.slice(0,visibleCount).map(x=><article className="card space-y-2 border border-white/10" key={x.slug}><div className="flex justify-between gap-2"><h3 className="font-semibold">{x.name}</h3><span className="text-xs text-accent">{x.difficulty}</span></div><p className="text-xs text-muted">{x.muscle} · {x.equipment}</p><p className="text-sm">{x.sets} × {x.reps}</p><ArenaExerciseDetails directLink slug={x.slug} label="Technik, Sicherheit & Muskeln" className="text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails><button className="btn-ghost w-full" disabled={premium||frozenLock} onClick={()=>{if(chosen.some(y=>y.slug===x.slug))removeFromWorkout(x.slug);else setChosen(c=>c.some(y=>y.slug===x.slug)?c:[...c,x]);}}>{chosen.some(y=>y.slug===x.slug)?"Entfernen":"+ Zum Workout"}</button></article>)}</div>
 {visible.length>visibleCount&&<button type="button" className="btn-ghost w-full" onClick={()=>setVisibleCount(n=>n+12)}>Weitere Workout-Übungen anzeigen</button>}
 </>}
 {!visible.length&&!guide.length&&<div className="card space-y-2">
@@ -334,5 +400,5 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
 <ArenaGuideLibrary key={profile?.id ?? "anonymous"} userId={profile?.id ?? null} entries={guide}
   visibleCount={guideCount} recovery={recoveryView} onMore={()=>setGuideCount(n=>n+8)} onResetCount={()=>setGuideCount(8)} />
 </>}
-{profile&&<ArenaHistory key={"arena-history:"+profile.id} refresh={historyRefresh}/>}</div>}
+{profile&&<ArenaHistory key={"arena-history:"+profile.id} refresh={historyRefresh} ownerId={profile.id} withSetDetails={arenaSetDetailsEnabled}/>}</div>}
 export default function ArenaPage(){return <Suspense fallback={<p className="card">Lade Arena…</p>}><ArenaContent/></Suspense>}
