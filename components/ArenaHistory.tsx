@@ -3,7 +3,7 @@ import {useEffect, useState} from "react";
 import {getSupabase} from "@/lib/supabase";
 import {summarizeArenaHistory, type ArenaHistoryEntry} from "@/lib/arenaHistory.mjs";
 import {ownArenaHistoryDetails,type ArenaSetDetails} from "@/lib/arena-completion-v2.mjs";
-import {starterExercises} from "@/lib/arenaExercises";
+import {arenaWorkoutExercises as starterExercises} from "@/lib/arenaWorkoutExercises";
 
 type HistoryRow=ArenaHistoryEntry&{user_id?:string;set_details?:unknown};
 function readHistoryRows(data:unknown,ownerId:string):HistoryRow[]{

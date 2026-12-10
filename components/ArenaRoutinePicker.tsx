@@ -10,7 +10,8 @@ import {arenaGuide} from "@/lib/arenaGuide.mjs";
 import {matchesArenaMuscle,type MuscleFilter} from "@/lib/arenaMuscles.mjs";
 import {makeArenaPlanSearchIndex,searchArenaPlans,isArenaStarterPlan} from "@/lib/arenaPlanSearch.mjs";
 import { SavedArenaWorkouts } from "@/components/SavedArenaWorkouts";
-import { starterExercises, type Exercise } from "@/lib/arenaExercises";
+import { arenaWorkoutExercises as starterExercises } from "@/lib/arenaWorkoutExercises";
+import type { Exercise } from "@/lib/arenaExercises";
 import {
   arenaRoutines,filterArenaRoutines,routineEquipment,routineExercises,routineGoals,
   type ArenaRoutine,type RoutineEquipment,type RoutineGoal,

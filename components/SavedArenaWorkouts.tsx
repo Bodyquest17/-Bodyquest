@@ -2,7 +2,8 @@
 
 import {useEffect,useState} from "react";
 import {ArrowDown,ArrowUp,Copy,Trash2} from "lucide-react";
-import {starterExercises,type Exercise} from "@/lib/arenaExercises";
+import { arenaWorkoutExercises as starterExercises } from "@/lib/arenaWorkoutExercises";
+import type { Exercise } from "@/lib/arenaExercises";
 import {routineExercises,type ArenaRoutine} from "@/lib/arenaRoutines.mjs";
 import {
   readWorkoutCopies,resolveWorkoutCopy,savedArenaWorkoutsKey,validateWorkoutCopy,

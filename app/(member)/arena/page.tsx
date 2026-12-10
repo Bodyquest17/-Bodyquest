@@ -4,7 +4,8 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { normalizeArenaExerciseSlug } from "@/lib/arenaExerciseLink";
 import { getSupabase } from "@/lib/supabase";
-import { starterExercises, type Exercise } from "@/lib/arenaExercises";
+import { arenaWorkoutExercises as starterExercises } from "@/lib/arenaWorkoutExercises";
+import type { Exercise } from "@/lib/arenaExercises";
 import { matchesArenaExercise } from "@/lib/arenaSearch.mjs";
 import { arenaGuide, findArenaGuide } from "@/lib/arenaGuide.mjs";
 import { isArenaCalisthenicsExercise } from "@/lib/arenaCalisthenics.mjs";
@@ -372,7 +373,7 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
     </select>
   </div>
   {(query.trim()||muscle!=="all")&&<button type="button" className="btn-ghost min-h-11 w-full text-sm sm:w-auto" lang={language} dir={direction} aria-controls="arena-workout-templates" onClick={findPlansForExerciseSearch}>{findMatchingPlansCopy[language]}</button>}
-  {(query.trim()||muscle!=="all")&&<p role="status" className="text-sm text-muted">{!guideOnlyView&&`${visible.length} ${visible.length===1?"Workout-Übung":"Workout-Übungen"} · `}{guide.length} {guide.length===1?"Anleitung":"Anleitungen"}</p>}
+  {(category==="gym"||query.trim()||muscle!=="all")&&<p role="status" className="text-sm text-muted">{!guideOnlyView&&`${visible.length} ${visible.length===1?"Workout-Übung":"Workout-Übungen"} · `}{guide.length} {guide.length===1?"Anleitung":"Anleitungen"}</p>}
 </div>}
 {!active&&guide.length>0&&<a href="#arena-exercise-guide" className="btn-ghost w-full text-sm">Zur Übungsbibliothek · {guide.length} {guide.length===1?"Anleitung":"Anleitungen"}</a>}
 {started&&chosen.length>0&&<header data-arena-workout-heading={active?"active":"browse"}
