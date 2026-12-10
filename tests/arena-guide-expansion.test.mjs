@@ -5,9 +5,9 @@ import {arenaGuide,findArenaGuide} from "../lib/arenaGuide.mjs";
 import {getArenaMuscles} from "../lib/arenaMuscles.mjs";
 import {getTechniqueClip,sampleTechniquePose} from "../lib/arenaTechniqueClips.mjs";
 
-test("141 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
-  assert.equal(arenaGuideExpansion.length,141);
-  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,141);
+test("154 new library entries have their own distinct movement, instructions and mapped anatomy",()=>{
+  assert.equal(arenaGuideExpansion.length,154);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>e.slug)).size,154);
   assert.equal(new Set(arenaGuide.map(e=>e.name)).size,arenaGuide.length);
   for(const entry of arenaGuideExpansion){
     const clip=getTechniqueClip(entry.slug);
@@ -20,7 +20,7 @@ test("141 new library entries have their own distinct movement, instructions and
     assert.ok(findArenaGuide("all",entry.slug).some(e=>e.slug===entry.slug));
     if(entry.source) assert.equal(new URL(entry.source).protocol,"https:");
   }
-  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,141);
+  assert.equal(new Set(arenaGuideExpansion.map(e=>JSON.stringify(arenaGuideExpansionClips[e.slug].poses))).size,154);
 });
 
 test("the three variety batches cover fourteen exercises in each intended area, with usable poses and honest anatomy",()=>{
@@ -56,13 +56,13 @@ test("the three variety batches cover fourteen exercises in each intended area, 
   assert.deepEqual(counts,{"Mobilität":14,"Cardio":14,"Regeneration":14});
 });
 
-test("nine distinct mobility clips complete the 40-entry area",()=>{
+test("nine distinct mobility clips preserve the baseline mobility batch",()=>{
   const ids=[
     "mobility-cat-cow","mobility-seated-palm-turn","mobility-single-arm-circles","mobility-supported-standing-foot-roll",
     "mobility-90-90-hip-hinge","mobility-shoulder-towel-assisted-reach","mobility-prone-forearm-chest-lift",
     "mobility-seated-chin-glide","mobility-seated-elbow-bend-and-open",
   ];
-  assert.equal(arenaGuide.filter(item=>item.category==="Mobilität").length,40);
+  assert.equal(arenaGuide.filter(item=>item.category==="Mobilität").length,42);
   for(const id of ids){
     const exercise=arenaGuide.find(item=>item.slug===id);
     const clip=getTechniqueClip(id);
@@ -80,14 +80,14 @@ test("nine distinct mobility clips complete the 40-entry area",()=>{
   assert.equal(getTechniqueClip(ids[5]).dynamicLine,"hands-between");
 });
 
-test("sixteen three-phase clips complete the 40-entry Cardio area with distinct equipment and movement",()=>{
+test("sixteen three-phase clips preserve the baseline Cardio batch with distinct equipment and movement",()=>{
   const ids=[
     "cardio-independent-pedal-stepper","cardio-recumbent-bike","cardio-air-bike-arms-and-legs","cardio-skierg-double-pole",
     "cardio-stairmill-continuous","cardio-battle-rope-alternating-waves","cardio-basic-jump-rope","cardio-seated-alternating-forward-reach",
     "cardio-three-point-foot-tap","cardio-two-foot-lateral-line-hop","cardio-controlled-jumping-jack","cardio-v-step-floor",
     "cardio-shallow-water-jog-in-place","cardio-lateral-step-over-platform","cardio-rear-toe-tap-with-reach","cardio-seated-side-knee-and-rib",
   ];
-  assert.equal(arenaGuide.filter(item=>item.category==="Cardio").length,40);
+  assert.equal(arenaGuide.filter(item=>item.category==="Cardio").length,42);
   for(const id of ids){
     const exercise=arenaGuide.find(item=>item.slug===id);
     const clip=getTechniqueClip(id);
@@ -108,13 +108,13 @@ test("sixteen three-phase clips complete the 40-entry Cardio area with distinct 
   assert.equal(getTechniqueClip(ids[13]).equipmentPaths.length,1);
 });
 
-test("nineteen gentle, distinct activities complete the 40-entry recovery area",()=>{
+test("nineteen gentle, distinct activities preserve the baseline recovery batch",()=>{
   const suffixes=[
     "roller-calf","roller-front-thigh","roller-back-thigh","roller-glutes","roller-upper-back-supported","soft-ball-sole","soft-ball-wall-upper-back",
     "seated-neck-forward-release","biceps-wall-low-reach","supported-front-shin","standing-hip-flexor-supported","seated-toe-extension",
     "seated-finger-open-close","seated-upper-back-hug","side-lying-rib-reach","prone-resting-breath","supported-arm-pendulum","seated-palm-self-massage","standing-soft-arm-breath",
   ];
-  assert.equal(arenaGuide.filter(item=>item.category==="Regeneration").length,40);
+  assert.equal(arenaGuide.filter(item=>item.category==="Regeneration").length,41);
   for(const [index,suffix] of suffixes.entries()){
     const id="recovery-"+suffix,exercise=arenaGuide.find(item=>item.slug===id),clip=getTechniqueClip(id);
     assert.equal(exercise?.category,"Regeneration",id);

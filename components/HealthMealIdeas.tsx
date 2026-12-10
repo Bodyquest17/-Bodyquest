@@ -24,6 +24,7 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
   const [open, setOpen] = useState<string | null>(null);
   const [favorites,setFavorites] = useState<string[]>([]);
   const [ready,setReady] = useState(false);
+  const [onlyNew, setOnlyNew] = useState(false);
   const [onlyFavorites,setOnlyFavorites] = useState(false);
   const [storageFailed,setStorageFailed] = useState(false);
   useEffect(()=>{
@@ -31,10 +32,10 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
     catch { setStorageFailed(true); }
     setReady(true);
   },[favoritesKey]);
-  const allMatches = findMealIdeas({ query, category, style, maxMinutes: selectedBudget[timeBudget] });
+  const allMatches = findMealIdeas({ query, category, style, maxMinutes: selectedBudget[timeBudget], onlyNew });
   const matches = onlyFavorites?allMatches.filter(meal=>favorites.includes(meal.id)):allMatches;
   const result = mealPage(matches, index);
-  const hasFilters = category !== "all" || style !== "all" || query.trim() !== "" || timeBudget !== "" || onlyFavorites;
+  const hasFilters = category !== "all" || style !== "all" || query.trim() !== "" || timeBudget !== "" || onlyFavorites || onlyNew;
 
   function resetResults() {
     setIndex(0);
@@ -52,6 +53,7 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
     setStyle("all");
     setTimeBudget("");
     setOnlyFavorites(false);
+    setOnlyNew(false);
     setQuery("");
     resetResults();
     queryInput.current?.focus();
@@ -90,6 +92,13 @@ export function HealthMealIdeas({ ownerId }: {ownerId:string}) {
           <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 text-accent" />
           <input ref={queryInput} id="health-meals-query" type="search" autoComplete="off" maxLength={100} value={query} placeholder="z. B. Reis, Tofu, Linsen"
             className={`${fieldClass} pl-9`} onChange={event => { setQuery(event.target.value); resetResults(); }} />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" aria-pressed={onlyNew}
+            onClick={() => { setOnlyNew(value => !value); resetResults(); }}
+            className={`${onlyNew ? "btn-primary" : "btn-ghost"} min-h-11 px-2.5 text-xs`}>
+            Neu hinzugefügt
+          </button>
         </div>
       </div>
 

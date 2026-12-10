@@ -39,7 +39,7 @@ async function run(label,device,locked=false){
     await functional.click();
     assert.equal(await functional.getAttribute("aria-pressed"),"true");
     assert.equal(await focus.getAttribute("data-arena-exercise-focus"),"functional");
-    await library.getByText("14 von 185 Anleitungen.",{exact:false}).waitFor();
+    await library.getByText("14 von 198 Anleitungen.",{exact:false}).waitFor();
     await search.fill("Koffertragen");
     await library.locator("[data-arena-exercise=single-suitcase-carry] > summary").waitFor();
     assert.equal(await library.locator("article").count(),1);
@@ -48,7 +48,7 @@ async function run(label,device,locked=false){
     await stretching.click();
     assert.equal(await stretching.getAttribute("aria-pressed"),"true");
     assert.equal(await page.getByRole("heading",{name:/^Mein Workout/}).count(),0);
-    await library.getByText("20 von 185 Anleitungen.",{exact:false}).waitFor();
+    await library.getByText("20 von 198 Anleitungen.",{exact:false}).waitFor();
     await search.fill("Wadendehnung");
     await library.locator("[data-arena-exercise=wall-calf] > summary").waitFor();
     const muscle=page.locator("#arena-muscle-filter");

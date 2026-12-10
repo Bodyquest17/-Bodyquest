@@ -9,6 +9,7 @@ export type MealIdea = {
   overnight: boolean;
   ingredients: string[];
   steps: string[];
+  tags?: string[];
 };
 export const mealCategories: [MealCategory | "all", string][];
 export const mealStyles: [MealStyle | "all", string][];
@@ -19,6 +20,7 @@ export function findMealIdeas(filters?: {
   category?: MealCategory | "all";
   style?: MealStyle | "all";
   quick?: boolean;
+  onlyNew?: boolean;
   maxMinutes?: 10 | 20 | 30;
 }): MealIdea[];
 export function mealPage(meals: MealIdea[], index?: number): { items: MealIdea[]; index: number; pages: number };
