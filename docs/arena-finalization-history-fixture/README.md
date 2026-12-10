@@ -1,0 +1,14 @@
+# BodyQuest Arena: private Abschluss- und Verlaufsprobe
+
+Diese zwei Dateien sind nur eine synthetische Referenz, keine App-Route, Migration oder Änderung am produktiven RPC. Ausführen mit Node 24: `node --test docs/arena-finalization-history-fixture/contract.test.mjs`. Es gibt keine Netzwerkverbindung, keine echten Accounts, keine App-Zugangsdaten. SQLite läuft im Speicher, und der wieder geöffnete Client liest denselben serialisierten Testspeicher. Das belegt das Verhalten des Vertrags, nicht echte Browser-Neustarts, Supabase-RLS, parallele Produktionstransaktionen oder die Produktion.
+
+## Verifizierte Ausgangslage
+
+Auf Main `0183dea8f15bc2dff257fc968d9e17f442b1ed95` übergibt die Arena beim manuellen Abschluss an `arena_complete_session(p_exercises,p_idempotency)` nur Übungs-Slug, Satzanzahl und ein Gewicht pro Übung; bei jedem Versuch entsteht eine neue ID. Der lokale Entwurf ist kontogebunden in `sessionStorage`, nicht geräteübergreifend und nicht zuverlässig nach Schließen des Tabs. Der Verlauf lädt aggregierte Zeilen (ID, Abschlusszeit, Anzahl Übungen, XP), nicht einzelne Sätze, und verlässt sich auf die nicht nachgewiesene wirksame Server-Isolation. PR #36 ist separat und liest eine Wochenübersicht.
+
+## Vertrag und nächste Freigabe
+
+- Nur ein ausdrücklich ausgelöster Abschluss sendet Daten. Fortsetzen, Bearbeiten und Timer dürfen nicht senden. Beim ersten Versuch stabile ID und exakte Nutzdaten speichern; nach Zeitüberschreitung mit denselben Daten erneut versuchen. Einen unklaren Versuch nicht durch eine neue ID ersetzen; Status bestätigen oder sicher auflösen. Bei einem Speicherfehler vor der Anfrage den Entwurf nicht als gespeichert ausgeben.
+- Server leitet Eigentümer aus der authentifizierten Identität ab und bindet ID und Nutzdaten daran. Ein identischer Retry liefert dieselbe Bestätigung; derselbe Schlüssel mit geändertem Inhalt wird abgewiesen. Verlauf und Belohnung in derselben Transaktion sichern. Die 1 im Test ist nur ein Fixture-Zähler, keine XP-Änderung.
+- Satzwerte stammen aus der tatsächlichen Eingabe: Hantelgewicht optional, Dauer nur für passende Übungen, keine aufgefüllten Wiederholungen oder erfundenen Zeit-/Gewichtswerte. Löschen des Entwurfs erst nach Rückgabe von passendem Konto, Versuch, dauerhaftem Session-ID und Payload-Fingerprint. Späte oder falsche Antworten dürfen keinen neueren Entwurf löschen.
+- Vor Integration BodyQuest-DB-Schema, RPC-Rückgabewert/XP-Vertrag und RLS/GRANTs prüfen. Eine versionierte Schnittstelle neben altem RPC verhindert stillen Datenverlust. Replay/Parallelität, Transaktionsfehler und Rollen mit synthetischen Konten A/B in isoliertem Supabase testen; dort auch Lese-/Schreibgrenzen und die echte Persistenz nach Browserneustart prüfen. Falls lokaler Geräteentwurf bewusst gewünscht, keine sensiblen Notizen ohne Zustimmung auf gemeinsamem Gerät behalten. Kein produktiver Zugriff oder Rollout durch dieses Dokument.
