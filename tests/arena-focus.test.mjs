@@ -34,8 +34,8 @@ test("functional view separates 14 documented guides and 12 previously loggable 
 });
 
 test("every cross-list has its original anatomy and animation; originals remain unique", () => {
-  assert.equal(arenaGuide.length+workout.length,258);
-  assert.equal(new Set([...arenaGuide,...workout].map(x=>x.slug)).size,258);
+  assert.equal(arenaGuide.length+workout.length,273);
+  assert.equal(new Set([...arenaGuide,...workout].map(x=>x.slug)).size,273);
   const stretch=findArenaGuide("stretching","");
   const functional=findArenaGuide("functional","");
   for (const x of [...stretch,...functional,...workout.filter(x=>isArenaFocusWorkout("functional",x.slug))]) {

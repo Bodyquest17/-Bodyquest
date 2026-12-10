@@ -18,7 +18,9 @@ export type TechniqueClipData = {
   leverPivots?:readonly [ClipPoint,ClipPoint];
   battleRopeAnchor?:ClipPoint;
   jumpRopeArc?:readonly [number,number,number];
-  dynamicLine?:"shoes-to-hands"|"hands-between";
+  dynamicLine?:"shoes-to-hands"|"hands-between"|"knees-between";
+  twoKettlebells?:true;
+  walkingPoles?:true;
   cableAnchors?:readonly [ClipPoint,ClipPoint?];
   barbell?:"side"|"front";
   cableBar?:true;
