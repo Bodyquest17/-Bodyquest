@@ -45,13 +45,25 @@ try {
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  }
  await page.goto(origin+"/arena?uebung=gym-01");
- const chest=page.getByRole("link",{name:/Brustpresse an der Maschine.*Fitbe/});
+ const chest=page.locator('[data-arena-technique-video="gym-01"]');
  await chest.waitFor();
- assert.equal(await chest.getAttribute("href"),"https://workouts.fitbe.io/de/exercises/machine-chest-press");
- assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
+ assert.equal(await chest.getAttribute("data-arena-technique-media-kind"),"recorded");
+ assert.match(await chest.innerText(),/drück die Griffe nach vorne/);
+ assert.match(await chest.innerText(),/CDC stellen die Aufnahme kostenlos zur Verfügung/);
+ assert.equal(await chest.getByRole("link").count(),0);
+ assert.equal(await page.locator("iframe").count(),0);
+ assert.equal(await page.locator("[data-arena-external-technique]").count(),0);
+ const press=chest.locator("video");
+ assert.equal(await press.getAttribute("src"),"/arena-media/brustpresse-technik-v2.mp4");
+ assert.equal(await press.evaluate(v=>v.paused && v.muted && v.controls),true);
+ await press.evaluate(v=>v.play());
+ await page.waitForFunction(()=>document.querySelector('[data-arena-technique-video="gym-01"] video')?.currentTime>0.15);
+ await press.evaluate(v=>{v.currentTime=18});
+ await page.waitForFunction(()=>document.querySelector('[data-arena-technique-video="gym-01"] video')?.currentTime>18.15);
+ assert.equal(await press.evaluate(v=>v.videoWidth),320);
  assert.equal((await ctx.request.get(origin+"/arena-media/brustpresse-technik-v1.mp4")).status(),404);
  await page.goto(origin+"/arena?uebung=gym-06");
  assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
   assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
- console.log("Video controls, local playback, credits, external chest press and four exact local IDs, aspect and a no-video exercise verified at 320px.");
+ console.log("Video controls, local playback, credits, inline chest press and four other exact local IDs, aspect and a no-video exercise verified at 320px.");
 } finally {await browser.close();}

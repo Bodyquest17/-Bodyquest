@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Film, Image } from "lucide-react";
 import { arenaExerciseHref } from "@/lib/arenaExerciseLink";
 import { ArenaTechniqueClip } from "@/components/ArenaTechniqueClip";
-import { ArenaExternalTechniqueLink, ArenaTechniqueVideo, hasArenaTechniqueVideo } from "@/components/ArenaTechniqueVideo";
+import { ArenaTechniqueVideo, hasArenaTechniqueVideo } from "@/components/ArenaTechniqueVideo";
 import { getTechniqueClip } from "@/lib/arenaTechniqueClips.mjs";
 import { getArenaMuscles, muscleLabels, type ArenaMuscles, type MuscleZone } from "@/lib/arenaMuscles.mjs";
 
@@ -86,7 +86,6 @@ export function ArenaExerciseDetails({slug,label,children,className,summaryClass
   return <details data-arena-exercise={slug} className={className} open={open} onToggle={event=>setOpen(event.currentTarget.open)}>
     <summary className={summaryClassName}>{label}{(hasVideo||clip)&&<span className="ml-1.5 inline-flex max-w-full items-center gap-1 rounded border border-accent/30 px-1.5 text-[0.65rem] font-medium text-accent">{showVideo?<Film size={12} aria-hidden="true"/>:<Image size={12} aria-hidden="true"/>}{showVideo?"Technikvideo":"Mini-Clip"}</span>}</summary>
     {open&&showVideo&&<ArenaTechniqueVideo key={slug} slug={slug} onError={()=>setFailedVideo(slug)}/>}
-    {open&&slug==="gym-01"&&<ArenaExternalTechniqueLink slug={slug}/>}
     {open&&clip&&!showVideo&&<ArenaTechniqueClip key={slug} clip={clip}/>}
     <div className="mt-2 flex flex-wrap items-start gap-2">
       <div className="min-w-0 flex-[1_1_10rem]">{children}</div>
