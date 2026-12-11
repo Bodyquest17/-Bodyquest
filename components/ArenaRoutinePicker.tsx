@@ -7,6 +7,7 @@ import { homeDirection, type HomeLanguage } from "@/lib/home-locale";
 import { ArenaGuidePlanPicker, type GuidePlanSession } from "@/components/ArenaGuidePlanPicker";
 import {guidePlanGroups,guidePlanMinutes,type GuidePlanCategory} from "@/lib/arenaGuidePlans.mjs";
 import {arenaGuide} from "@/lib/arenaGuide.mjs";
+import {arenaExerciseName,arenaLocalNameTerms} from "@/lib/arenaExerciseName.mjs";
 import {matchesArenaMuscle,type MuscleFilter} from "@/lib/arenaMuscles.mjs";
 import {makeArenaPlanSearchIndex,searchArenaPlans,isArenaStarterPlan} from "@/lib/arenaPlanSearch.mjs";
 import { SavedArenaWorkouts } from "@/components/SavedArenaWorkouts";
@@ -33,10 +34,10 @@ export type ArenaPlanSearchHandle = {findPlans:(query:string, focus:MuscleFilter
 type Props = {chosen:Exercise[];canAdd:boolean;onAdd:(exercises:Exercise[])=>void;ownerId:string|null;searchHandle?:Ref<ArenaPlanSearchHandle>};
 
 const guideExerciseNames=new Map(arenaGuide.map(item=>[item.slug,item.name]));
-const strengthIndex=makeArenaPlanSearchIndex(arenaRoutines,item=>[
+const strengthIndexes=Object.fromEntries(["de","en","ru"].map(language=>[language,makeArenaPlanSearchIndex(arenaRoutines,item=>[
   item.label,item.level,item.gear,item.description,routineGoals[item.goal],
-  ...routineExercises(item,starterExercises).map(exercise=>exercise.name),
-]);
+  ...routineExercises(item,starterExercises).flatMap(exercise=>[exercise.name,...arenaLocalNameTerms(exercise,language)]),
+])]));
 const guideIndexes={
   mobility:makeArenaPlanSearchIndex(guidePlanGroups.mobility,guideFields),
   cardio:makeArenaPlanSearchIndex(guidePlanGroups.cardio,guideFields),
@@ -90,11 +91,11 @@ export function ArenaRoutinePicker({section,onSection,language,searchHandle,...p
     const fits=(minutes:number)=>maxMinutes==="all"||minutes<=Number(maxMinutes);
     const fitsLevel=(item:{level:string})=>!starterOnly||isArenaStarterPlan(item);
     const matchesFocus=(slugs:readonly string[])=>muscleGroup==="all"||slugs.some(slug=>matchesArenaMuscle(slug,muscleGroup));
-    const routines=searchArenaPlans(strengthIndex,query).filter(item=>fits(item.minutes[1])&&fitsLevel(item)&&(difficulty==="all"||String(item.difficulty)===difficulty)&&matchesFocus(item.slugs));
+    const routines=searchArenaPlans(strengthIndexes[language==="en"||language==="ru"?language:"de"],query).filter(item=>fits(item.minutes[1])&&fitsLevel(item)&&(difficulty==="all"||String(item.difficulty)===difficulty)&&matchesFocus(item.slugs));
     const guides=(category:GuidePlanCategory)=>searchArenaPlans(guideIndexes[category],query).filter(item=>fits(guidePlanMinutes(item))&&fitsLevel(item)&&matchesFocus(item.steps.map(step=>step.slug)));
     const forPlace=(place:StrengthPlace)=>filterArenaRoutines({place,...strengthFilters[place]}).filter(item=>routines.includes(item));
     return {home:forPlace("home"),gym:forPlace("gym"),calisthenics:forPlace("calisthenics"),mobility:guides("mobility"),cardio:guides("cardio"),regeneration:guides("regeneration")};
-  },[query,maxMinutes,starterOnly,strengthFilters,difficulty,muscleGroup]);
+  },[query,maxMinutes,starterOnly,strengthFilters,difficulty,muscleGroup,language]);
   return <details ref={panel} id="arena-workout-templates" lang={language} dir={homeDirection(language)} className="card scroll-m-4">
     <summary className="min-h-11 cursor-pointer py-2 font-semibold text-accent"><ListStart size={18} aria-hidden="true" className="me-2 inline"/> {summary}</summary>
     <div className="mt-2 grid gap-2.5">
@@ -198,7 +199,7 @@ function StrengthPlans({chosen,canAdd,onAdd,ownerId,place,available,filters,onFi
         </div>
         <ol className="grid gap-1" aria-label="Übungen dieser Vorlage">
           {items.map(item=><li key={item.slug} className="flex items-start gap-1.5 rounded-lg border border-accent/20 px-2 py-1 text-xs text-muted">
-            <span className="min-w-0 flex-1 break-words">{item.name}<span className="block text-xs text-accent">{item.sets} Sätze · {item.reps}</span></span>
+            <span className="min-w-0 flex-1 break-words">{arenaExerciseName(item,language)}<span className="block text-xs text-accent">{item.sets} Sätze · {item.reps}</span></span>
             {selected.has(item.slug) && <span className="flex shrink-0 items-center gap-1"><Check size={12} aria-hidden="true"/> Ausgewählt</span>}
           </li>)}
         </ol>
