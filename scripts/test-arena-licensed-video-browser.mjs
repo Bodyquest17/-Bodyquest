@@ -7,7 +7,7 @@ const user={id:uid,aud:"authenticated",role:"authenticated",app_metadata:{},user
 const session={access_token:"fixture-token",refresh_token:"fixture-refresh",token_type:"bearer",expires_at:Math.floor(Date.now()/1000)+3600,user};
 const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
 try {
- const ctx=await browser.newContext({viewport:{width:320,height:800}});
+ const ctx=await browser.newContext({locale:"de-DE",viewport:{width:320,height:800}});
  await ctx.addInitScript(session=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(session)),session);
  const api=[];
  await ctx.route("**/*",route=>{
