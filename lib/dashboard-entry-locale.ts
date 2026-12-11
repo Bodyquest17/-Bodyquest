@@ -1,0 +1,70 @@
+const dashboardEntryCopy = {
+  "de": {
+    "loading": "Dein Dashboard wird geladen …",
+    "allDone": "Alle heutigen Missionen geschafft. Stark!",
+    "nearly": "Du bist auf einem richtig guten Weg!",
+    "some": "Starker Anfang! Jede bestätigte Mission zählt.",
+    "reviewing": "Deine Nachweise werden geprüft. Bleib dran!",
+    "start": "Deine Reise beginnt mit der nächsten Mission.",
+    "notifications": "Mitteilungen öffnen",
+    "notificationsTitle": "Mitteilungen",
+    "hello": "Hallo,",
+    "athlete": "Athlet",
+    "training": "Training öffnen",
+    "trainingDetail": "Workouts, Vorlagen und Übungsbibliothek",
+    "streak": "Streak",
+    "streakDays": "Tage in Folge",
+    "today": "Heute geschafft",
+    "xpMissions": "Heutige XP-Missionen",
+    "confirmed": "XP-Missionen bestätigt",
+    "pending": "in Prüfung",
+    "quick": "Schnellzugriff",
+    "progress": "Fortschritt & Erfolge",
+    "of": "von",
+    "quests": "Tagesquests",
+    "questsDescription": "Öffne deine täglichen Aufgaben",
+    "challenges": "Challenges",
+    "challengesDescription": "Starte eine neue Herausforderung",
+    "health": "Health",
+    "healthDescription": "Ernährung und Erholung im Blick",
+    "ranking": "Rangliste",
+    "rankingDescription": "Schau dir den aktuellen Stand an"
+  },
+  "ru": {
+    "loading": "Загружаем главную страницу…",
+    "allDone": "Все задания на сегодня выполнены. Отлично!",
+    "nearly": "Ты на верном пути!",
+    "some": "Отличное начало! Каждое подтверждённое задание имеет значение.",
+    "reviewing": "Твои подтверждения проверяются. Так держать!",
+    "start": "Твой путь начинается со следующего задания.",
+    "notifications": "Открыть уведомления",
+    "notificationsTitle": "Уведомления",
+    "hello": "Привет,",
+    "athlete": "спортсмен",
+    "training": "Открыть тренировки",
+    "trainingDetail": "Тренировки, шаблоны и каталог упражнений",
+    "streak": "Серия",
+    "streakDays": "Дней подряд",
+    "today": "Выполнено сегодня",
+    "xpMissions": "Сегодняшние задания с XP",
+    "confirmed": "Задания с XP подтверждены",
+    "pending": "на проверке",
+    "quick": "Быстрый доступ",
+    "progress": "Прогресс и достижения",
+    "of": "из",
+    "quests": "Ежедневные задания",
+    "questsDescription": "Открой свои задания на сегодня",
+    "challenges": "Испытания",
+    "challengesDescription": "Начни новое испытание",
+    "health": "Здоровье",
+    "healthDescription": "Следи за питанием и восстановлением",
+    "ranking": "Рейтинг",
+    "rankingDescription": "Посмотри текущие результаты"
+  }
+} as const;
+
+/** Fixed dashboard entry copy; other languages explicitly retain the German fallback. */
+export function dashboardEntryLocale(language: string) {
+  const lang = language === "ru" ? "ru" : "de";
+  return { lang, copy: dashboardEntryCopy[lang] };
+}
