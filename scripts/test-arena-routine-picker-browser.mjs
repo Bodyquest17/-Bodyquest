@@ -66,11 +66,13 @@ async function run(label,device,locked=false,checkLocales=false){
     assert.equal(await levels.inputValue(),"all");
     await nav.getByRole("button",{name:"Gym",exact:true}).click();
     await picker.getByLabel("Trainingsziel",{exact:true}).selectOption("core");
+    await picker.locator("summary",{hasText:"Geräte filtern"}).click();
     await picker.getByLabel("Verwendetes Gerät",{exact:true}).selectOption({label:"Medizinball"});
     await muscles.selectOption("torso");
     assert.deepEqual(await visibleOptions(),["gym-core-medball-start","gym-core-medball-stability"]);
     await levels.selectOption("3");
     assert.deepEqual(await visibleOptions(),["gym-core-medball-stability"]);
+    await picker.locator("summary",{hasText:"Geräte filtern"}).click();
     assert.equal(await picker.getByRole("list",{name:"Übungen dieser Vorlage"}).locator("li").count(),3);
     await picker.getByRole("button",{name:"Alle Planfilter zurücksetzen",exact:true}).click();
     for (const [area,goal,level,muscle,id] of [
