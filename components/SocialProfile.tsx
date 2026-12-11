@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, Link2 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
+import { LEADERBOARD_COPY } from "@/lib/leaderboard-locale";
 import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 import { socialLinkPreviewCopy, socialProfileCopy } from "@/lib/social-profile-copy";
 import { SOCIAL, socialEditorField, socialHandle, socialKeys, socialUrl, type SocialHandles, type SocialPreference, type SocialPlatform } from "@/lib/socialProfiles.mjs";
@@ -128,6 +129,7 @@ export function SocialProfileEditor({ userId, profileShared, title = "Social Med
 }
 
 export function AthleteSocialLinks({ athleteId }: { athleteId: string }) {
+  const {language}=useBodyQuestLocale();
   const [shared, setShared] = useState<{ id:string; row:SocialHandles } | null>(null);
   useEffect(() => {
     let active = true;
@@ -148,8 +150,8 @@ export function AthleteSocialLinks({ athleteId }: { athleteId: string }) {
     return href ? [{key,href}] : [];
   });
   if (!links.length) return null;
-  return <section aria-label="Freigegebene Social-Media-Links" className="space-y-2 border-t border-accent/20 pt-3">
-    <h2 className="text-sm font-semibold">Social Media</h2>
+  return <section aria-label={LEADERBOARD_COPY[language][23]} className="space-y-2 border-t border-accent/20 pt-3">
+    <h2 className="text-sm font-semibold">{LEADERBOARD_COPY[language][23]}</h2>
     <div className="flex flex-wrap gap-2">
       {links.map(({key,href}) => <a key={key} href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className="btn-ghost px-3 text-sm">{SOCIAL[key].label}<ExternalLink size={14} aria-hidden="true" /></a>)}
     </div>
