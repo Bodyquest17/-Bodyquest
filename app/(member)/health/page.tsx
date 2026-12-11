@@ -36,6 +36,7 @@ import { computeHealthPortion } from "@/lib/healthPortion.mjs";
 import { healthGroupFor, healthGroups, resolveHealthView, type HealthView } from "@/lib/healthSections.mjs";
 
 import { HEALTH_DAY_COPY } from "@/lib/health-day-locale";
+import { healthEntryCopy, type HealthEntryMessage, type HealthStepGoalMessage } from "@/lib/health-entry-locale";
 import { HEALTH_NAVIGATION_COPY } from "@/lib/health-navigation-locale";
 import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 
@@ -163,6 +164,7 @@ function focusHealthHeading(view:HealthView) {
 export default function HealthPage() {
   const { language, direction } = useBodyQuestLocale();
   const navigation = HEALTH_NAVIGATION_COPY[language];
+  const entry = healthEntryCopy(language);
   const [diaryLabel, todayLabel, chooseDateLabel, goToTodayLabel, previousDayLabel, diaryDateLabel, nextDayLabel, overviewLabel] = HEALTH_DAY_COPY[language];
   const [view,setView] = useState<HealthView>("health-overview");
   const [workoutEstimateOpen,setWorkoutEstimateOpen]=useState(false);
@@ -210,7 +212,7 @@ export default function HealthPage() {
   const stepGoalKey = user ? `bodyquest-step-goal:${user.id}` : "";
   const [storedGoal,setStoredGoal] = useState<{key:string; value:number}|null>(null);
   const [goalInput,setGoalInput] = useState("");
-  const [stepGoalStatus,setStepGoalStatus] = useState("");
+  const [stepGoalStatus,setStepGoalStatus] = useState<HealthStepGoalMessage|"">("");
   const stepGoal = storedGoal?.key===stepGoalKey ? storedGoal.value : DEFAULT_STEP_GOAL;
 
   useEffect(() => {
@@ -228,15 +230,15 @@ export default function HealthPage() {
     if (!stepGoalKey) return;
     const value = parseStepCount(goalInput);
     if (!value) {
-      setStepGoalStatus("Gib ein Schrittziel von 1 bis 200.000 ein.");
+      setStepGoalStatus("invalidGoal");
       return;
     }
     try {
       localStorage.setItem(stepGoalKey,String(value));
       setStoredGoal({key:stepGoalKey,value});
       setGoalInput(String(value));
-      setStepGoalStatus("Schrittziel auf diesem Gerät gespeichert.");
-    } catch { setStepGoalStatus("Das Schrittziel konnte auf diesem Gerät nicht gespeichert werden."); }
+      setStepGoalStatus("goalSaved");
+    } catch { setStepGoalStatus("goalFailed"); }
   }
   const [sex, setSex] = useState<"male" | "female">("male");
   const [activity, setActivity] = useState("1.375");
@@ -368,7 +370,7 @@ export default function HealthPage() {
   const [sleepHours, setSleepHours] = useState("");
   const [sleepMins, setSleepMins] = useState("");
   const [ready, setReady] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<string|{entryKey:HealthEntryMessage}>("");
   const [mealType, setMealType] = useState<MealType>("Frühstück");
   const [mealLabelDraft,setMealLabelDraft]=useState<{key:string;draft:PortionMicroDraft}|null>(null);
   const [mealMicroDraft, setMealMicroDraft] = useState<{key:string;signature:string;parts:MicroAmounts[]}|null>(null);
@@ -435,7 +437,7 @@ export default function HealthPage() {
       setMessage("");
     } catch {
       setData(EMPTY());
-      setMessage("Gespeicherte Daten konnten nicht geladen werden.");
+      setMessage({entryKey:"unreadable"});
     }
     setStepsInput("");
     setSleepHours("");
@@ -465,17 +467,17 @@ export default function HealthPage() {
     try {
       localStorage.setItem(`bodyquest-health:${date}`, JSON.stringify(next));
       if(onlyIfStored) setData(next);
-      setMessage("Auf diesem Gerät gespeichert.");
+      setMessage({entryKey:"stored"});
       return true;
     } catch {
-      setMessage("Speichern fehlgeschlagen. Bitte Browser-Speicher prüfen.");
+      setMessage({entryKey:"failed"});
       return false;
     }
   }
   function saveSteps() {
     const n = parseStepCount(stepsInput);
     if (n === null) {
-      setMessage("Bitte eine gültige Schrittzahl von 0 bis 200.000 eingeben.");
+      setMessage({entryKey:"invalidSteps"});
       return;
     }
     save({ ...data, steps: n });
@@ -485,7 +487,7 @@ export default function HealthPage() {
     const h = Number(sleepHours || "0");
     const m = Number(sleepMins || "0");
     if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || h > 24 || m < 0 || m > 59 || h * 60 + m > 1440) {
-      setMessage("Bitte eine gültige Schlafdauer eingeben.");
+      setMessage({entryKey:"invalidSleep"});
       return;
     }
     save({ ...data, sleepMinutes: h * 60 + m });
@@ -598,7 +600,7 @@ export default function HealthPage() {
           </div>
         </div>
       </details>}
-      {message && <p role="status" className="text-sm text-accent">{message}</p>}
+      {message && <p role="status" className="text-sm text-accent" lang={typeof message==="string"?"de":entry.lang} dir="ltr">{typeof message==="string"?message:entry[message.entryKey]}</p>}
       <div hidden={view!=="health-overview"}><section id="health-overview" className="card space-y-3" aria-labelledby="health-overview-title" lang={language} dir={direction}>
         <h2 id="health-overview-title" tabIndex={-1} className="scroll-m-4 font-display text-xl font-semibold">{overviewLabel}</h2>
         <div className="grid grid-cols-2 gap-2">
@@ -617,7 +619,7 @@ export default function HealthPage() {
 
       <div hidden={view!=="health-food"}>
       <section className="card grid gap-4" data-bodyquest-food-overview-compact>
-        <h2 id="health-food" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> Ernährung</h2>
+        <h2 id="health-food" lang={entry.lang} dir="ltr" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Utensils className="text-accent" /> {entry.food}</h2>
         <a href="#health-barcode" className="btn-ghost inline-flex min-h-11 w-fit items-center text-sm" onClick={event=>{
           if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
           event.preventDefault();
@@ -793,7 +795,7 @@ export default function HealthPage() {
 
       <div hidden={view!=="health-calories"}>
       <section className="card grid gap-3">
-        <h2 id="health-calories" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Calculator className="text-accent" /> Kaloriencoach</h2>
+        <h2 id="health-calories" lang={entry.lang} dir="ltr" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Calculator className="text-accent" /> {entry.calories}</h2>
         <p className="text-sm text-muted">Tagesziel und erfasste Kalorien bleiben getrennt. Bewegung ändert auf Wunsch nur das Ziel.</p>
         {dailyTarget > 0 ? (
           <div className="rounded-xl bg-white/5 p-4">
@@ -847,25 +849,25 @@ export default function HealthPage() {
       </div>
 
       <div hidden={view!=="health-steps"}>
-      <section className="card grid gap-3">
-        <h2 id="health-steps" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Footprints className="text-accent" /> Schritte</h2>
-        <p className="text-2xl font-bold">{data.steps.toLocaleString("de-DE")} <span className="text-sm font-normal text-muted">/ {stepGoal.toLocaleString("de-DE")}</span></p>
-        <ProgressBar value={data.steps} goal={stepGoal} label="Schrittziel" />
-        <p className="text-sm text-muted">Trage den Tageswert ein, zum Beispiel aus Apple Health. Der neue Wert ersetzt den alten; er wird nicht addiert.</p>
+      <section className="card grid gap-3" lang={entry.lang} dir="ltr">
+        <h2 id="health-steps" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Footprints className="text-accent" /> {entry.steps}</h2>
+        <p className="text-2xl font-bold">{data.steps.toLocaleString(entry.lang)} <span className="text-sm font-normal text-muted">/ {stepGoal.toLocaleString(entry.lang)}</span></p>
+        <ProgressBar value={data.steps} goal={stepGoal} label={entry.stepsTarget} />
+        <p className="text-sm text-muted">{entry.stepsInfo}</p>
         <form className="flex gap-2" onSubmit={event => {event.preventDefault();saveSteps();}}>
-          <input className={fieldClass} aria-label="Schrittzahl des Tages" type="text" maxLength={14}
-            inputMode="numeric" placeholder="z. B. 8.452" value={stepsInput} onChange={e => setStepsInput(e.target.value)} />
-          <button className="btn-primary px-2.5 text-sm" type="submit">Speichern</button>
+          <input className={fieldClass} aria-label={entry.dailySteps} type="text" maxLength={14}
+            inputMode="numeric" placeholder={entry.stepsPlaceholder} value={stepsInput} onChange={e => setStepsInput(e.target.value)} />
+          <button className="btn-primary px-2.5 text-sm" type="submit">{entry.save}</button>
         </form>
         <details className="rounded-xl border border-accent/20 p-3">
-          <summary className="cursor-pointer text-sm font-semibold text-accent">Schrittziel ändern</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-accent">{entry.editStepTarget}</summary>
           <form className="mt-3 grid gap-2" onSubmit={event => {event.preventDefault();saveStepGoal();}}>
-            <label className="grid gap-1 text-sm">Mein Schrittziel pro Tag
+            <label className="grid gap-1 text-sm">{entry.dailyStepTarget}
               <input className={fieldClass} inputMode="numeric" maxLength={14} value={goalInput} onChange={e=>{setGoalInput(e.target.value);setStepGoalStatus("");}} />
             </label>
-            <button type="submit" className="btn-ghost">Schrittziel speichern</button>
-            <p className="text-xs text-muted">Nur für die Anzeige auf diesem Gerät. Dein Kalorienziel bleibt unverändert.</p>
-            {stepGoalStatus&&<p role="status" className="text-sm text-muted">{stepGoalStatus}</p>}
+            <button type="submit" className="btn-ghost">{entry.saveStepTarget}</button>
+            <p className="text-xs text-muted">{entry.stepTargetInfo}</p>
+            {stepGoalStatus&&<p role="status" className="text-sm text-muted">{entry[stepGoalStatus]}</p>}
           </form>
         </details>
       </section>
@@ -873,7 +875,7 @@ export default function HealthPage() {
 
       <div hidden={view!=="health-water"}>
       <section className="card grid gap-3">
-        <h2 id="health-water" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Droplets className="text-accent" /> Getränke</h2>
+        <h2 id="health-water" lang={entry.lang} dir="ltr" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Droplets className="text-accent" /> {entry.drinks}</h2>
         <p className="text-2xl font-bold" data-bodyquest-hydration-total>{new Intl.NumberFormat("de-DE",{maximumFractionDigits:3}).format(hydrationMl / 1000)} L <span className="text-sm font-normal text-muted">/ {format(WATER_GOAL / 1000)} L</span></p>
         <ProgressBar value={hydrationMl} goal={WATER_GOAL} label="Trinkziel" />
         <p className="text-sm text-muted">Getränke zählen zum Trinkziel. Bekannte Kalorien und Makros fließen direkt in Ernährung ein; bitte nicht zusätzlich als Mahlzeit buchen.</p>
@@ -888,16 +890,16 @@ export default function HealthPage() {
       </div>
 
       <div hidden={view!=="health-sleep"}>
-      <section className="card grid gap-3">
-        <h2 id="health-sleep" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Moon className="text-accent" /> Schlaf</h2>
-        <p className="text-2xl font-bold">{Math.floor(data.sleepMinutes / 60)} h {data.sleepMinutes % 60} min <span className="text-sm font-normal text-muted">/ 8 h</span></p>
-        <ProgressBar value={data.sleepMinutes} goal={SLEEP_GOAL} label="Schlafziel" />
+      <section className="card grid gap-3" lang={entry.lang} dir="ltr">
+        <h2 id="health-sleep" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Moon className="text-accent" /> {entry.sleep}</h2>
+        <p className="text-2xl font-bold">{Math.floor(data.sleepMinutes / 60)} {entry.h} {data.sleepMinutes % 60} {entry.min} <span className="text-sm font-normal text-muted">/ 8 {entry.h}</span></p>
+        <ProgressBar value={data.sleepMinutes} goal={SLEEP_GOAL} label={entry.sleepTarget} />
         <div className="flex flex-wrap items-center gap-2">
-          <input className="w-24 rounded-xl border border-white/20 bg-transparent p-3" aria-label="Stunden Schlaf"
-            type="number" min={0} max={24} placeholder="Stunden" value={sleepHours} onChange={e => setSleepHours(e.target.value)} />
-          <input className="w-24 rounded-xl border border-white/20 bg-transparent p-3" aria-label="Minuten Schlaf"
-            type="number" min={0} max={59} placeholder="Minuten" value={sleepMins} onChange={e => setSleepMins(e.target.value)} />
-          <button type="button" className="btn-primary" onClick={saveSleep}>Speichern</button>
+          <input className="w-24 rounded-xl border border-white/20 bg-transparent p-3" aria-label={entry.sleepHours}
+            type="number" min={0} max={24} placeholder={entry.hours} value={sleepHours} onChange={e => setSleepHours(e.target.value)} />
+          <input className="w-24 rounded-xl border border-white/20 bg-transparent p-3" aria-label={entry.sleepMinutes}
+            type="number" min={0} max={59} placeholder={entry.minutes} value={sleepMins} onChange={e => setSleepMins(e.target.value)} />
+          <button type="button" className="btn-primary" onClick={saveSleep}>{entry.save}</button>
         </div>
       </section>
       </div>
@@ -911,7 +913,7 @@ export default function HealthPage() {
 
       <div hidden={view!=="health-supplements"}>
       <section className="card grid gap-3">
-        <h2 id="health-supplements" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Pill className="text-accent" /> Supplements</h2>
+        <h2 id="health-supplements" lang={entry.lang} dir="ltr" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><Pill className="text-accent" /> {entry.supplements}</h2>
         <HealthSupplementMicroDay entries={nutritionSupplementStore.value} ready={nutritionSupplementStore.ready}/>
         {view==="health-supplements"&&renderSupplementDiary(true)}
         <details className="rounded-xl border border-accent/20 p-3">
@@ -972,13 +974,13 @@ export default function HealthPage() {
       </div>
 
       <div hidden={view!=="health-notes"}>
-      <section className="card grid gap-3">
-        <h2 id="health-notes" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><NotebookPen className="text-accent" /> Meine Notizen</h2>
+      <section className="card grid gap-3" lang={entry.lang} dir="ltr">
+        <h2 id="health-notes" tabIndex={-1} className="flex scroll-m-4 items-center gap-2 text-xl font-semibold"><NotebookPen className="text-accent" /> {entry.notes}</h2>
         <textarea className="min-h-28 w-full rounded-xl border border-white/20 bg-transparent p-3"
-          aria-label="Tagesnotiz" maxLength={2000} placeholder="Wie lief dein Tag? Training, Ernährung, Motivation ..."
+          aria-label={entry.dailyNote} maxLength={2000} placeholder={entry.notePlaceholder}
           value={data.note} onChange={e => setData(old => ({ ...old, note: e.target.value }))} />
         <button className="btn-primary flex items-center justify-center gap-2" type="button"
-          onClick={() => save(data)}><Save size={18} /> Notiz speichern</button>
+          onClick={() => save(data)}><Save size={18} /> {entry.saveNote}</button>
       </section>
       </div>
       <p className="text-xs text-muted">
