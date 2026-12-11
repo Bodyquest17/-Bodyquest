@@ -7,6 +7,8 @@ import design from "@/components/master-design.module.css";
 import { HomeIntroLoader } from "@/components/HomeIntroLoader";
 import { useDashboardIntro } from "@/lib/use-dashboard-intro";
 import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
+import {questProofCopy, type QuestFeedback} from "@/lib/quest-proof-locale";
+import {QUEST_PROOF_IMAGE_TYPES, questProofImageErrorKey} from "@/lib/questProofImage.mjs";
 import { XpBar } from "@/components/XpBar";
 import { RankBadge } from "@/components/RankBadge";
 import { DayRing } from "@/components/DayRing";
@@ -45,7 +47,8 @@ const isDone = (mission: MissionWithNote) =>
 
 export default function DashboardPage() {
   const { loading, profile, error, reload } = useProfile({ requireOnboarding: true });
-  const { language } = useBodyQuestLocale();
+  const { language, direction } = useBodyQuestLocale();
+  const proofCopy=questProofCopy[language];
   const { lang, copy } = dashboardEntryLocale(language);
   const intro = useDashboardIntro(loading ? "loading" : profile?.onboarding_done && !error ? "ready" : "exit");
   const [missions, setMissions] = useState<MissionWithNote[]>([]);
@@ -53,8 +56,9 @@ export default function DashboardPage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [selectedMission, setSelectedMission] = useState<MissionWithNote | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [msg, setMsg] = useState("");
-  const [success, setSuccess] = useState("");
+  const [msg, setMsg] = useState<QuestFeedback|null>(null);
+  const [goalMsg, setGoalMsg] = useState("");
+  const [success, setSuccess] = useState(false);
   const [goalBusy, setGoalBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -62,7 +66,7 @@ export default function DashboardPage() {
     const sb = getSupabase();
     const result = await sb.rpc("get_today_missions");
     if (result.error) {
-      setMsg(`Missionen konnten nicht geladen werden: ${result.error.message}`);
+      setMsg("missionLoad");
       return;
     }
 
@@ -103,8 +107,8 @@ export default function DashboardPage() {
     if (mission.status !== "open" && mission.status !== "rejected") return;
     setSelectedMission(mission);
     setFile(null);
-    setMsg("");
-    setSuccess("");
+    setMsg(null);
+    setSuccess(false);
   }
 
   function closeUpload() {
@@ -115,47 +119,47 @@ export default function DashboardPage() {
 
   async function submitProof() {
     if (!selectedMission || !file || busy) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setMsg("Bitte ein JPG-, PNG- oder WEBP-Bild auswählen.");
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      setMsg("Das Bild darf höchstens 10 MB groß sein.");
+    const imageError=questProofImageErrorKey(file);
+    if (imageError) {
+      setMsg(imageError);
       return;
     }
 
     const missionId = selectedMission.id;
     setBusy(missionId);
-    setMsg("");
-    setSuccess("");
+    setMsg(null);
+    setSuccess(false);
+    let failure: QuestFeedback="authError";
     try {
       const sb = getSupabase();
       const auth = await sb.auth.getUser();
-      if (auth.error || !auth.data.user) throw new Error("Bitte melde dich erneut an.");
+      if (auth.error || !auth.data.user) throw new Error("auth");
       const userId = auth.data.user.id;
       const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
       const path = `${userId}/${missionId}/${crypto.randomUUID()}.${ext}`;
+      failure = "uploadError";
       const uploaded = await sb.storage.from("mission-proofs").upload(path, file, {
         contentType: file.type,
         upsert: false,
       });
-      if (uploaded.error) throw new Error(`Foto-Upload: ${uploaded.error.message}`);
+      if (uploaded.error) throw new Error("upload");
 
+      failure = "submitError";
       const submitted = await sb.rpc("submit_mission_proof", {
         p_mission_id: missionId,
         p_image_path: path,
       });
       if (submitted.error) {
         await sb.storage.from("mission-proofs").remove([path]);
-        throw new Error(submitted.error.message);
+        throw new Error("submission");
       }
 
       setSelectedMission(null);
       setFile(null);
-      setSuccess("Nachweis eingereicht! Nach der Adminfreigabe erhältst du deine XP.");
+      setSuccess(true);
       await Promise.all([loadData(), reload()]);
-    } catch (err) {
-      setMsg(err instanceof Error ? err.message : "Nachweis konnte nicht eingereicht werden.");
+    } catch {
+      setMsg(failure);
     } finally {
       setBusy(null);
     }
@@ -164,13 +168,13 @@ export default function DashboardPage() {
   async function nextGoal(goal: string) {
     if (goalBusy) return;
     setGoalBusy(true);
-    setMsg("");
+    setGoalMsg("");
     try {
       const result = await getSupabase().rpc("change_goal", { p_goal: goal });
       if (result.error) throw new Error(result.error.message);
       await Promise.all([loadData(), reload()]);
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : "Ziel konnte nicht geändert werden.");
+      setGoalMsg(err instanceof Error ? err.message : "Ziel konnte nicht geändert werden.");
     } finally {
       setGoalBusy(false);
     }
@@ -178,7 +182,7 @@ export default function DashboardPage() {
 
   if (intro.shown) return <HomeIntroLoader fixed language={language} progress={intro.progress} />;
   if (loading) return <p lang={lang} dir="ltr" role="status" className="card text-muted">{copy.loading}</p>;
-  if (error) return <p role="alert" className="card text-red-400">{error}</p>;
+  if (error) return <p lang={language} dir={direction} role="alert" className="card text-red-400">{proofCopy.profileError}</p>;
   if (!profile) return null;
 
   const done = missions.filter(isDone).length;
@@ -321,12 +325,14 @@ export default function DashboardPage() {
           </div>
         </section>
 
-        <section className="min-w-0" aria-labelledby="heute">
-          <h2 id="heute" className="mb-3 font-display text-2xl font-bold text-paper">XP-Missionen mit Nachweis</h2>
-          {msg && <p role="alert" className="mb-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">{msg}</p>}
-          {success && <p role="status" className="mb-3 rounded-xl bg-green-500/10 p-3 text-sm text-green-400">{success}</p>}
+        {goalMsg && <p role="alert" className="mb-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">{goalMsg}</p>}
+
+        <section lang={language} dir={direction} className="min-w-0" aria-labelledby="heute">
+          <h2 id="heute" className="mb-3 font-display text-2xl font-bold text-paper">{proofCopy.dashboardTitle}</h2>
+          {msg && !selectedMission && <p role="alert" className="mb-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">{proofCopy[msg]}</p>}
+          {success && <p role="status" className="mb-3 rounded-xl bg-green-500/10 p-3 text-sm text-green-400">{proofCopy.success}</p>}
           {missions.length === 0 ? (
-            <EmptyState icon={Target} title="Noch keine Missionen" text="Falls nichts erscheint, lade die Seite neu." />
+            <EmptyState icon={Target} title={proofCopy.dashboardEmpty} text={proofCopy.dashboardEmptyHelp} />
           ) : (
             <ul className="grid gap-3">
               {missions.map((mission) => (
@@ -339,24 +345,24 @@ export default function DashboardPage() {
 
       {selectedMission && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div role="dialog" aria-modal="true" aria-labelledby="dashboard-proof-title" className="card max-h-[85dvh] w-full max-w-md space-y-4 overflow-y-auto">
+          <div lang={language} dir={direction} role="dialog" aria-modal="true" aria-labelledby="dashboard-proof-title" className="card max-h-[85dvh] w-full max-w-md space-y-4 overflow-y-auto">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 id="dashboard-proof-title" className="font-display text-2xl font-semibold">Mission nachweisen</h2>
-                <p className="mt-1 text-sm text-muted">{selectedMission.title}</p>
+                <h2 id="dashboard-proof-title" className="font-display text-2xl font-semibold">{proofCopy.title}</h2>
+                <p className="mt-1 text-sm text-muted"><bdi>{selectedMission.title}</bdi></p>
               </div>
-              <button type="button" className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg border border-accent/20" onClick={closeUpload} disabled={Boolean(busy)} aria-label="Schließen"><X className="h-5 w-5" aria-hidden /></button>
+              <button type="button" className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg border border-accent/20" onClick={closeUpload} disabled={Boolean(busy)} aria-label={proofCopy.close}><X className="h-5 w-5" aria-hidden /></button>
             </div>
-            <p className="text-sm text-white/80">Lade ein Foto oder einen Screenshot hoch. Nach der Adminfreigabe erhältst du deine XP.</p>
-            <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setMsg(""); }} />
+            <p className="text-sm text-white/80">{proofCopy.instructions}</p>
+            <input ref={inputRef} type="file" accept={QUEST_PROOF_IMAGE_TYPES.join(",")} className="hidden" onChange={(event) => { setFile(event.target.files?.[0] ?? null); setMsg(null); }} />
             <button type="button" className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-accent/30 p-6 text-center" onClick={() => inputRef.current?.click()} disabled={Boolean(busy)}>
               <ImagePlus className="h-9 w-9 text-accent" />
-              <span className="text-sm font-semibold">{file ? <span className="break-all">{file.name}</span> : "Foto oder Screenshot auswählen"}</span>
-              <span className="text-xs text-muted">JPG, PNG oder WEBP · maximal 10 MB</span>
+              <span className="text-sm font-semibold">{file ? <span className="break-all"><bdi>{file.name}</bdi></span> : proofCopy.pick}</span>
+              <span className="text-xs text-muted">{proofCopy.formats}</span>
             </button>
-            {msg && <p role="alert" className="text-sm text-red-400">{msg}</p>}
+            {msg && <p role="alert" className="text-sm text-red-400">{proofCopy[msg]}</p>}
             <button type="button" className="btn-primary w-full" disabled={!file || Boolean(busy)} onClick={() => void submitProof()}>
-              {busy ? "Nachweis wird hochgeladen..." : "Nachweis zur Prüfung einreichen"}
+              {busy ? proofCopy.uploading : proofCopy.submit}
             </button>
           </div>
         </div>

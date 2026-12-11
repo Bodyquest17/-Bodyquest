@@ -13,10 +13,9 @@ import {
   XCircle,
 } from "lucide-react";
 
-import {
-  CATEGORY_LABEL,
-  DIFFICULTY_LABEL,
-} from "@/lib/goals";
+import {useBodyQuestLocale} from "@/lib/use-bodyquest-locale";
+import {localizeBodyQuestText} from "@/lib/bodyquest-locale-format";
+import {questProofCopy, questProofCategories, questProofDifficulties} from "@/lib/quest-proof-locale";
 
 export type Mission = {
   id: string;
@@ -55,6 +54,11 @@ export function MissionCard({
   busy,
   onComplete,
 }: MissionCardProps) {
+  const {language,direction}=useBodyQuestLocale();
+  const copy=questProofCopy[language];
+  const category=Object.hasOwn(questProofCategories,m.category) ? questProofCategories[m.category as keyof typeof questProofCategories] : null;
+  const difficulty=questProofDifficulties[m.difficulty];
+  const format=(value:number)=>new Intl.NumberFormat(language).format(value);
   const Icon =
     ICONS[m.category as keyof typeof ICONS] ?? Target;
 
@@ -66,7 +70,7 @@ export function MissionCard({
   const rejected = m.status === "rejected";
 
   return (
-    <li
+    <li lang={language} dir={direction}
       className={`card grid gap-3 ${
         done ? "opacity-70" : ""
       }`}
@@ -79,19 +83,18 @@ export function MissionCard({
 
         <div className="min-w-0 flex-1">
           <p className="text-xs text-muted">
-            {CATEGORY_LABEL[m.category] ?? m.category}
+            {category ? copy[category] : <bdi>{m.category}</bdi>}
+            {difficulty && <> · {copy[difficulty]}</>}
             {" · "}
-            {DIFFICULTY_LABEL[m.difficulty]}
-            {" · "}
-            {m.xp} XP
+            {format(m.xp)} XP
           </p>
 
           <h3 className="font-display text-2xl font-semibold leading-tight">
-            {m.title}
+            <bdi>{m.title}</bdi>
           </h3>
 
           <p className="mt-1 text-sm text-white/90">
-            {m.description}
+            <bdi>{m.description}</bdi>
           </p>
         </div>
       </div>
@@ -105,9 +108,9 @@ export function MissionCard({
 
           <span>
             <strong className="text-white">
-              Warum?
+              {copy.why}
             </strong>{" "}
-            {m.why}
+            <bdi>{m.why}</bdi>
           </span>
         </p>
       )}
@@ -115,7 +118,7 @@ export function MissionCard({
       {done && (
         <p className="flex items-center gap-2 font-semibold text-accent">
           <Check className="h-5 w-5" />
-          Mission abgeschlossen · +{m.xp} XP
+          {localizeBodyQuestText(language, copy.done, {xp:m.xp})}
         </p>
       )}
 
@@ -123,13 +126,11 @@ export function MissionCard({
         <div className="rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-4">
           <p className="flex items-center gap-2 font-semibold text-yellow-400">
             <Clock3 className="h-5 w-5" />
-            Nachweis wird geprüft
+            {copy.reviewing}
           </p>
 
           <p className="mt-2 text-sm text-white/80">
-            Dein Foto wurde eingereicht.
-            Nach der Adminfreigabe erhältst du
-            deine XP.
+            {copy.reviewInfo}
           </p>
         </div>
       )}
@@ -138,18 +139,16 @@ export function MissionCard({
         <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4">
           <p className="flex items-center gap-2 font-semibold text-red-400">
             <XCircle className="h-5 w-5" />
-            Nachweis abgelehnt
+            {copy.rejected}
           </p>
 
           <p className="mt-2 text-sm text-white/90">
-            <strong>Begründung:</strong>{" "}
-            {m.rejection_note ||
-              "Keine Begründung verfügbar."}
+            <strong>{copy.reason}</strong>{" "}
+            {m.rejection_note ? <bdi>{m.rejection_note}</bdi> : copy.noReason}
           </p>
 
           <p className="mt-2 text-sm text-muted">
-            Du hast eine zweite Chance!
-            Lade einen neuen Nachweis hoch.
+            {copy.tryAgain}
           </p>
         </div>
       )}
@@ -162,10 +161,10 @@ export function MissionCard({
           onClick={() => onComplete(m.id)}
         >
           {busy
-            ? "Wird verarbeitet..."
+            ? copy.working
             : rejected
-              ? "Neuen Nachweis einreichen"
-              : "Nachweis hochladen"}
+              ? copy.retryProof
+              : copy.upload}
         </button>
       )}
     </li>
