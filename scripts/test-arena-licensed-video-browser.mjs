@@ -60,6 +60,7 @@ try {
   ["cable-hammer", "recorded", "Exercise video by Your Move", "hammercurls-seilzug", 1, 432],
   ["mobility-cat-cow", "recorded", "Anastasia Shuraeva", "katze-kuh-vierfuessler", 1, 432],
   ["cardio-air-bike-arms-and-legs", "recorded", "Tima Miroshnichenko", "airbike-arme-beine", 1, 432],
+  ["cardio-pool-easy-front-crawl", "recorded", "James keou", "kraulschwimmen-locker", 1, 544],
   ["stationary-bike","recorded","shaand jiafitness","ergometer-locker",1],
   ["bodyweight-06","recorded","Gustavo Fring","kniebeuge-eigengewicht",2],
   ["cardio-controlled-jumping-jack","recorded","Polina Tankilevitch","hampelmann",1,432],
