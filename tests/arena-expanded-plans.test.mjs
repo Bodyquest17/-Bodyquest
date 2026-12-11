@@ -62,6 +62,11 @@ test("Gym: Bauch search, torso filter and beginner filter resolve complete core 
     ...routineExercises(item,starterExercises).map(exercise=>exercise.name),
   ]);
   const searchResults=searchArenaPlans(index,"Bauch").filter(item=>item.place==="gym");
+  for(const query of ["Bauchtraining","Bauchmuskeltraining","Rumpftraining","Core","Core Training","Core-Workout","Bauch Workout"]){
+    const found=searchArenaPlans(index,query).filter(item=>item.place==="gym"&&item.goal==="core");
+    assert.deepEqual(found.map(item=>item.id),gym.map(item=>item.id),query);
+  }
+  assert.deepEqual(searchArenaPlans(index,"Core Training Anfänger").filter(item=>item.place==="gym"&&item.goal==="core").map(item=>item.id),["gym-core-starter"]);
   const muscleResults=filterArenaRoutines({place:"gym"}).filter(
     item=>item.slugs.some(slug=>matchesArenaMuscle(slug,"torso")),
   );
