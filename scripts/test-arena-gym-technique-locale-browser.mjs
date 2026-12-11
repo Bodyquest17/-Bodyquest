@@ -45,7 +45,9 @@ try {
  const a=page.locator("[data-arena-technique-text]");
  await a.getByText("Подостная мышца",{exact:false}).waitFor();
  assert.equal(await a.getByRole("link",{name:"Источник"}).getAttribute("href"),"https://pubmed.ncbi.nlm.nih.gov/23302754/");
- await page.goto(origin+"/arena?uebung=gym-21");
+ await page.goto(origin+"/arena?uebung=gym-25");
+ await page.getByText("страховочными упорами",{exact:false}).waitFor();
+ await page.goto(origin+"/arena?uebung=bodyweight-06");
  await page.getByText("Инструкция на немецком",{exact:true}).waitFor();
  assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
  console.log("Exact Gym exercise cues swap DE, EN and RU on mobile, RTL German fallback is marked, source links preserved, no real requests.");
