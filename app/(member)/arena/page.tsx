@@ -30,6 +30,7 @@ import { ArenaExerciseDetails } from "@/components/ExerciseAnatomy";
 import { matchesArenaMuscle, muscleFilters, type MuscleFilter } from "@/lib/arenaMuscles.mjs";
 import { ARENA_PLAN_VARIETY_COPY } from "@/lib/arena-plan-locale";
 import { useProfile } from "@/lib/useProfile";
+import { arenaBuilderHeading, arenaInterfaceCopy } from "@/lib/arena-interface-copy";
 import { useBodyQuestLocale } from "@/lib/use-bodyquest-locale";
 import { arenaDraftCopy } from "@/lib/arena-workout-draft-copy";
 const arenaSetDetailsEnabled=process.env.NEXT_PUBLIC_BODYQUEST_ARENA_SET_DETAILS==="1";
@@ -50,6 +51,7 @@ const exerciseMuscleGroupCopy={
 } as const;
 function ArenaContent(){
 const {language,direction}=useBodyQuestLocale();
+const ui=arenaInterfaceCopy(language);
 const [draftSaved,draftUnavailable,draftSaveOnFinish,draftResume,draftDiscard,draftConfirm,draftExplanation,draftKeep,draftRemove]=arenaDraftCopy[language];
 const draftLocale={lang:language,dir:direction};
 const search=useSearchParams();const requestedExercise=search.get("uebung");const exerciseSlug=normalizeArenaExerciseSlug(requestedExercise);const {profile,loading}=useProfile({requireOnboarding:true,arenaExerciseSlug:exerciseSlug??undefined});const [category,setCategory]=useState(() => {const requested=search.get("category");return categories.some(c=>c.id===requested)?requested!:"all";});const [planSection,setPlanSection]=useState<ArenaPlanSection>(()=>planSectionsByExerciseCategory[category]??"home");const [query,setQuery]=useState("");const [muscle,setMuscle]=useState<MuscleFilter>("all");const [visibleCount,setVisibleCount]=useState(12);const [guideCount,setGuideCount]=useState(8);const [chosen,setChosen]=useState<Exercise[]>([]);const [active,setActive]=useState(false);const [done,setDone]=useState<Record<string,number>>({});const [weights,setWeights]=useState<Record<string,string>>({});const [msg,setMsg]=useState("");const [historyRefresh,setHistoryRefresh]=useState(0);const [access,setAccess]=useState(false);const [code,setCode]=useState("");const [busy,setBusy]=useState(false);
@@ -315,7 +317,7 @@ async function finish(){
     setBusy(false);
   }
 }
-if(loading||ownerId!==draftOwner)return <p className="card">Arena wird geladen…</p>;
+if(loading||ownerId!==draftOwner)return <p className="card">{ui.loading}</p>;
 if(requestedExercise!==null&&!active) {
   if(!profile?.onboarding_done) return <p className="card">Bitte melde dich an oder vervollständige dein Profil, um die Übung anzusehen.</p>;
   const workout=starterExercises.find(item=>item.slug===exerciseSlug);
@@ -330,14 +332,14 @@ if(requestedExercise!==null&&!active) {
         <ArenaShareExercise slug={exercise.slug} name={exercise.name}/>
       </div>
       <p className="text-xs text-muted">{exercise.muscle} · {exercise.equipment}</p>
-      <ArenaExerciseDetails key={exercise.slug} initiallyOpen slug={exercise.slug} label="Technik, Sicherheit & Muskeln" className="text-sm" summaryClassName="cursor-pointer text-accent">
+      <ArenaExerciseDetails key={exercise.slug} initiallyOpen slug={exercise.slug} label={ui.details} className="text-sm" summaryClassName="cursor-pointer text-accent">
         <ArenaExerciseTechnique slug={exercise.slug} instructions={exercise.instructions} cue={"safety" in exercise ? exercise.safety : exercise.cue}/>
         {library?.source&&<a href={library.source} rel="noopener noreferrer" target="_blank" className="mt-2 inline-block text-xs text-accent underline">Fachquelle zur Bewegung</a>}
       </ArenaExerciseDetails>
     </article>:<p className="card" role="status">Diese Übung wurde nicht gefunden. In der Trainings-Arena kannst du nach Übungen suchen.</p>}
   </section>;
 }
-return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold uppercase tracking-widest text-accent">BodyQuest</p><h1 className="font-display text-3xl font-bold">Trainings-Arena</h1><p className="text-sm text-muted">Zusätzlich trainieren – ohne Druck, in deinem Tempo.</p></div>
+return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold uppercase tracking-widest text-accent">BodyQuest</p><h1 className="font-display text-3xl font-bold">{ui.title}</h1><p className="text-sm text-muted">{ui.intro}</p></div>
 {!active&&<ArenaQuickAccess canBuild={!guideOnlyView&&!premium} onResume={started&&hasDraft&&!premium?()=>{setActive(true);setTimerMinimized(true);setMsg("");setConfirmDiscard(false);}:undefined}/>}
 {!active&&<ArenaRoutinePicker key={"routine-picker:"+(ownerId??"anonymous")} language={language} section={planSection} onSection={setPlanSection} searchHandle={planSearch} ownerId={profile?.onboarding_done?profile.id:null} chosen={chosen} canAdd={Boolean(profile?.onboarding_done) && !premium && !frozenLock} onAdd={items=>setChosen(current=>mergeArenaExercises(current,items))}/>}
 {msg&&<div className="card grid gap-2 border border-accent/30 text-sm"><p role="status">{msg}</p>
@@ -360,7 +362,7 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
   <p className="text-xs text-muted">Ohne Zeitvorgabe, Trainingseintrag oder XP. Laufende Entwürfe bleiben erhalten.</p>
 </section>}
 {!active&&<div id="arena-exercise-tools" className="scroll-m-4 space-y-2">
-  <input type="search" className="field" aria-label="Übungen suchen" placeholder="Übung, Muskel oder Gerät" value={query} onChange={e=>{setQuery(e.target.value);setVisibleCount(12);setGuideCount(8);}}/>
+  <input type="search" className="field" aria-label={ui.search} placeholder={ui.placeholder} value={query} onChange={e=>{setQuery(e.target.value);setVisibleCount(12);setGuideCount(8);}}/>
   <div className="grid gap-1">
     <label htmlFor="arena-muscle-filter" lang={language} dir={direction} className="text-xs font-semibold text-muted">{exerciseMuscleGroupLabel}</label>
     <div role="group" aria-label={exerciseMuscleGroupLabel} lang={language} dir={direction} className="flex flex-wrap gap-1.5" data-arena-quick-muscle>
@@ -379,7 +381,7 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
 {started&&chosen.length>0&&<header data-arena-workout-heading={active?"active":"browse"}
   className={active?"sticky top-[max(0.25rem,env(safe-area-inset-top))] z-30 grid gap-1.5 rounded-xl border border-accent/30 bg-surface px-3 py-2 shadow-lg":"sticky top-[max(0.25rem,env(safe-area-inset-top))] z-20"}>
   {active&&<div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-    <h2 ref={workoutHeading} tabIndex={-1} className="scroll-mt-4 text-base font-bold">Aktives Workout</h2>
+    <h2 ref={workoutHeading} tabIndex={-1} className="scroll-mt-4 text-base font-bold">{ui.active}</h2>
     <p role="status" className="text-xs text-accent">{completedSets} {completedSets===1?"Satz":"Sätze"} erfasst · {completedExercises} von {chosen.length} Übungen</p>
   </div>}
   <ArenaRestTimer key={"arena-rest:"+(ownerId??"")} timer={restTimer} onChange={setRestTimer} controlsDisabled={runningSet!==null} nextCue={nextCue}
@@ -387,7 +389,7 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
     onToggleMinimized={()=>{if(!active)setActive(true);setTimerMinimized(active&&!timerMinimized);}}
     onResume={!active?()=>{setActive(true);setTimerMinimized(true);}:undefined}/>
 </header>}
-{active?<section className="card space-y-4" aria-label="Workout-Übungen"><p className="text-sm text-muted">Starte und beende jeden Satz selbst. Beim Beenden startet die eingestellte Pause.</p><ArenaWorkoutSteps exercises={chosen} busy={busy||frozenLock||runningSet!==null} guidedSlug={guidedSlug} onGuide={setGuidedSlug} renderExercise={x=><div className="rounded-xl border border-white/10 p-3" key={x.slug}><p className="font-semibold">{x.name}</p><p className="text-sm text-muted">Empfehlung: {x.sets} Sätze · {x.reps}</p><ArenaExerciseDetails slug={x.slug} label="Technik, Sicherheit & Muskeln" className="mt-2 text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails>{["gym","bodyweight","calisthenics"].includes(x.category)&&repSuggestion(x.reps)!==null?<ArenaSetLogger
+{active?<section className="card space-y-4" aria-label={ui.section}><p className="text-sm text-muted">{ui.planPrompt}</p><ArenaWorkoutSteps exercises={chosen} busy={busy||frozenLock||runningSet!==null} guidedSlug={guidedSlug} onGuide={setGuidedSlug} renderExercise={x=><div className="rounded-xl border border-white/10 p-3" key={x.slug}><p className="font-semibold">{x.name}</p><p className="text-sm text-muted">Empfehlung: {x.sets} Sätze · {x.reps}</p><ArenaExerciseDetails slug={x.slug} label={ui.details} className="mt-2 text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails>{["gym","bodyweight","calisthenics"].includes(x.category)&&repSuggestion(x.reps)!==null?<ArenaSetLogger
   key={x.slug} name={x.name} target={x.reps} count={done[x.slug]??0} log={setLogs[x.slug]??[]} busy={busy||frozenLock}
   running={runningSet===x.slug} anotherRunning={runningSet!==null&&runningSet!==x.slug}
   weight={x.category==="gym"?weights[x.slug]??"":undefined}
@@ -408,23 +410,24 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
 {x.category==="gym"&&repSuggestion(x.reps)===null&&<input className="field mt-2" type="number" min="0" max="1000" step="0.5" disabled={busy||frozenLock} aria-label={`Gewicht in kg: ${x.name}`} placeholder="Gewicht in kg (optional)" value={weights[x.slug]||""} onChange={e=>setWeights(w=>({...w,[x.slug]:e.target.value}))}/>}</div>}/><div className="grid gap-2">
   <button type="button" className="btn-primary w-full" aria-describedby="arena-finish-feedback" aria-busy={finishFeedback?.status==="saving"}
     disabled={busy||premium||runningSet!==null||completedSets===0} onClick={()=>void finish()}>
-    {finishFeedback?.status==="saving"?"Workout wird gespeichert …":"Workout abschließen"}
+    {finishFeedback?.status==="saving"?ui.saving:ui.finish}
   </button>
   {frozenLock&&<p className="text-sm text-accent">Dieser Abschluss wird unverändert erneut gesendet. Übungen und Sätze bleiben bis zur Bestätigung gesperrt.</p>}
   <p id="arena-finish-feedback" role="status" aria-live="polite" className={`text-sm ${finishFeedback?.status==="error"?"text-amber-200":"text-muted"}`}>
     {finishFeedback?.status==="saving"?finishFeedback.text:runningSet!==null
-      ?"Beende oder brich zuerst den laufenden Satz ab."
-      :finishFeedback?.text??(completedSets===0?"Erfasse mindestens einen abgeschlossenen Satz.":"")}
+      ?ui.running
+      :finishFeedback?.text??(completedSets===0?ui.needSet:"")}
   </p>
-</div><button className="btn-ghost w-full" disabled={busy||runningSet!==null} onClick={()=>setActive(false)}>Zur Übungsauswahl</button></section>:<>{!guideOnlyView&&<><section id="arena-workout-builder" className="card scroll-m-4 space-y-3"><h2 className="font-semibold">Mein Workout ({chosen.length} Übungen)</h2>{hasDraft&&<p {...draftLocale} className="text-sm text-muted">{draftStorageOK?(language==="de"?"Workout-Entwurf auf diesem Gerät gespeichert.":draftSaved):draftUnavailable} {draftSaveOnFinish}</p>}<div className="flex flex-wrap gap-2">{chosen.map(x=><button className="rounded-lg border border-white/20 px-3 py-2 text-sm" key={x.slug} disabled={frozenLock} onClick={()=>removeFromWorkout(x.slug)}>{x.name} ×</button>)}</div><button {...(hasDraft?draftLocale:{})} className="btn-primary w-full [overflow-wrap:anywhere]" disabled={!chosen.length||premium} onClick={()=>{if(!started){if(arenaSetDetailsEnabled)setWorkoutId(crypto.randomUUID());setGuidedSlug(chosen[0]?.slug??null);}setStarted(true);setActive(true);setTimerMinimized(true);setMsg("");setConfirmDiscard(false)}}>{hasDraft?draftResume:"Workout starten"}</button>{hasDraft&&!frozenLock&&(!confirmDiscard?<button {...draftLocale} type="button" className="btn-ghost w-full text-sm [overflow-wrap:anywhere]" onClick={()=>setConfirmDiscard(true)}>{draftDiscard}</button>:<div {...draftLocale} className="space-y-2" role="group" aria-label={draftConfirm}><p className="text-xs text-muted">{draftExplanation}</p><div className="flex flex-wrap gap-2"><button type="button" className="btn-ghost text-sm" onClick={()=>setConfirmDiscard(false)}>{draftKeep}</button><button type="button" className="btn-ghost text-sm" onClick={clearDraft}>{draftRemove}</button></div></div>)}{!premium&&!chosen.length&&<p className="text-xs text-muted">Wähle unten mindestens eine Übung mit „+ Zum Workout“. Im Cardio-Tab kannst du den Timer ohne Übung starten.</p>}{premium&&<p className="text-xs text-muted">Eigene Workouts werden nach der Freischaltung verfügbar. Einzelübungen kannst du weiterhin ansehen.</p>}</section><div className="grid gap-3 sm:grid-cols-2">{visible.slice(0,visibleCount).map(x=><article className="card space-y-2 border border-white/10" key={x.slug}><div className="flex justify-between gap-2"><h3 className="font-semibold">{x.name}</h3><span className="text-xs text-accent">{x.difficulty}</span></div><p className="text-xs text-muted">{x.muscle} · {x.equipment}</p><p className="text-sm">{x.sets} × {x.reps}</p><ArenaExerciseDetails directLink slug={x.slug} label="Technik, Sicherheit & Muskeln" className="text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails><button className="btn-ghost w-full" disabled={premium||frozenLock} onClick={()=>{if(chosen.some(y=>y.slug===x.slug))removeFromWorkout(x.slug);else setChosen(c=>c.some(y=>y.slug===x.slug)?c:[...c,x]);}}>{chosen.some(y=>y.slug===x.slug)?"Entfernen":"+ Zum Workout"}</button></article>)}</div>
-{visible.length>visibleCount&&<button type="button" className="btn-ghost w-full" onClick={()=>setVisibleCount(n=>n+12)}>Weitere Workout-Übungen anzeigen</button>}
+</div><button className="btn-ghost w-full" disabled={busy||runningSet!==null} onClick={()=>setActive(false)}>{ui.back}</button></section>:<>{!guideOnlyView&&<><section id="arena-workout-builder" className="card scroll-m-4 space-y-3"><h2 className="font-semibold">{arenaBuilderHeading(language,chosen.length)}</h2>{hasDraft&&<p {...draftLocale} className="text-sm text-muted">{draftStorageOK?(language==="de"?"Workout-Entwurf auf diesem Gerät gespeichert.":draftSaved):draftUnavailable} {draftSaveOnFinish}</p>}<div className="flex flex-wrap gap-2">{chosen.map(x=><button className="rounded-lg border border-white/20 px-3 py-2 text-sm" key={x.slug} disabled={frozenLock} onClick={()=>removeFromWorkout(x.slug)}>{x.name} ×</button>)}</div><button {...(hasDraft?draftLocale:{})} className="btn-primary w-full [overflow-wrap:anywhere]" disabled={!chosen.length||premium} onClick={()=>{if(!started){if(arenaSetDetailsEnabled)setWorkoutId(crypto.randomUUID());setGuidedSlug(chosen[0]?.slug??null);}setStarted(true);setActive(true);setTimerMinimized(true);setMsg("");setConfirmDiscard(false)}}>{hasDraft?draftResume:ui.start}</button>{hasDraft&&!frozenLock&&(!confirmDiscard?<button {...draftLocale} type="button" className="btn-ghost w-full text-sm [overflow-wrap:anywhere]" onClick={()=>setConfirmDiscard(true)}>{draftDiscard}</button>:<div {...draftLocale} className="space-y-2" role="group" aria-label={draftConfirm}><p className="text-xs text-muted">{draftExplanation}</p><div className="flex flex-wrap gap-2"><button type="button" className="btn-ghost text-sm" onClick={()=>setConfirmDiscard(false)}>{draftKeep}</button><button type="button" className="btn-ghost text-sm" onClick={clearDraft}>{draftRemove}</button></div></div>)}{!premium&&!chosen.length&&<p className="text-xs text-muted">{ui.getStarted}</p>}{premium&&<p className="text-xs text-muted">Eigene Workouts werden nach der Freischaltung verfügbar. Einzelübungen kannst du weiterhin ansehen.</p>}</section><div className="grid gap-3 sm:grid-cols-2">{visible.slice(0,visibleCount).map(x=><article className="card space-y-2 border border-white/10" key={x.slug}><div className="flex justify-between gap-2"><h3 className="font-semibold">{x.name}</h3><span className="text-xs text-accent">{x.difficulty}</span></div><p className="text-xs text-muted">{x.muscle} · {x.equipment}</p><p className="text-sm">{x.sets} × {x.reps}</p><ArenaExerciseDetails directLink slug={x.slug} label={ui.details} className="text-sm" summaryClassName="cursor-pointer text-accent"><ArenaExerciseTechnique slug={x.slug} instructions={x.instructions} cue={x.safety}/></ArenaExerciseDetails><button className="btn-ghost w-full" disabled={premium||frozenLock} onClick={()=>{if(chosen.some(y=>y.slug===x.slug))removeFromWorkout(x.slug);else setChosen(c=>c.some(y=>y.slug===x.slug)?c:[...c,x]);}}>{chosen.some(y=>y.slug===x.slug)?ui.remove:ui.add}</button></article>)}</div>
+{visible.length>visibleCount&&<button type="button" className="btn-ghost w-full" onClick={()=>setVisibleCount(n=>n+12)}>{ui.more}</button>}
 </>}
 {!visible.length&&!guide.length&&<div className="card space-y-2">
-  <p className="text-sm text-muted">Keine Übung gefunden. Versuch einen anderen Suchbegriff oder Filter.</p>
-  {(query.trim()||category!=="all"||muscle!=="all")&&<button type="button" className="btn-ghost w-full" onClick={()=>{setCategory("all");setMuscle("all");setQuery("");setVisibleCount(12);setGuideCount(8);}}>Suche und Filter zurücksetzen</button>}
+  <p className="text-sm text-muted">{ui.none}</p>
+  {(query.trim()||category!=="all"||muscle!=="all")&&<button type="button" className="btn-ghost w-full" onClick={()=>{setCategory("all");setMuscle("all");setQuery("");setVisibleCount(12);setGuideCount(8);}}>{ui.reset}</button>}
 </div>}
 <ArenaGuideLibrary key={profile?.id ?? "anonymous"} userId={profile?.id ?? null} entries={guide}
   visibleCount={guideCount} recovery={recoveryView} onMore={()=>setGuideCount(n=>n+8)} onResetCount={()=>setGuideCount(8)} />
 </>}
 {profile&&<ArenaHistory key={"arena-history:"+profile.id} refresh={historyRefresh} ownerId={profile.id} withSetDetails={arenaSetDetailsEnabled}/>}</div>}
-export default function ArenaPage(){return <Suspense fallback={<p className="card">Lade Arena…</p>}><ArenaContent/></Suspense>}
+function ArenaLoading(){const {language}=useBodyQuestLocale();return <p className="card">{arenaInterfaceCopy(language).suspense}</p>;}
+export default function ArenaPage(){return <Suspense fallback={<ArenaLoading/>}><ArenaContent/></Suspense>}
