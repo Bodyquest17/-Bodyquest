@@ -35,9 +35,14 @@ test("Arena video inventory counts only unique, mapped and playable real recordi
    assert(string("author").trim());
    if(get("source")||get("licenseUrl")||get("license")){
     assert.match(string("source"),/^https:\/\//);assert.match(string("licenseUrl"),/^https:\/\//);assert(string("license").trim());
+    if(string("author")==="Your Move"){
+     assert.equal(string("source"),"https://ymove.app/exercise-api");
+     assert.equal(string("creditLabel"),"Exercise video by Your Move");
+     assert.equal(string("licenseUrl"),"https://ymove.app/free-exercise-videos");
+    }
    }else assert.equal(id.text,"gym-01","Only the CDC clip uses the dedicated attribution notice");
   }
  }
- assert(recordedIds.size>=32,"Do not accidentally remove an existing recording");
+ assert(recordedIds.size>=37,"Do not accidentally remove an existing recording");
  t.diagnostic(`${recordedIds.size} real recordings / ${known.size} unique exercises; ${known.size-recordedIds.size} still need a real recording; ${usedIds.size-recordedIds.size} separately identified AI demonstrations.`);
 });
