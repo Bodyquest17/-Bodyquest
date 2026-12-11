@@ -33,6 +33,7 @@ try {
   ["calisthenics-plank-walkup","recorded","Aliaksei Masiukevich","unterarmstuetz-wechsel",1],
   ["bodyweight-16","recorded","Pavel Danilyuk","unterarmstuetz",1],
   ["gym-15","recorded","Gustavo Fring","bizepscurls-kurzhantel",1],
+  ["gym-06","recorded","Anil Sharma","latzug-gerade-stange",1],
   ["stationary-bike","recorded","shaand jiafitness","ergometer-locker",1],
   ["bodyweight-06","generated",null,"kniebeugen"],
  ]){
@@ -69,8 +70,8 @@ try {
  await page.waitForFunction(()=>document.querySelector('[data-arena-technique-video="gym-01"] video')?.currentTime>18.15);
  assert.equal(await press.evaluate(v=>v.videoWidth),320);
  assert.equal((await ctx.request.get(origin+"/arena-media/brustpresse-technik-v1.mp4")).status(),404);
- await page.goto(origin+"/arena?uebung=gym-06");
+ await page.goto(origin+"/arena?uebung=gym-07");
  assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
   assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
- console.log("Video controls, local playback, credits, inline chest press and eleven other exact local IDs, aspect and a no-video exercise verified at 320px.");
+ console.log("Video controls, local playback, credits, inline chest press and twelve other exact local IDs, aspect and a no-video exercise verified at 320px.");
 } finally {await browser.close();}
