@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+const {chromium}=await import(process.env.PLAYWRIGHT_TEST_MODULE??"playwright");
+const origin=process.env.BODYQUEST_TEST_ORIGIN??"http://127.0.0.1:3086", fixture="https://bq-fixture.invalid";
+const uid="11111111-0000-0000-0000-000000000001";
+const profile={id:uid,username:"Fixture athlete",level:2,age:28,weight_kg:80,goal_primary:"kraft",goals_secondary:[],onboarding_done:true,total_xp:0};
+const user={id:uid,aud:"authenticated",role:"authenticated",app_metadata:{},user_metadata:{},created_at:"2026-01-01"};
+const session={access_token:"fixture-token",refresh_token:"fixture-refresh",token_type:"bearer",expires_at:Math.floor(Date.now()/1000)+3600,user};
+const browser=await chromium.launch({...(process.env.CHROMIUM_BIN?{executablePath:process.env.CHROMIUM_BIN}:{}),args:["--no-sandbox"]});
+try {
+ const ctx=await browser.newContext({viewport:{width:320,height:800}});
+ await ctx.addInitScript(session=>localStorage.setItem("sb-bq-fixture-auth-token",JSON.stringify(session)),session);
+ const api=[];
+ await ctx.route("**/*",route=>{
+   const rq=route.request(), url=new URL(rq.url());
+   if(url.origin===origin) return route.continue();
+   if(url.origin!==fixture) return route.abort();
+   api.push([rq.method(),url.pathname]);
+   const headers={"access-control-allow-origin":origin,"access-control-allow-methods":"*","access-control-allow-headers":"*"};
+   if(rq.method()==="OPTIONS") return route.fulfill({status:204,headers});
+   let json=[];
+   if(url.pathname.endsWith("/profiles")) json=profile;
+   if(url.pathname.endsWith("/arena_has_access")) json=true;
+   return route.fulfill({status:200,headers,json});
+ });
+ const page=await ctx.newPage();
+ for(const [id,kind,author,filename] of [
+  ["gym-01","recorded","Mixkit","brustpresse"],
+  ["gym-02","recorded","FitnessScape","bankdruecken"],
+  ["bodyweight-06","generated",null,"kniebeugen"],
+ ]){
+   await page.goto(origin+"/arena?uebung="+id);
+   const v=page.locator(`[data-arena-technique-video="${id}"]`);
+   await v.waitFor();
+   assert.equal(await v.getAttribute("data-arena-technique-media-kind"),kind);
+   const el=v.locator("video");
+   assert.equal(await el.getAttribute("preload"),"none");
+   assert.equal(await el.getAttribute("src"),`/arena-media/${filename}-technik-v1.mp4`);
+   assert.equal(await el.evaluate(node=>node.paused),true);
+   if(author)await v.getByRole("link",{name:author,exact:true}).waitFor();
+   else assert.equal(await v.getByRole("link").count(),0);
+   await el.evaluate(node=>{node.muted=true;return node.play();});
+   await page.waitForFunction(()=>document.querySelector("video")?.currentTime>0.15);
+   if(author)assert.equal(await el.evaluate(node=>node.videoWidth),768);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ }
+ await page.goto(origin+"/arena?uebung=gym-06");
+ assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
+  assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
+ console.log("Video controls, local playback, credits, three exact IDs, aspect and a no-video exercise verified at 320px.");
+} finally {await browser.close();}
