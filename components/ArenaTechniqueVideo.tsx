@@ -14,19 +14,8 @@ const clips: ReadonlyMap<string,Clip> = new Map([
     name:"Kniebeuge ohne Gewicht",
     notes:{de:"Hände locker vor der Brust zusammenhalten. Füße am Boden lassen, Hüfte und Knie gemeinsam beugen und dich kontrolliert aufrichten."},
   }],
-  ["gym-01",{
-    kind:"recorded",src:"/arena-media/brustpresse-technik-v1.mp4",poster:"/arena-media/brustpresse-technik-v1.webp",
-    name:"Brustpresse",
-    notes:{
-      de:"Sitz und Rücken stabil halten. Die Griffe nach vorn drücken, ohne die Handgelenke abzuknicken. Kontrolliert zurückführen.",
-      en:"Keep your seat and back steady. Press the handles forward with your wrists straight, then return under control.",
-      ru:"Сохраняй устойчивое положение на сиденье и опору для спины. Выжми рукоятки вперёд, не сгибая запястья, затем плавно верни их.",
-    },
-    author:"Mixkit",source:"https://mixkit.co/free-stock-video/man-exercising-on-chest-press-machine-in-gym-100538/",
-    license:"Mixkit Stock Video Free License",licenseUrl:"https://mixkit.co/license/modal/videoFree/",
-  }],
   ["gym-02",{
-    kind:"recorded",src:"/arena-media/bankdruecken-technik-v1.mp4",poster:"/arena-media/bankdruecken-technik-v1.webp",
+    kind:"recorded",src:"/arena-media/bankdruecken-technik-v2.mp4",poster:"/arena-media/bankdruecken-technik-v2.webp",
     name:"Bankdrücken mit Langhantel",
     notes:{
       de:"Sicherheitsablagen passend einstellen. Stange ruhig zur unteren Brust senken und ohne Abfedern wieder nach oben drücken.",
@@ -49,6 +38,25 @@ const captions:Record<HomeLanguage,readonly [string,string,string,string]> = {
  uk:["Реальне відео","Демонстрація ШІ","Джерело","Відредаговано або стиснуто для застосунку."],
  ru:["Реальная съёмка","Демонстрация ИИ","Источник","Отредактировано или сжато для приложения."],
 };
+
+const chestPressSource = "https://workouts.fitbe.io/de/exercises/machine-chest-press";
+const externalChestPressLabels:Record<HomeLanguage,string> = {
+ de:"Brustpresse an der Maschine: Video bei Fitbe ansehen (externer Link)",
+ en:"Machine chest press: watch the video on Fitbe (external link)",
+ tr:"Makinede göğüs presi: videoyu Fitbe’de izle (harici bağlantı)",
+ ar:"ضغط الصدر على الجهاز: شاهد الفيديو على Fitbe (رابط خارجي)",
+ fr:"Développé assis à la machine : voir la vidéo sur Fitbe (lien externe)",
+ es:"Press de pecho en máquina: ver el vídeo en Fitbe (enlace externo)",
+ it:"Chest press alla macchina: guarda il video su Fitbe (link esterno)",
+ pl:"Wyciskanie na maszynie: obejrzyj film w Fitbe (link zewnętrzny)",
+ uk:"Жим від грудей у тренажері: переглянути відео на Fitbe (зовнішнє посилання)",
+ ru:"Жим от груди в тренажёре: посмотреть видео на Fitbe (внешняя ссылка)",
+};
+export function ArenaExternalTechniqueLink({slug}:{slug:string}) {
+  const {language,direction}=useBodyQuestLocale();
+  if (slug!=="gym-01") return null;
+  return <a data-arena-external-technique={slug} href={chestPressSource} target="_blank" rel="noopener noreferrer" lang={language} dir={direction} className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-accent/25 px-3 py-2 text-sm text-accent underline">{externalChestPressLabels[language]}</a>;
+}
 
 export function hasArenaTechniqueVideo(slug:string) {
   return clips.has(slug);

@@ -24,8 +24,7 @@ try {
  });
  const page=await ctx.newPage();
  for(const [id,kind,author,filename] of [
-  ["gym-01","recorded","Mixkit","brustpresse"],
-  ["gym-02","recorded","FitnessScape","bankdruecken"],
+   ["gym-02","recorded","FitnessScape","bankdruecken"],
   ["bodyweight-06","generated",null,"kniebeugen"],
  ]){
    await page.goto(origin+"/arena?uebung="+id);
@@ -34,7 +33,7 @@ try {
    assert.equal(await v.getAttribute("data-arena-technique-media-kind"),kind);
    const el=v.locator("video");
    assert.equal(await el.getAttribute("preload"),"none");
-   assert.equal(await el.getAttribute("src"),`/arena-media/${filename}-technik-v1.mp4`);
+   assert.equal(await el.getAttribute("src"),`/arena-media/${filename}-technik-v${author?2:1}.mp4`);
    assert.equal(await el.evaluate(node=>node.paused),true);
    if(author)await v.getByRole("link",{name:author,exact:true}).waitFor();
    else assert.equal(await v.getByRole("link").count(),0);
@@ -43,8 +42,14 @@ try {
    if(author)assert.equal(await el.evaluate(node=>node.videoWidth),768);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  }
+ await page.goto(origin+"/arena?uebung=gym-01");
+ const chest=page.getByRole("link",{name:/Brustpresse an der Maschine.*Fitbe/});
+ await chest.waitFor();
+ assert.equal(await chest.getAttribute("href"),"https://workouts.fitbe.io/de/exercises/machine-chest-press");
+ assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
+ assert.equal((await ctx.request.get(origin+"/arena-media/brustpresse-technik-v1.mp4")).status(),404);
  await page.goto(origin+"/arena?uebung=gym-06");
  assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
   assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
- console.log("Video controls, local playback, credits, three exact IDs, aspect and a no-video exercise verified at 320px.");
+ console.log("Video controls, local playback, credits, external chest press and two exact local IDs, aspect and a no-video exercise verified at 320px.");
 } finally {await browser.close();}
