@@ -85,6 +85,27 @@ const clips: ReadonlyMap<string,Clip> = new Map([
     author:"Aliaksei Masiukevich",source:"https://www.pexels.com/video/woman-performing-plank-exercise-in-gym-31035751/",
     license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
   }],
+  ["bodyweight-16",{
+    kind:"recorded",src:"/arena-media/unterarmstuetz-technik-v1.mp4",poster:"/arena-media/unterarmstuetz-technik-v1.webp",
+    name:"Unterarmstütz",
+    notes:{de:"Setz die Ellenbogen unter die Schultern. Halte Beine und Rumpf in einer Linie und atme ruhig weiter.",en:"Set your elbows under your shoulders. Keep your legs and torso in one line and breathe steadily."},
+    author:"Pavel Danilyuk",source:"https://www.pexels.com/video/a-woman-planking-at-home-7801972/",
+    license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
+  }],
+  ["gym-15",{
+    kind:"recorded",src:"/arena-media/bizepscurls-kurzhantel-technik-v1.mp4",poster:"/arena-media/bizepscurls-kurzhantel-technik-v1.webp",
+    name:"Bizepscurls mit Kurzhanteln",
+    notes:{de:"Lass die Oberarme nahe am Körper. Beug die Ellenbogen abwechselnd, ohne Schwung zu holen, und senk die Hanteln langsam.",en:"Keep your upper arms close to your sides. Curl one arm at a time without swinging, then lower slowly."},
+    author:"Gustavo Fring",source:"https://www.pexels.com/video/woman-doing-bicep-curls-6286162/",
+    license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
+  }],
+  ["stationary-bike",{
+    kind:"recorded",src:"/arena-media/ergometer-locker-technik-v1.mp4",poster:"/arena-media/ergometer-locker-technik-v1.webp",
+    name:"Locker Rad fahren",
+    notes:{de:"Stell den Sattel passend ein und tritt locker und gleichmäßig. Streck das Knie am tiefsten Pedalpunkt nicht ganz durch.",en:"Adjust the saddle and pedal evenly at an easy pace. Keep a little bend in your knee at the bottom of the pedal stroke."},
+    author:"shaand jiafitness",source:"https://www.pexels.com/video/woman-exercising-at-the-gym-10381187/",
+    license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
+  }],
 ]);
 const captions:Record<HomeLanguage,readonly [string,string,string,string]> = {
  de:["Reale Aufnahme","KI-Demo","Quelle","Für die App geschnitten oder komprimiert."],
