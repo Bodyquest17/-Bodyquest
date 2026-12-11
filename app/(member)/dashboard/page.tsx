@@ -15,6 +15,7 @@ import { MissionCard, type Mission } from "@/components/MissionCard";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import { goalLabel } from "@/lib/goals";
+import { dashboardEntryLocale } from "@/lib/dashboard-entry-locale";
 import { BODYQUEST_MOTTO } from "@/lib/bodyquest-brand";
 
 type Progress = {
@@ -26,10 +27,10 @@ type Progress = {
 type MissionWithNote = Mission & { rejection_note?: string | null };
 
 const SHORTCUTS = [
-  { href: "/quests", title: "Tagesquests", description: "Öffne deine täglichen Aufgaben", icon: Swords },
-  { href: "/challenges", title: "Challenges", description: "Starte eine neue Herausforderung", icon: Trophy },
-  { href: "/health", title: "Health", description: "Ernährung und Erholung im Blick", icon: HeartPulse },
-  { href: "/leaderboard", title: "Rangliste", description: "Schau dir den aktuellen Stand an", icon: Medal },
+  { href: "/quests", titleKey: "quests", descriptionKey: "questsDescription", icon: Swords },
+  { href: "/challenges", titleKey: "challenges", descriptionKey: "challengesDescription", icon: Trophy },
+  { href: "/health", titleKey: "health", descriptionKey: "healthDescription", icon: HeartPulse },
+  { href: "/leaderboard", titleKey: "ranking", descriptionKey: "rankingDescription", icon: Medal },
 ] as const;
 
 const NEXT_GOALS = [
@@ -45,6 +46,7 @@ const isDone = (mission: MissionWithNote) =>
 export default function DashboardPage() {
   const { loading, profile, error, reload } = useProfile({ requireOnboarding: true });
   const { language } = useBodyQuestLocale();
+  const { lang, copy } = dashboardEntryLocale(language);
   const intro = useDashboardIntro(loading ? "loading" : profile?.onboarding_done && !error ? "ready" : "exit");
   const [missions, setMissions] = useState<MissionWithNote[]>([]);
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -175,7 +177,7 @@ export default function DashboardPage() {
   }
 
   if (intro.shown) return <HomeIntroLoader fixed language={language} progress={intro.progress} />;
-  if (loading) return <p role="status" className="card text-muted">Dein Dashboard wird geladen …</p>;
+  if (loading) return <p lang={lang} dir="ltr" role="status" className="card text-muted">{copy.loading}</p>;
   if (error) return <p role="alert" className="card text-red-400">{error}</p>;
   if (!profile) return null;
 
@@ -185,39 +187,39 @@ export default function DashboardPage() {
   const todayPercent = total > 0 ? Math.round((done / total) * 100) : 0;
   const goalPercent = progress ? Math.max(0, Math.min(100, Number(progress.percent) || 0)) : null;
   const motivation = todayPercent === 100
-    ? "Alle heutigen Missionen geschafft. Stark!"
+    ? copy.allDone
     : todayPercent >= 60
-      ? "Du bist auf einem richtig guten Weg!"
+      ? copy.nearly
       : todayPercent > 0
-        ? "Starker Anfang! Jede bestätigte Mission zählt."
+        ? copy.some
         : pending > 0
-          ? "Deine Nachweise werden geprüft. Bleib dran!"
-          : "Deine Reise beginnt mit der nächsten Mission.";
+          ? copy.reviewing
+          : copy.start;
 
   return (
     <div lang="de" dir="ltr" className={`${design.dashboardShell} grid gap-5`}>
-      <header className={`${design.dashboardHero} grid gap-4 p-5 sm:p-7`}>
+      <header lang={lang} className={`${design.dashboardHero} grid gap-4 p-5 sm:p-7`}>
         <div className="flex min-w-0 items-center justify-between gap-2">
           <p lang="en" className={`${design.eyebrow} min-w-0 text-accent`}>{BODYQUEST_MOTTO}</p>
-          <Link href="/mitteilungen" aria-label="Mitteilungen öffnen" title="Mitteilungen" className="btn-ghost grid min-h-11 min-w-11 shrink-0 place-items-center px-1">
+          <Link href="/mitteilungen" aria-label={copy.notifications} title={copy.notificationsTitle} className="btn-ghost grid min-h-11 min-w-11 shrink-0 place-items-center px-1">
             <Bell size={20} aria-hidden="true" />
           </Link>
         </div>
         <div className="min-w-0">
           <h1 className="break-words font-display text-4xl font-extrabold leading-none text-paper sm:text-5xl">
-            Hallo, <bdi>{profile.username ?? "Athlet"}</bdi>
+            {copy.hello} <bdi>{profile.username ?? copy.athlete}</bdi>
           </h1>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-            <RankBadge level={profile.level} />
+            <span lang="de"><RankBadge level={profile.level} /></span>
           </div>
           <p className="mt-3 text-sm text-muted">{motivation}</p>
         </div>
       </header>
 
-      <Link href="/arena" data-bodyquest-dashboard-training
+      <Link href="/arena" lang={lang} data-bodyquest-dashboard-training
         className="group flex min-h-14 min-w-0 items-center gap-3 rounded-2xl border border-accent/35 bg-gradient-to-br from-accent/[.12] to-surface px-3 py-2.5 text-paper hover:border-accent/70">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-accent/25 bg-accent/10 text-accent" aria-hidden="true"><Dumbbell size={21} /></span>
-        <span className="grid min-w-0 flex-1 gap-0.5"><span className="font-semibold">Training öffnen</span><span className="text-xs leading-snug text-muted">Workouts, Vorlagen und Übungsbibliothek</span></span>
+        <span className="grid min-w-0 flex-1 gap-0.5"><span className="font-semibold">{copy.training}</span><span className="text-xs leading-snug text-muted">{copy.trainingDetail}</span></span>
         <ChevronRight className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
       </Link>
 
@@ -240,23 +242,23 @@ export default function DashboardPage() {
       <div className={design.statsGrid}>
         <div className={design.xpTile}><XpBar xp={profile.total_xp} level={profile.level} /></div>
 
-        <section className="card grid min-w-0 content-between gap-3" aria-labelledby="dashboard-streak">
+        <section className="card grid min-w-0 content-between gap-3" lang={lang} aria-labelledby="dashboard-streak">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="dashboard-streak" className="text-sm font-semibold text-paper">Streak</h2>
+            <h2 id="dashboard-streak" className="text-sm font-semibold text-paper">{copy.streak}</h2>
             <Flame className="h-5 w-5 shrink-0 text-accent" aria-hidden />
           </div>
           <div>
             <p className="font-display text-4xl font-extrabold leading-none text-accent">{profile.streak}</p>
-            <p className="mt-1 text-xs text-muted">Tage in Folge</p>
+            <p className="mt-1 text-xs text-muted">{copy.streakDays}</p>
           </div>
         </section>
 
-        <section className="card grid min-w-0 content-between gap-2" aria-labelledby="dashboard-today">
-          <h2 id="dashboard-today" className="text-sm font-semibold text-paper">Heute geschafft</h2>
+        <section className="card grid min-w-0 content-between gap-2" lang={lang} aria-labelledby="dashboard-today">
+          <h2 id="dashboard-today" className="text-sm font-semibold text-paper">{copy.today}</h2>
           <div className="flex flex-wrap items-center gap-2">
             <div
               role="progressbar"
-              aria-label="Heutige XP-Missionen"
+              aria-label={copy.xpMissions}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={todayPercent}
@@ -264,20 +266,20 @@ export default function DashboardPage() {
             >
               <DayRing done={done} total={total} />
             </div>
-            <div className="text-xs text-muted"><span className="font-semibold text-paper">{done} von {total} · {todayPercent} %</span><br />XP-Missionen bestätigt{pending > 0 && <><br />{pending} in Prüfung</>}</div>
+            <div className="text-xs text-muted"><span className="font-semibold text-paper">{done} {copy.of} {total} · {todayPercent} %</span><br />{copy.confirmed}{pending > 0 && <><br />{pending} {copy.pending}</>}</div>
           </div>
         </section>
       </div>
 
-      <section aria-labelledby="dashboard-shortcuts">
+      <section lang={lang} aria-labelledby="dashboard-shortcuts">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 id="dashboard-shortcuts" className="font-display text-2xl font-bold text-paper">Schnellzugriff</h2>
+          <h2 id="dashboard-shortcuts" className="font-display text-2xl font-bold text-paper">{copy.quick}</h2>
           <Link href="/fortschritt" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-accent underline-offset-4 hover:underline">
-            Fortschritt &amp; Erfolge <ChevronRight className="h-4 w-4" aria-hidden />
+            {copy.progress} <ChevronRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
         <ul className={design.shortcutGrid}>
-          {SHORTCUTS.map(({ href, title, description, icon: Icon }) => (
+          {SHORTCUTS.map(({ href, titleKey, descriptionKey, icon: Icon }) => (
             <li key={href} className="min-w-0">
               <Link href={href} className={`${design.shortcut} h-full`}>
                 <span className="flex w-full items-center justify-between gap-2 text-accent">
@@ -285,8 +287,8 @@ export default function DashboardPage() {
                   <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
                 </span>
                 <span className="grid min-w-0 gap-1">
-                  <span className="break-words font-semibold text-paper">{title}</span>
-                  <span className="break-words text-xs leading-snug text-muted">{description}</span>
+                  <span className="break-words font-semibold text-paper">{copy[titleKey]}</span>
+                  <span className="break-words text-xs leading-snug text-muted">{copy[descriptionKey]}</span>
                 </span>
               </Link>
             </li>
