@@ -6,7 +6,7 @@ import { ArrowRight, Dumbbell, ImagePlus, X } from "lucide-react";
 import { PageHeader } from "@/components/PageHeader";
 import { QuestHistoryArchive } from "@/components/QuestHistoryArchive";
 import { questDay } from "@/lib/adaptiveQuests.mjs";
-import { QUEST_PROOF_IMAGE_TYPES, questProofImageError } from "@/lib/questProofImage.mjs";
+import { QUEST_PROOF_IMAGE_TYPES, questProofImageErrorKey } from "@/lib/questProofImage.mjs";
 import { type Mission } from "@/components/MissionCard";
 import { PersonalQuest28 } from "@/components/PersonalQuest28";
 import { PersonalQuestWeek } from "@/components/PersonalQuestWeek";
@@ -16,11 +16,16 @@ import type {WeeklyQuestNotice} from "@/lib/questReminder.mjs";
 import { getSupabase } from "@/lib/supabase";
 import { useProfile } from "@/lib/useProfile";
 import Link from "next/link";
+import {useBodyQuestLocale} from "@/lib/use-bodyquest-locale";
+import {questProofCopy, type QuestFeedback} from "@/lib/quest-proof-locale";
 
 export default function QuestsPage() {
   const { loading, profile, error } = useProfile({
     requireOnboarding: true
   });
+
+  const {language, direction}=useBodyQuestLocale();
+  const copy=questProofCopy[language];
 
   const [weeklyNotice,setWeeklyNotice]=useState<WeeklyQuestNotice|null>(null);
   const [today, setToday] = useState<Mission[]>([]);
@@ -30,8 +35,8 @@ export default function QuestsPage() {
   const [file, setFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<{ file:File; url:string } | null>(null);
   const [decodedImage, setDecodedImage] = useState<File|null>(null);
-  const [msg, setMsg] = useState("");
-  const [success, setSuccess] = useState("");
+  const [msg, setMsg] = useState<QuestFeedback|null>(null);
+  const [success, setSuccess] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const previewUrl = imagePreview?.file === file ? imagePreview?.url : null;
@@ -52,7 +57,7 @@ export default function QuestsPage() {
   function selectProofImage(next?: File) {
     if (!next) return;
     clearProofImage();
-    const imageError = questProofImageError(next);
+    const imageError = questProofImageErrorKey(next);
     setMsg(imageError);
     if (!imageError) setFile(next);
   }
@@ -73,7 +78,7 @@ export default function QuestsPage() {
     if (list.some(mission => mission.status === "rejected")) {
       const { data: notes, error: notesError } = await sb.rpc("get_my_rejection_notes");
       if (notesError) {
-        setMsg("Ablehnungsbegründungen konnten nicht aktualisiert werden.");
+        setMsg("notesError");
       } else {
         const noteMap = new Map<string,string|null>(
           (notes ?? []).map((note: {mission_id:string; rejection_note:string|null}) => [note.mission_id,note.rejection_note]),
@@ -100,27 +105,28 @@ export default function QuestsPage() {
 
     setSelectedMission(mission);
     clearProofImage();
-    setMsg("");
-    setSuccess("");
+    setMsg(null);
+    setSuccess(false);
   }
 
   function closeUpload() {
     if (busy) return;
     setSelectedMission(null);
     clearProofImage();
-    setMsg("");
+    setMsg(null);
   }
 
   async function submitProof() {
     if (!selectedMission || !file || decodedImage !== file || busy) return;
-    const imageError = questProofImageError(file);
+    const imageError = questProofImageErrorKey(file);
     if (imageError) { setMsg(imageError); return; }
 
     const missionId = selectedMission.id;
     setBusy(missionId);
-    setMsg("");
-    setSuccess("");
+    setMsg(null);
+    setSuccess(false);
 
+    let failure: QuestFeedback = "authError";
     try {
       const sb = getSupabase();
 
@@ -128,7 +134,7 @@ export default function QuestsPage() {
         await sb.auth.getUser();
 
       if (authError || !authData.user) {
-        throw new Error("Bitte melde dich erneut an.");
+        throw new Error("auth");
       }
 
       const userId = authData.user.id;
@@ -142,6 +148,7 @@ export default function QuestsPage() {
       const imagePath =
         `${userId}/${missionId}/${crypto.randomUUID()}.${extension}`;
 
+      failure = "uploadError";
       const { error: uploadError } = await sb.storage
         .from("mission-proofs")
         .upload(imagePath, file, {
@@ -150,9 +157,10 @@ export default function QuestsPage() {
         });
 
       if (uploadError) {
-        throw new Error(`Foto-Upload: ${uploadError.message}`);
+        throw new Error("upload");
       }
 
+      failure = "submitError";
       const { error: proofError } = await sb.rpc(
         "submit_mission_proof",
         {
@@ -168,55 +176,46 @@ export default function QuestsPage() {
           .from("mission-proofs")
           .remove([imagePath]);
 
-        throw new Error(proofError.message);
+        throw new Error("submission");
       }
 
       setSelectedMission(null);
       clearProofImage();
-      setSuccess(
-        "Nachweis eingereicht! Dein Foto wartet auf die Adminprüfung."
-      );
+      setSuccess(true);
 
       await load();
-    } catch (err) {
-      setMsg(
-        err instanceof Error
-          ? err.message
-          : "Ein Fehler ist aufgetreten."
-      );
+    } catch {
+      setMsg(failure);
     } finally {
       setBusy(null);
     }
   }
 
   if (loading) {
-    return <p className="text-muted">Wird geladen...</p>;
+    return <p lang={language} dir={direction} className="text-muted">{copy.loading}</p>;
   }
 
   if (error) {
     return (
-      <p role="alert" className="text-red-400">
-        {error}
+      <p lang={language} dir={direction} role="alert" className="text-red-400">
+        {copy.profileError}
       </p>
     );
   }
 
   return (
     <>
-      <PageHeader
-        title="Quests"
-        subtitle="Jede Mission bringt dich deinem Ziel näher!"
-      />
+      <div lang={language} dir={direction}><PageHeader title={copy.pageTitle} subtitle={copy.subtitle} /></div>
 
-      {msg && (
-        <p role="alert" className="mb-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">
-          {msg}
+      {msg && !selectedMission && (
+        <p lang={language} dir={direction} role="alert" className="mb-3 rounded-xl bg-red-500/10 p-3 text-sm text-red-400">
+          {copy[msg]}
         </p>
       )}
 
       {success && (
-        <p role="status" className="mb-3 rounded-xl bg-green-500/10 p-3 text-sm text-green-400">
-          {success}
+        <p lang={language} dir={direction} role="status" className="mb-3 rounded-xl bg-green-500/10 p-3 text-sm text-green-400">
+          {copy.success}
         </p>
       )}
 
@@ -232,6 +231,7 @@ export default function QuestsPage() {
       {selectedMission && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
           <div
+            lang={language} dir={direction}
             role="dialog"
             aria-modal="true"
             aria-labelledby="proof-dialog-title"
@@ -243,10 +243,10 @@ export default function QuestsPage() {
                   id="proof-dialog-title"
                   className="font-display text-2xl font-semibold"
                 >
-                  Mission nachweisen
+                  {copy.title}
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  {selectedMission.title}
+                  <bdi>{selectedMission.title}</bdi>
                 </p>
               </div>
 
@@ -254,16 +254,14 @@ export default function QuestsPage() {
                 type="button"
                 onClick={closeUpload}
                 disabled={Boolean(busy)}
-                aria-label="Schließen"
+                aria-label={copy.close}
               >
                 <X className="h-6 w-6" />
               </button>
             </div>
 
             <p className="text-sm text-white/80">
-              Lade ein Foto oder einen Screenshot hoch,
-              der zeigt, dass du die Mission erledigt hast.
-              Nach der Prüfung erhältst du deine XP.
+              {copy.instructions}
             </p>
 
             <input
@@ -283,29 +281,29 @@ export default function QuestsPage() {
               <ImagePlus className="h-9 w-9 text-accent" />
 
               <span className="text-sm font-semibold">
-                {file ? "Anderes Foto auswählen" : "Foto oder Screenshot auswählen"}
+                {file ? copy.replace : copy.pick}
               </span>
 
               <span className="text-xs text-muted">
-                JPG, PNG oder WEBP · Maximal 10 MB
+                {copy.formats}
               </span>
             </button>
 
             {file && previewUrl && <figure className="space-y-2 rounded-xl border border-accent/20 p-3" data-bodyquest-proof-preview>
-              <figcaption className="text-sm font-semibold">Foto-Vorschau · noch nicht hochgeladen</figcaption>
+              <figcaption className="text-sm font-semibold">{copy.preview}</figcaption>
               {/* The blob URL is local to this tab and must not go through an image proxy. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={previewUrl} alt="Ausgewählter Missionsnachweis" className="max-h-40 w-full rounded-lg bg-black/40 object-contain"
+              <img src={previewUrl} alt={copy.alt} className="max-h-40 w-full rounded-lg bg-black/40 object-contain"
                 onLoad={() => setDecodedImage(file)}
-                onError={() => { setDecodedImage(null); setMsg("Dieses Bild kann nicht geöffnet werden. Bitte wähle ein anderes."); }} />
-              <p className="break-all text-xs text-muted">{file.name}</p>
+                onError={() => { setDecodedImage(null); setMsg("decode"); }} />
+              <p className="break-all text-xs text-muted"><bdi>{file.name}</bdi></p>
               <button type="button" className="btn-ghost min-h-11 px-2.5 text-sm" disabled={Boolean(busy)}
-                onClick={() => { clearProofImage(); setMsg(""); }}>Foto entfernen</button>
+                onClick={() => { clearProofImage(); setMsg(null); }}>{copy.remove}</button>
             </figure>}
 
             {msg && (
               <p role="alert" className="text-sm text-red-400">
-                {msg}
+                {copy[msg]}
               </p>
             )}
 
@@ -315,9 +313,7 @@ export default function QuestsPage() {
               disabled={!file || decodedImage !== file || Boolean(busy)}
               onClick={() => void submitProof()}
             >
-              {busy
-                ? "Nachweis wird hochgeladen..."
-                : "Nachweis zur Prüfung einreichen"}
+              {busy ? copy.uploading : copy.submit}
             </button>
           </div>
         </div>
@@ -330,19 +326,19 @@ export default function QuestsPage() {
           beforeDate={today[0]?.mission_date ?? questDay()}
         />
       )}
-      <section className="card mt-8 mb-6 p-5" aria-labelledby="arena-title">
+      <section lang={language} dir={direction} className="card mt-8 mb-6 p-5" aria-labelledby="arena-title">
         <div className="flex items-start gap-3">
           <div className="rounded-xl bg-accent/10 p-3 text-accent">
             <Dumbbell size={26} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-accent">BodyQuest Trainings-Arena</p>
-            <h2 id="arena-title" className="font-display text-xl font-bold">Eigene Workouts starten</h2>
-            <p className="mt-2 text-sm text-muted">Entdecke Übungen für zu Hause und fürs Gym, dazu Cardio und Mobility.</p>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-accent">{copy.arenaTag}</p>
+            <h2 id="arena-title" className="font-display text-xl font-bold">{copy.arenaTitle}</h2>
+            <p className="mt-2 text-sm text-muted">{copy.arenaText}</p>
           </div>
         </div>
         <Link href="/arena" className="btn-primary mt-5 flex min-h-12 w-full items-center justify-center gap-2 text-center">
-          Trainings-Arena öffnen <ArrowRight size={18} aria-hidden="true" />
+          {copy.arenaLink} <ArrowRight size={18} aria-hidden="true" />
         </Link>
       </section>
     </>
