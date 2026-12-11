@@ -79,8 +79,8 @@ test("Gym: Bauch search, torso filter and beginner filter resolve complete core 
 });
 
 test("fifteen additional templates span Gym, Zuhause and Calisthenics with useful search terms",()=>{
-  assert.equal(arenaRoutines.length,74);
-  const added=arenaRoutines.slice(-15);
+  assert.equal(arenaRoutines.length,80);
+  const added=arenaRoutines.slice(59,74);
   for(const place of ["gym","home","calisthenics"]) assert.equal(added.filter(plan=>plan.place===place).length,5);
   const index=makeArenaPlanSearchIndex(added,plan=>[plan.label,plan.description]);
   for(const [query,id] of [
@@ -89,4 +89,21 @@ test("fifteen additional templates span Gym, Zuhause and Calisthenics with usefu
     ["Sixpack","home-core-narrow-room"],["Abs","calisthenics-first-planks"],
     ["Beintraining","calisthenics-legs-stairs"],
   ]) assert.ok(searchArenaPlans(index,query).some(plan=>plan.id===id),query);
+});
+
+test("six new workouts fill previously empty place, goal and level combinations",()=>{
+  for (const [place,goal,difficulty,id] of [
+    ["gym","lower",3,"gym-legs-hinge-control"],
+    ["gym","lower",5,"gym-legs-barbell-machines-advanced"],
+    ["home","upper",4,"home-upper-pike-balance"],
+    ["home","upper",5,"home-upper-pike-close-advanced"],
+    ["calisthenics","upper",1,"calisthenics-upper-wall-beginner"],
+    ["calisthenics","lower",1,"calisthenics-lower-foundation-beginner"],
+  ]) {
+    const filter={place,goal,difficulty};
+    assert.deepEqual(filterArenaRoutines(filter).map(plan=>plan.id),[id]);
+    const oldIds=new Set(arenaRoutines.slice(0,74).map(plan=>plan.id));
+    assert.equal(filterArenaRoutines(filter).some(plan=>oldIds.has(plan.id)),false);
+    assert.ok(routineExercises(filterArenaRoutines(filter)[0],starterExercises).length>=2);
+  }
 });
