@@ -5,7 +5,7 @@ import type { HomeLanguage } from "@/lib/home-locale";
 
 type Notes = Readonly<Partial<Record<HomeLanguage,string>> & {de:string}>;
 type BaseClip = {src:string;poster:string;name:string;notes:Notes;portrait?:boolean};
-type Clip = BaseClip & ({kind:"generated"}|{kind:"recorded";author:string;source:string;license:string;licenseUrl:string}|{kind:"recorded";author:string;source?:never;license?:never;licenseUrl?:never});
+type Clip = BaseClip & ({kind:"generated"}|{kind:"recorded";author:string;source:string;license:string;licenseUrl:string;creditLabel?:string}|{kind:"recorded";author:string;source?:never;license?:never;licenseUrl?:never});
 const clips: ReadonlyMap<string,Clip> = new Map([
   ["bodyweight-06",{
     kind:"recorded",src:"/arena-media/kniebeuge-eigengewicht-technik-v2.mp4",poster:"/arena-media/kniebeuge-eigengewicht-technik-v2.webp",
@@ -470,6 +470,96 @@ const clips: ReadonlyMap<string,Clip> = new Map([
     author:"Kakhraman Nazarov",source:"https://www.pexels.com/video/young-man-throwing-down-ball-at-gym-9778055/",
     license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
   }],
+  ["gym-05",{
+    kind:"recorded",src:"/arena-media/fliegende-kabelzug-technik-v1.mp4",poster:"/arena-media/fliegende-kabelzug-technik-v1.webp",
+    name:"Fliegende am Kabelzug",portrait:true,
+    notes:{
+      de:"Stell die Kabel etwa auf Brusthöhe. Führ die Griffe mit leicht gebeugten Ellbogen vor der Brust zusammen und öffne die Arme langsam wieder.",
+      en:"Set the cables around chest height. Bring the handles together in front of your chest with a slight elbow bend, then reopen slowly.",
+      tr:"Kabloları göğüs hizasına ayarla. Dirseklerin hafif bükülü iken tutacakları göğsünün önünde birleştir, sonra kollarını yavaşça aç.",
+      ar:"اضبط الكابلين عند مستوى الصدر تقريبًا. قرّب المقبضين أمام صدرك مع ثني المرفقين قليلًا ثم افتح الذراعين ببطء.",
+      fr:"Règle les câbles à hauteur de poitrine. Rapproche les poignées devant la poitrine, coudes légèrement fléchis, puis ouvre lentement les bras.",
+      es:"Coloca los cables a la altura del pecho. Junta los agarres delante del pecho con los codos algo flexionados y vuelve a abrir los brazos despacio.",
+      it:"Regola i cavi all’altezza del petto. Unisci le impugnature davanti al petto con i gomiti leggermente piegati, poi riapri le braccia lentamente.",
+      pl:"Ustaw linki na wysokości klatki piersiowej. Zbliż uchwyty przed klatką przy lekko ugiętych łokciach, potem powoli rozłóż ramiona.",
+      uk:"Встанови троси приблизно на рівні грудей. Зведи руків’я перед грудьми, трохи зігнувши лікті, а потім повільно розведи руки.",
+      ru:"Установи тросы примерно на уровне груди. Сведи рукоятки перед грудью, слегка согнув локти, затем медленно разведи руки.",
+    },
+    author:"Your Move",source:"https://ymove.app/exercise-api",creditLabel:"Exercise video by Your Move",
+    license:"Your Move",licenseUrl:"https://ymove.app/free-exercise-videos",
+  }],
+  ["gym-10",{
+    kind:"recorded",src:"/arena-media/face-pulls-seil-technik-v1.mp4",poster:"/arena-media/face-pulls-seil-technik-v1.webp",
+    name:"Face Pulls am Kabelzug",portrait:true,
+    notes:{
+      de:"Zieh die Seilenden Richtung Schläfen, die Ellbogen gehen nach außen. Bleib stabil, ohne dich nach hinten zu lehnen. Führ das Seil langsam zurück.",
+      en:"Pull the rope ends toward your temples with your elbows out. Stay steady without leaning back, then guide the rope forward slowly.",
+      tr:"İpin uçlarını şakaklarına doğru çek ve dirseklerini dışa aç. Arkaya yaslanmadan sabit dur ve ipi yavaşça geri bırak.",
+      ar:"اسحب طرفي الحبل نحو صدغيك مع توجيه المرفقين للخارج. اثبت من دون إمالة جسمك للخلف ثم أعد الحبل ببطء.",
+      fr:"Tire les extrémités de la corde vers les tempes, coudes vers l’extérieur. Reste stable sans te pencher en arrière, puis ramène lentement la corde.",
+      es:"Tira de los extremos de la cuerda hacia las sienes con los codos hacia fuera. Mantente estable sin inclinarte hacia atrás y vuelve despacio.",
+      it:"Tira le estremità della corda verso le tempie con i gomiti verso l’esterno. Resta stabile senza inclinarti indietro e riporta lentamente la corda in avanti.",
+      pl:"Przyciągnij końce liny do skroni z łokciami na zewnątrz. Nie odchylaj się do tyłu i powoli oddaj linę.",
+      uk:"Тягни кінці каната до скронь, спрямовуючи лікті назовні. Не відхиляйся назад і повільно поверни канат.",
+      ru:"Подтяни концы каната к вискам, направляя локти в стороны. Не отклоняйся назад и медленно верни канат.",
+    },
+    author:"Your Move",source:"https://ymove.app/exercise-api",creditLabel:"Exercise video by Your Move",
+    license:"Your Move",licenseUrl:"https://ymove.app/free-exercise-videos",
+  }],
+  ["gym-13",{
+    kind:"recorded",src:"/arena-media/seitheben-kurzhantel-technik-v1.mp4",poster:"/arena-media/seitheben-kurzhantel-technik-v1.webp",
+    name:"Seitheben mit Kurzhanteln",portrait:true,
+    notes:{
+      de:"Heb beide Kurzhanteln mit leicht gebeugten Ellbogen seitlich bis höchstens auf Schulterhöhe. Senk sie langsam ab, ohne Schwung zu holen.",
+      en:"Raise both dumbbells out to the sides with soft elbows, no higher than shoulder height. Lower slowly without swinging.",
+      tr:"Dirseklerin hafif bükülü iken iki dambılı yana doğru en fazla omuz hizasına kaldır. Sallanmadan yavaşça indir.",
+      ar:"ارفع الدمبلين إلى الجانبين مع ثني المرفقين قليلًا، ولا تتجاوز مستوى الكتفين. اخفضهما ببطء دون تأرجح.",
+      fr:"Lève les deux haltères sur les côtés, coudes légèrement fléchis, sans dépasser les épaules. Redescends lentement sans élan.",
+      es:"Eleva ambas mancuernas hacia los lados con los codos algo flexionados, sin superar la altura de los hombros. Baja despacio y sin impulso.",
+      it:"Solleva entrambi i manubri lateralmente con i gomiti leggermente piegati, senza superare l’altezza delle spalle. Abbassali lentamente senza slancio.",
+      pl:"Unieś oba hantle na boki przy lekko ugiętych łokciach, nie wyżej niż barki. Opuść je powoli, bez zamachu.",
+      uk:"Підніми обидві гантелі в боки з трохи зігнутими ліктями, не вище плечей. Опускай повільно, без розгойдування.",
+      ru:"Подними обе гантели в стороны со слегка согнутыми локтями, не выше плеч. Опускай медленно, без раскачки.",
+    },
+    author:"Your Move",source:"https://ymove.app/exercise-api",creditLabel:"Exercise video by Your Move",
+    license:"Your Move",licenseUrl:"https://ymove.app/free-exercise-videos",
+  }],
+  ["gym-24",{
+    kind:"recorded",src:"/arena-media/goblet-kniebeuge-kurzhantel-technik-v1.mp4",poster:"/arena-media/goblet-kniebeuge-kurzhantel-technik-v1.webp",
+    name:"Goblet Squat mit Kurzhantel",portrait:true,
+    notes:{
+      de:"Halt eine Kurzhantel mit beiden Händen dicht vor der Brust. Beug Hüfte und Knie gemeinsam und drück dich über beide ganzen Füße wieder hoch.",
+      en:"Hold one dumbbell close to your chest with both hands. Bend your hips and knees together, then stand by pushing through both whole feet.",
+      tr:"Bir dambılı iki elinle göğsüne yakın tut. Kalça ve dizlerini birlikte bük, sonra iki ayağının tamamıyla iterek kalk.",
+      ar:"أمسك دمبلًا واحدًا بكلتا اليدين قريبًا من صدرك. اثنِ الوركين والركبتين معًا ثم انهض بالضغط بكامل القدمين.",
+      fr:"Tiens un haltère à deux mains près de la poitrine. Fléchis ensemble hanches et genoux, puis remonte en poussant sur toute la plante des pieds.",
+      es:"Sujeta una mancuerna cerca del pecho con ambas manos. Flexiona caderas y rodillas a la vez y sube empujando con ambos pies enteros.",
+      it:"Tieni un manubrio vicino al petto con entrambe le mani. Piega insieme anche e ginocchia, poi risali facendo pressione su tutta la pianta dei piedi.",
+      pl:"Trzymaj jeden hantel oburącz przy klatce piersiowej. Ugnij razem biodra i kolana, potem wstań z naciskiem na całe stopy.",
+      uk:"Тримай одну гантель обома руками біля грудей. Зігни коліна й тазостегнові суглоби одночасно, потім піднімися з опорою на обидві стопи.",
+      ru:"Держи одну гантель обеими руками у груди. Одновременно согни колени и тазобедренные суставы, затем встань с опорой на обе стопы.",
+    },
+    author:"Your Move",source:"https://ymove.app/exercise-api",creditLabel:"Exercise video by Your Move",
+    license:"Your Move",licenseUrl:"https://ymove.app/free-exercise-videos",
+  }],
+  ["cable-lateral",{
+    kind:"recorded",src:"/arena-media/seitheben-einarmig-kabelzug-technik-v1.mp4",poster:"/arena-media/seitheben-einarmig-kabelzug-technik-v1.webp",
+    name:"Einarmiges Seitheben am Kabelzug",portrait:true,
+    notes:{
+      de:"Nutze den tiefen Kabelzug mit Einzelgriff. Halt dich bei Bedarf mit der freien Hand fest. Heb den Arbeitsarm seitlich an und senk ihn langsam ab.",
+      en:"Use a low pulley with one handle. Hold on with your free hand if needed. Raise your working arm to the side and lower it slowly.",
+      tr:"Tek tutacaklı alt makarayı kullan. Gerekirse boşta kalan elinle tutun. Çalışan kolunu yana kaldır ve yavaşça indir.",
+      ar:"استخدم بكرة منخفضة بمقبض واحد. تمسّك بيدك الحرة عند الحاجة. ارفع الذراع العاملة جانبًا ثم اخفضها ببطء.",
+      fr:"Utilise une poulie basse à une poignée. Tiens-toi avec la main libre si besoin. Lève le bras sur le côté puis redescends lentement.",
+      es:"Usa una polea baja con un agarre. Sujétate con la mano libre si lo necesitas. Eleva el brazo hacia el lado y bájalo despacio.",
+      it:"Usa una puleggia bassa con una maniglia. Se serve, sostieniti con la mano libera. Alza il braccio di lato e abbassalo lentamente.",
+      pl:"Użyj dolnego wyciągu z pojedynczym uchwytem. W razie potrzeby przytrzymaj się wolną ręką. Unieś pracujące ramię w bok i powoli je opuść.",
+      uk:"Використовуй нижній блок з одним руків’ям. За потреби тримайся вільною рукою. Підніми робочу руку вбік і повільно опусти.",
+      ru:"Используй нижний блок с одной рукояткой. При необходимости держись свободной рукой. Подними рабочую руку в сторону и медленно опусти.",
+    },
+    author:"Your Move",source:"https://ymove.app/exercise-api",creditLabel:"Exercise video by Your Move",
+    license:"Your Move",licenseUrl:"https://ymove.app/free-exercise-videos",
+  }],
   ["stationary-bike",{
     kind:"recorded",src:"/arena-media/ergometer-locker-technik-v1.mp4",poster:"/arena-media/ergometer-locker-technik-v1.webp",
     name:"Locker Rad fahren",
@@ -520,7 +610,7 @@ export function ArenaTechniqueVideo({slug,onError}:{slug:string;onError:()=>void
       <p className="font-semibold text-accent">{name} <span className="font-normal text-muted">· {clip.kind==="recorded"?recorded:generated}</span></p>
       <p lang={clip.notes[language]?language:"de"} dir="auto">{clip.notes[language]??clip.notes.de}</p>
       {clip.kind==="recorded"&&!clip.source&&<p className="text-muted">{source}: {clip.author}. {cdcNotice[language]}</p>}
-      {clip.kind==="recorded"&&clip.source&&<p className="text-muted">{source}: <a className="text-accent underline" href={clip.source} target="_blank" rel="noopener noreferrer">{clip.author}</a> · <a className="text-accent underline" href={clip.licenseUrl} target="_blank" rel="noopener noreferrer">{clip.license}</a>. {changes}{clip.license==="CC BY-SA 4.0"&&<span lang="de"> Bearbeiteter Clip und Vorschaubild unter derselben Lizenz.</span>}</p>}
+      {clip.kind==="recorded"&&clip.source&&<p className="text-muted">{source}: <a className="text-accent underline" href={clip.source} target="_blank" rel="noopener noreferrer" lang={clip.creditLabel?"en":undefined}>{clip.creditLabel??clip.author}</a> · <a className="text-accent underline" href={clip.licenseUrl} target="_blank" rel="noopener noreferrer">{clip.license}</a>. {changes}{clip.license==="CC BY-SA 4.0"&&<span lang="de"> Bearbeiteter Clip und Vorschaubild unter derselben Lizenz.</span>}</p>}
     </figcaption>
   </figure>;
 }

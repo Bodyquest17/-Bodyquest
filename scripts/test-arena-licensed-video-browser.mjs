@@ -52,6 +52,11 @@ try {
   ["calisthenics-parallel-bar-dip", "recorded", "Pavel Danilyuk", "dips-parallelbarren", 1, 768],
   ["gym-16", "recorded", "Antoni Shkraba", "hammercurls-kurzhantel", 1, 432],
   ["gym-medball-overhead-slam", "recorded", "Kakhraman Nazarov", "medizinball-slam", 1, 768],
+  ["gym-05", "recorded", "Exercise video by Your Move", "fliegende-kabelzug", 1, 432],
+  ["gym-10", "recorded", "Exercise video by Your Move", "face-pulls-seil", 1, 432],
+  ["gym-13", "recorded", "Exercise video by Your Move", "seitheben-kurzhantel", 1, 432],
+  ["gym-24", "recorded", "Exercise video by Your Move", "goblet-kniebeuge-kurzhantel", 1, 432],
+  ["cable-lateral", "recorded", "Exercise video by Your Move", "seitheben-einarmig-kabelzug", 1, 432],
   ["stationary-bike","recorded","shaand jiafitness","ergometer-locker",1],
   ["bodyweight-06","recorded","Gustavo Fring","kniebeuge-eigengewicht",2],
   ["cardio-controlled-jumping-jack","recorded","Polina Tankilevitch","hampelmann",1,432],
@@ -64,7 +69,14 @@ try {
    assert.equal(await el.getAttribute("preload"),"none");
    assert.equal(await el.getAttribute("src"),`/arena-media/${filename}-technik-v${version}.mp4`);
    assert.equal(await el.evaluate(node=>node.paused),true);
-   if(author)await v.getByRole("link",{name:author,exact:true}).waitFor();
+   if(author){
+     const credit=v.getByRole("link",{name:author,exact:true});
+     await credit.waitFor();
+     if(author==="Exercise video by Your Move"){
+       assert.equal(await credit.getAttribute("href"),"https://ymove.app/exercise-api");
+       assert.equal(await v.locator("iframe").count(),0);
+     }
+   }
    else assert.equal(await v.getByRole("link").count(),0);
    await el.evaluate(node=>{node.muted=true;return node.play();});
    await page.waitForFunction(()=>document.querySelector("video")?.currentTime>0.15);
@@ -89,7 +101,7 @@ try {
  await page.waitForFunction(()=>document.querySelector('[data-arena-technique-video="gym-01"] video')?.currentTime>18.15);
  assert.equal(await press.evaluate(v=>v.videoWidth),320);
  assert.equal((await ctx.request.get(origin+"/arena-media/brustpresse-technik-v1.mp4")).status(),404);
- await page.goto(origin+"/arena?uebung=gym-05");
+ await page.goto(origin+"/arena?uebung=gym-14");
  assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
   assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
  console.log("Video controls, local playback, credits, inline chest press and all other registered clips, portrait/landscape aspect and a no-video exercise verified at 320px.");
