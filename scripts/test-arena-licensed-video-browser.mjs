@@ -27,6 +27,10 @@ try {
    ["gym-02","recorded","FitnessScape","bankdruecken",2],
   ["gym-25","recorded","FitnessScape","langhantel-kniebeuge",1],
   ["calisthenics-pull-up","recorded","FitnessScape","klimmzug-obergriff",1],
+  ["gym-03","recorded","Timothy B. Gantner (Gantner626)","schraegbank-kurzhantel",1],
+  ["gym-12","recorded","Pavel Danilyuk","schulterdruecken-kurzhantel",1],
+  ["bodyweight-03","recorded","Ketut Subiyanto","liegestuetze-boden",1],
+  ["calisthenics-plank-walkup","recorded","Aliaksei Masiukevich","unterarmstuetz-wechsel",1],
   ["bodyweight-06","generated",null,"kniebeugen"],
  ]){
    await page.goto(origin+"/arena?uebung="+id);
@@ -65,5 +69,5 @@ try {
  await page.goto(origin+"/arena?uebung=gym-06");
  assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
   assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
- console.log("Video controls, local playback, credits, inline chest press and four other exact local IDs, aspect and a no-video exercise verified at 320px.");
+ console.log("Video controls, local playback, credits, inline chest press and eight other exact local IDs, aspect and a no-video exercise verified at 320px.");
 } finally {await browser.close();}

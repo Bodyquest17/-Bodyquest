@@ -57,6 +57,34 @@ const clips: ReadonlyMap<string,Clip> = new Map([
     author:"FitnessScape",source:"https://commons.wikimedia.org/wiki/File:Pull-ups_-_exercise_demonstration_video.webm",
     license:"CC BY 3.0",licenseUrl:"https://creativecommons.org/licenses/by/3.0/",
   }],
+  ["gym-03",{
+    kind:"recorded",src:"/arena-media/schraegbank-kurzhantel-technik-v1.mp4",poster:"/arena-media/schraegbank-kurzhantel-technik-v1.webp",
+    name:"Schrägbankdrücken mit Kurzhanteln",
+    notes:{de:"Stell die Bank auf eine leichte Schräge. Senk die Kurzhanteln kontrolliert neben die obere Brust und drück sie wieder nach oben.",en:"Set the bench to a slight incline. Lower the dumbbells beside your upper chest and press back up under control."},
+    author:"Timothy B. Gantner (Gantner626)",source:"https://commons.wikimedia.org/wiki/File:Video_showing_how_to_perform_the_dumbbell_bench_press_and_the_dumbbell_incline_bench_press.webm",
+    license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/",
+  }],
+  ["gym-12",{
+    kind:"recorded",src:"/arena-media/schulterdruecken-kurzhantel-technik-v1.mp4",poster:"/arena-media/schulterdruecken-kurzhantel-technik-v1.webp",
+    name:"Schulterdrücken mit Kurzhanteln",
+    notes:{de:"Setz dich stabil hin und halte die Kurzhanteln neben den Schultern. Drück beide Hanteln gleichmäßig nach oben und senke sie kontrolliert zurück.",en:"Sit steady with the dumbbells beside your shoulders. Press both evenly overhead, then lower under control."},
+    author:"Pavel Danilyuk",source:"https://www.pexels.com/video/a-man-doing-dumbbell-shoulder-press-4367541/",
+    license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
+  }],
+  ["bodyweight-03",{
+    kind:"recorded",src:"/arena-media/liegestuetze-boden-technik-v1.mp4",poster:"/arena-media/liegestuetze-boden-technik-v1.webp",
+    name:"Liegestütze",
+    notes:{de:"Halte den Körper möglichst in einer Linie. Senk die Brust kontrolliert Richtung Boden und drück dich wieder nach oben.",en:"Keep your body in a straight line. Lower your chest toward the floor under control, then press back up."},
+    author:"Ketut Subiyanto",source:"https://www.pexels.com/video/man-doing-a-push-up-at-the-gym-4742661/",
+    license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
+  }],
+  ["calisthenics-plank-walkup",{
+    kind:"recorded",src:"/arena-media/unterarmstuetz-wechsel-technik-v1.mp4",poster:"/arena-media/unterarmstuetz-wechsel-technik-v1.webp",
+    name:"Unterarmstütz zum hohen Stütz im Wechsel",
+    notes:{de:"Setz aus dem Unterarmstütz erst eine Hand, dann die andere unter die Schultern. Leg die Unterarme nacheinander wieder ab und halte die Hüfte möglichst ruhig.",en:"From a forearm plank, place one hand and then the other under your shoulders. Lower to your forearms one at a time, keeping your hips steady."},
+    author:"Aliaksei Masiukevich",source:"https://www.pexels.com/video/woman-performing-plank-exercise-in-gym-31035751/",
+    license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
+  }],
 ]);
 const captions:Record<HomeLanguage,readonly [string,string,string,string]> = {
  de:["Reale Aufnahme","KI-Demo","Quelle","Für die App geschnitten oder komprimiert."],
@@ -100,7 +128,7 @@ export function ArenaTechniqueVideo({slug,onError}:{slug:string;onError:()=>void
       <p className="font-semibold text-accent">{name} <span className="font-normal text-muted">· {clip.kind==="recorded"?recorded:generated}</span></p>
       <p lang={clip.notes[language]?language:"de"} dir="auto">{clip.notes[language]??clip.notes.de}</p>
       {clip.kind==="recorded"&&!clip.source&&<p className="text-muted">{source}: {clip.author}. {cdcNotice[language]}</p>}
-      {clip.kind==="recorded"&&clip.source&&<p className="text-muted">{source}: <a className="text-accent underline" href={clip.source} target="_blank" rel="noopener noreferrer">{clip.author}</a> · <a className="text-accent underline" href={clip.licenseUrl} target="_blank" rel="noopener noreferrer">{clip.license}</a>. {changes}</p>}
+      {clip.kind==="recorded"&&clip.source&&<p className="text-muted">{source}: <a className="text-accent underline" href={clip.source} target="_blank" rel="noopener noreferrer">{clip.author}</a> · <a className="text-accent underline" href={clip.licenseUrl} target="_blank" rel="noopener noreferrer">{clip.license}</a>. {changes}{clip.license==="CC BY-SA 4.0"&&<span lang="de"> Bearbeiteter Clip und Vorschaubild unter derselben Lizenz.</span>}</p>}
     </figcaption>
   </figure>;
 }

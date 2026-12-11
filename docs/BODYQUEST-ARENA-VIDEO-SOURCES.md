@@ -2,8 +2,7 @@
 
 These source clips are shown as footage in the training lessons, not presented
 as BodyQuest staff, customers, testimonials, or endorsements. Source and
-license appear beside the player. The app serves only the edited lesson files;
-the source downloads are not bundled. The previous synthetic bodyweight squat
+license appear beside the player. The app serves locally encoded lesson files. No third-party player is loaded. The previous synthetic bodyweight squat
 remains separately labelled as such.
 
 | Exact exercise ID | Work and source | License | BodyQuest changes |
@@ -12,3 +11,7 @@ remains separately labelled as such.
 | gym-02 | [Bench press - exercise demonstration video](https://commons.wikimedia.org/wiki/File:Bench_press_-_exercise_demonstration_video.webm), FitnessScape, excerpt from Half Rack Workout | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | Replaced the English on-screen title with German; omitted audio, reduced resolution, encoded as H.264. |
 | gym-25 | [Squat – exercise demonstration video](https://commons.wikimedia.org/wiki/File:Squat_-_exercise_demonstration_video.webm), FitnessScape, excerpt from Half Rack Workout | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | German on-screen title, silent H.264 export at reduced resolution. Exact match: barbell back squat. |
 | calisthenics-pull-up | [Pull-ups – exercise demonstration video](https://commons.wikimedia.org/wiki/File:Pull-ups_-_exercise_demonstration_video.webm), FitnessScape, excerpt from Half Rack Workout | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | German on-screen title, silent H.264 export at reduced resolution. Exact match: overhand pull-up, not chin-up or assisted pull-up. |
+| gym-03 | [Dumbbell bench and incline bench demonstration](https://commons.wikimedia.org/wiki/File:Video_showing_how_to_perform_the_dumbbell_bench_press_and_the_dumbbell_incline_bench_press.webm), Timothy B. Gantner (Gantner626), own work | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Incline-only cut, German title, reduced resolution and silent. The adapted clip and its poster are offered under the same CC BY-SA 4.0 license, not the app as a whole. |
+| gym-12 | [A Man Doing Dumbbell Shoulder Press](https://www.pexels.com/video/a-man-doing-dumbbell-shoulder-press-4367541/), Pavel Danilyuk/Pexels | [Pexels License](https://www.pexels.com/license/) | Seated side-view portion, German title, reduced resolution and silent. |
+| bodyweight-03 | [Man Doing a Push Up at the Gym](https://www.pexels.com/video/man-doing-a-push-up-at-the-gym-4742661/), Ketut Subiyanto/Pexels | [Pexels License](https://www.pexels.com/license/) | Standard floor push-up, German title, reduced resolution and silent. |
+| calisthenics-plank-walkup | [Woman Performing Plank Exercise in Gym](https://www.pexels.com/video/woman-performing-plank-exercise-in-gym-31035751/), Aliaksei Masiukevich/Pexels | [Pexels License](https://www.pexels.com/license/) | Inspected actual alternating forearms-to-hands movement (not a static plank), German title, reduced resolution and silent. |
