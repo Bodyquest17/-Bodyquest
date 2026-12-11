@@ -7,12 +7,23 @@ type Notes = Readonly<Partial<Record<HomeLanguage,string>> & {de:string}>;
 type BaseClip = {src:string;poster:string;name:string;notes:Notes;portrait?:boolean};
 type Clip = BaseClip & ({kind:"generated"}|{kind:"recorded";author:string;source:string;license:string;licenseUrl:string}|{kind:"recorded";author:string;source?:never;license?:never;licenseUrl?:never});
 const clips: ReadonlyMap<string,Clip> = new Map([
-  ["bodyweight-06", {
-    kind:"generated",
-    src:"/arena-media/kniebeugen-technik-v1.mp4",
-    poster:"/arena-media/kniebeugen-technik-v1.webp",
+  ["bodyweight-06",{
+    kind:"recorded",src:"/arena-media/kniebeuge-eigengewicht-technik-v2.mp4",poster:"/arena-media/kniebeuge-eigengewicht-technik-v2.webp",
     name:"Kniebeuge ohne Gewicht",
-    notes:{de:"Hände locker vor der Brust zusammenhalten. Füße am Boden lassen, Hüfte und Knie gemeinsam beugen und dich kontrolliert aufrichten."},
+    notes:{
+      de:"Stell die Füße stabil auf und beuge Hüfte und Knie gemeinsam. Geh nur so tief, wie du sicher bleibst. Drück dich über den ganzen Fuß wieder hoch.",
+      en:"Plant your feet and bend your hips and knees together. Go only as low as you can stay steady, then push through your whole foot to stand.",
+      tr:"Ayaklarını sağlam bas, kalça ve dizlerini birlikte bük. Dengen korunduğu kadar in ve tüm ayağınla iterek kalk.",
+      ar:"ثبّت قدميك واثنِ الوركين والركبتين معاً. انزل ما دمت متوازناً ثم ادفع بكامل القدم لتقف.",
+      fr:"Ancre tes pieds au sol et fléchis les hanches et les genoux ensemble. Descends tant que tu restes stable, puis pousse sur tout le pied pour te relever.",
+      es:"Apoya bien los pies y flexiona a la vez caderas y rodillas. Baja solo hasta donde mantengas el equilibrio y empuja con todo el pie para subir.",
+      it:"Appoggia bene i piedi e piega insieme anche e ginocchia. Scendi finché rimani stabile, poi spingi con tutto il piede per risalire.",
+      pl:"Oprzyj stopy stabilnie i ugnij jednocześnie biodra i kolana. Zejdź tylko tak nisko, jak pozwala równowaga, a potem odepchnij się całą stopą.",
+      uk:"Стопи тримай на підлозі. Одночасно зігни коліна й тазостегнові суглоби. Опускайся до стійкого положення й відштовхнися всією стопою.",
+      ru:"Устойчиво поставь стопы и одновременно согни колени и тазобедренные суставы. Опускайся, пока сохраняешь равновесие, и вставай с опорой на всю стопу.",
+    },
+    author:"Gustavo Fring",source:"https://www.pexels.com/video/video-of-woman-doing-squats-exersices-4764091/",
+    license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
   }],
   ["gym-01",{
     kind:"recorded",src:"/arena-media/brustpresse-technik-v2.mp4",poster:"/arena-media/brustpresse-technik-v2.webp",
@@ -169,6 +180,24 @@ const clips: ReadonlyMap<string,Clip> = new Map([
       ru:"Сначала оттолкнись ногами, затем подтяни рукоятку к нижним рёбрам. На возврате выпрями руки, слегка наклонись вперёд и только затем согни колени.",
     },
     author:"Tima Miroshnichenko",source:"https://www.pexels.com/video/a-woman-using-a-rowing-machine-to-exercise-6388400/",
+    license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
+  }],
+  ["cardio-controlled-jumping-jack",{
+    kind:"recorded",src:"/arena-media/hampelmann-technik-v1.mp4",poster:"/arena-media/hampelmann-technik-v1.webp",
+    name:"Hampelmann mit leichter Landung",portrait:true,
+    notes:{
+      de:"Spring klein nach außen und heb dabei die Arme. Lande weich mit leicht gebeugten Knien und schließ die Füße wieder kontrolliert.",
+      en:"Jump your feet a little apart as you raise your arms. Land softly with knees slightly bent, then bring your feet back together under control.",
+      tr:"Kollarını kaldırırken ayaklarını küçük bir sıçrayışla aç. Dizlerin hafif bükülü şekilde yumuşak in ve ayaklarını kontrollü bir şekilde birleştir.",
+      ar:"اقفز قفزة صغيرة لتباعد قدميك مع رفع ذراعيك. اهبط برفق مع ثني الركبتين قليلاً ثم قرّب قدميك بحركة متحكَّم بها.",
+      fr:"Écarte légèrement les pieds en sautant et lève les bras. Atterris en douceur, genoux légèrement fléchis, puis rapproche les pieds en gardant le contrôle.",
+      es:"Separa un poco los pies con un salto mientras subes los brazos. Aterriza suave con las rodillas algo flexionadas y vuelve a juntar los pies con control.",
+      it:"Con un piccolo salto allarga i piedi e solleva le braccia. Atterra dolcemente con le ginocchia leggermente piegate e riunisci i piedi in modo controllato.",
+      pl:"Lekko podskocz, rozstawiając stopy i unosząc ręce. Wyląduj miękko na lekko ugiętych kolanach i spokojnie złącz stopy.",
+      uk:"Зроби невеликий стрибок, розставляючи ноги й піднімаючи руки. М’яко приземлись на трохи зігнуті коліна й плавно зведи стопи.",
+      ru:"Слегка подпрыгни, разводя стопы и поднимая руки. Мягко приземлись на чуть согнутые колени и снова сведи стопы контролируемым движением.",
+    },
+    author:"Polina Tankilevitch",source:"https://www.pexels.com/video/a-woman-doing-jumping-jacks-7746545/",
     license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
   }],
   ["stationary-bike",{

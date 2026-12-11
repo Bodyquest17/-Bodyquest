@@ -106,8 +106,8 @@ export async function verifyProduction(expected,{fetcher=globalThis.fetch,nonce=
       return bundle;
     });
   }
-  await check("Realistischer Referenzclip",async()=>{
-    const res=await request(fetcher,"/arena-media/kniebeugen-technik-v1.mp4","HEAD");
+  await check("Echter Referenzclip",async()=>{
+    const res=await request(fetcher,"/arena-media/kniebeuge-eigengewicht-technik-v2.mp4","HEAD");
     if(res.status!==200||!/^video\/mp4(?:;|$)/i.test(res.headers.get("content-type")??"")||
        !(Number(res.headers.get("content-length"))>0))throw Error("MP4-Header fehlen oder Clip nicht erreichbar");
     return "MP4-Header erreichbar; keine Prüfung der Ausführung oder Gesamtzahl";
