@@ -42,6 +42,90 @@ const cases=[
     "back": "Back to exercise selection",
     "add": "+ Add to workout",
     "need": "Log at least one completed set."
+  },
+  {
+    "lang": "tr",
+    "browser": "tr-TR",
+    "title": "Antrenman alanı",
+    "search": "Egzersiz ara",
+    "start": "Antrenmanı başlat",
+    "active": "Devam eden antrenman",
+    "finish": "Antrenmanı bitir",
+    "back": "Egzersiz seçimine dön",
+    "add": "+ Antrenmana ekle",
+    "need": "En az bir tamamlanmış set kaydet."
+  },
+  {
+    "lang": "ar",
+    "browser": "ar",
+    "title": "ساحة التدريب",
+    "search": "البحث عن تمارين",
+    "start": "ابدأ التدريب",
+    "active": "التدريب الجاري",
+    "finish": "أنه التدريب",
+    "back": "العودة إلى اختيار التمارين",
+    "add": "+ أضف إلى التدريب",
+    "need": "سجّل مجموعة مكتملة واحدة على الأقل."
+  },
+  {
+    "lang": "fr",
+    "browser": "fr-FR",
+    "title": "Arène d’entraînement",
+    "search": "Rechercher des exercices",
+    "start": "Démarrer la séance",
+    "active": "Séance en cours",
+    "finish": "Terminer la séance",
+    "back": "Revenir au choix des exercices",
+    "add": "+ Ajouter à la séance",
+    "need": "Enregistre au moins une série terminée."
+  },
+  {
+    "lang": "es",
+    "browser": "es-ES",
+    "title": "Arena de entrenamiento",
+    "search": "Buscar ejercicios",
+    "start": "Empezar el entrenamiento",
+    "active": "Entrenamiento en curso",
+    "finish": "Terminar el entrenamiento",
+    "back": "Volver a la selección de ejercicios",
+    "add": "+ Añadir al entrenamiento",
+    "need": "Registra al menos una serie completada."
+  },
+  {
+    "lang": "it",
+    "browser": "it-IT",
+    "title": "Arena di allenamento",
+    "search": "Cerca esercizi",
+    "start": "Inizia l’allenamento",
+    "active": "Allenamento in corso",
+    "finish": "Termina l’allenamento",
+    "back": "Torna alla scelta degli esercizi",
+    "add": "+ Aggiungi all’allenamento",
+    "need": "Registra almeno una serie completata."
+  },
+  {
+    "lang": "pl",
+    "browser": "pl-PL",
+    "title": "Arena treningowa",
+    "search": "Szukaj ćwiczeń",
+    "start": "Rozpocznij trening",
+    "active": "Trening w toku",
+    "finish": "Zakończ trening",
+    "back": "Wróć do wyboru ćwiczeń",
+    "add": "+ Dodaj do treningu",
+    "need": "Zapisz co najmniej jedną ukończoną serię."
+  },
+  {
+    "lang": "uk",
+    "browser": "uk-UA",
+    "title": "Тренувальна арена",
+    "search": "Пошук вправ",
+    "start": "Почати тренування",
+    "active": "Поточне тренування",
+    "finish": "Завершити тренування",
+    "back": "Повернутися до вибору вправ",
+    "add": "+ До тренування",
+    "need": "Запиши хоча б один завершений підхід."
   }
 ];
 try{
@@ -65,7 +149,9 @@ for(const item of cases){
   const page=await context.newPage();
   page.setDefaultTimeout(12000);
   await page.goto(origin+"/arena");
-  await page.getByRole("heading",{name:item.title,exact:true}).waitFor();
+  const heading=page.getByRole("heading",{name:item.title,exact:true});
+  await heading.waitFor();
+  assert.deepEqual(await heading.evaluate(node=>[node.closest("[lang]")?.getAttribute("lang"),getComputedStyle(node).direction]),[item.lang,item.lang==="ar"?"rtl":"ltr"]);
   await page.getByRole("searchbox",{name:item.search,exact:true}).fill("gym-01");
   await page.getByRole("button",{name:item.add,exact:true}).click();
   await page.getByRole("button",{name:item.start,exact:true}).click();
