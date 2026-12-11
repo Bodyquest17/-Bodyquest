@@ -37,6 +37,9 @@ try {
   ["gym-18","recorded","Tima Miroshnichenko","trizepsdruecken-kabel",1,432],
   ["gym-20","recorded","Igor Vieira","beinpresse",1],
   ["cardio-rowing-ergometer","recorded","Tima Miroshnichenko","ruderergometer",1],
+  ["cardio-basic-jump-rope","recorded","cottonbro studio","seilspringen",1,432],
+  ["gym-07","recorded","Pavel Danilyuk","sitzrudern-kabel",1],
+  ["bodyweight-17","recorded","Klaus Nielsen","seitstuetz",1,432],
   ["stationary-bike","recorded","shaand jiafitness","ergometer-locker",1],
   ["bodyweight-06","recorded","Gustavo Fring","kniebeuge-eigengewicht",2],
   ["cardio-controlled-jumping-jack","recorded","Polina Tankilevitch","hampelmann",1,432],
@@ -74,8 +77,8 @@ try {
  await page.waitForFunction(()=>document.querySelector('[data-arena-technique-video="gym-01"] video')?.currentTime>18.15);
  assert.equal(await press.evaluate(v=>v.videoWidth),320);
  assert.equal((await ctx.request.get(origin+"/arena-media/brustpresse-technik-v1.mp4")).status(),404);
- await page.goto(origin+"/arena?uebung=gym-07");
+ await page.goto(origin+"/arena?uebung=gym-04");
  assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
   assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
- console.log("Video controls, local playback, credits, inline chest press and sixteen other exact local IDs, aspect and a no-video exercise verified at 320px.");
+ console.log("Video controls, local playback, credits, inline chest press and nineteen other exact local IDs, aspect and a no-video exercise verified at 320px.");
 } finally {await browser.close();}
