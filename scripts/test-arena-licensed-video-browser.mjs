@@ -48,6 +48,8 @@ try {
   ["bodyweight-02", "recorded", "RDNE Stock project", "liegestuetze-erhoeht", 1, 768],
   ["gym-21", "recorded", "NoomaN YolchU", "beinstrecker", 1, 768],
   ["gym-04", "recorded", "Antoni Shkraba", "butterfly-maschine", 1, 768],
+  ["gym-captains-chair-knee-raise", "recorded", "Julia Larson", "knieheben-unterarmstuetz", 1, 432],
+  ["calisthenics-parallel-bar-dip", "recorded", "Pavel Danilyuk", "dips-parallelbarren", 1, 768],
   ["stationary-bike","recorded","shaand jiafitness","ergometer-locker",1],
   ["bodyweight-06","recorded","Gustavo Fring","kniebeuge-eigengewicht",2],
   ["cardio-controlled-jumping-jack","recorded","Polina Tankilevitch","hampelmann",1,432],
