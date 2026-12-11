@@ -50,6 +50,8 @@ try {
   ["gym-04", "recorded", "Antoni Shkraba", "butterfly-maschine", 1, 768],
   ["gym-captains-chair-knee-raise", "recorded", "Julia Larson", "knieheben-unterarmstuetz", 1, 432],
   ["calisthenics-parallel-bar-dip", "recorded", "Pavel Danilyuk", "dips-parallelbarren", 1, 768],
+  ["gym-16", "recorded", "Antoni Shkraba", "hammercurls-kurzhantel", 1, 432],
+  ["gym-medball-overhead-slam", "recorded", "Kakhraman Nazarov", "medizinball-slam", 1, 768],
   ["stationary-bike","recorded","shaand jiafitness","ergometer-locker",1],
   ["bodyweight-06","recorded","Gustavo Fring","kniebeuge-eigengewicht",2],
   ["cardio-controlled-jumping-jack","recorded","Polina Tankilevitch","hampelmann",1,432],
@@ -90,5 +92,5 @@ try {
  await page.goto(origin+"/arena?uebung=gym-05");
  assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
   assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
- console.log("Video controls, local playback, credits, inline chest press and twenty-seven other exact local IDs, aspect and a no-video exercise verified at 320px.");
+ console.log("Video controls, local playback, credits, inline chest press and all other registered clips, portrait/landscape aspect and a no-video exercise verified at 320px.");
 } finally {await browser.close();}
