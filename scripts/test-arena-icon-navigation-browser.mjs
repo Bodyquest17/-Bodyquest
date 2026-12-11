@@ -60,7 +60,7 @@ try{
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),true);
   await button("Zur Übungsauswahl").click();
   await page.goto(origin+"/arena?uebung=bodyweight-06");
-  const video=page.locator('video[src="/arena-media/kniebeugen-technik-v1.mp4"]');
+  const video=page.locator('video[src="/arena-media/kniebeuge-eigengewicht-technik-v2.mp4"]');
   await video.waitFor({state:"visible"});
   assert.equal(await video.getAttribute("preload"),"none");
   assert.equal(await video.getAttribute("autoplay"),null);

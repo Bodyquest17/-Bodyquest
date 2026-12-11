@@ -37,7 +37,7 @@ test("production smoke requests only public pages, the pinned bundles, and a cli
   assert.equal(results.length,14);
   assert.equal(results.every(row=>row.pass),true);
   assert.equal(calls.filter(row=>row.method==="GET").length,24);
-  assert.deepEqual(calls.filter(row=>row.method==="HEAD").map(row=>row.path),["/arena-media/kniebeugen-technik-v1.mp4"]);
+  assert.deepEqual(calls.filter(row=>row.method==="HEAD").map(row=>row.path),["/arena-media/kniebeuge-eigengewicht-technik-v2.mp4"]);
   assert.notEqual(calls[0].nonce,calls.at(-1).nonce);
 });
 test("wrong revision and malformed expected revisions stop before requesting pages",async()=>{
@@ -60,9 +60,9 @@ test("redirects, generic shells, and stale assets cannot pass as a healthy relea
   assert.equal(calls.some(row=>row.path===js("/arena")),false);
 });
 test("release changes during smoke and mislabeled clip responses are recorded",async()=>{
-  const {run}=fixture({end:other,overrides:{"/arena-media/kniebeugen-technik-v1.mp4":()=>new Response(null,{headers:{"content-type":"text/html"}})}});
+  const {run}=fixture({end:other,overrides:{"/arena-media/kniebeuge-eigengewicht-technik-v2.mp4":()=>new Response(null,{headers:{"content-type":"text/html"}})}});
   const result=await run(sha);
-  assert.deepEqual(result.filter(row=>!row.pass).map(row=>row.name),["Realistischer Referenzclip","Revision nach der Prüfung"]);
+  assert.deepEqual(result.filter(row=>!row.pass).map(row=>row.name),["Echter Referenzclip","Revision nach der Prüfung"]);
 });
 test("the checker rejects oversized responses rather than reading arbitrary documents",async()=>{
   const {run}=fixture({overrides:{"/health":()=>new Response("x",{headers:{"content-type":"text/html","content-length":"9999999"}})}});
