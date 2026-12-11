@@ -23,8 +23,10 @@ try {
    return route.fulfill({status:200,headers,json});
  });
  const page=await ctx.newPage();
- for(const [id,kind,author,filename] of [
-   ["gym-02","recorded","FitnessScape","bankdruecken"],
+ for(const [id,kind,author,filename,version=1] of [
+   ["gym-02","recorded","FitnessScape","bankdruecken",2],
+  ["gym-25","recorded","FitnessScape","langhantel-kniebeuge",1],
+  ["calisthenics-pull-up","recorded","FitnessScape","klimmzug-obergriff",1],
   ["bodyweight-06","generated",null,"kniebeugen"],
  ]){
    await page.goto(origin+"/arena?uebung="+id);
@@ -33,7 +35,7 @@ try {
    assert.equal(await v.getAttribute("data-arena-technique-media-kind"),kind);
    const el=v.locator("video");
    assert.equal(await el.getAttribute("preload"),"none");
-   assert.equal(await el.getAttribute("src"),`/arena-media/${filename}-technik-v${author?2:1}.mp4`);
+   assert.equal(await el.getAttribute("src"),`/arena-media/${filename}-technik-v${version}.mp4`);
    assert.equal(await el.evaluate(node=>node.paused),true);
    if(author)await v.getByRole("link",{name:author,exact:true}).waitFor();
    else assert.equal(await v.getByRole("link").count(),0);
@@ -51,5 +53,5 @@ try {
  await page.goto(origin+"/arena?uebung=gym-06");
  assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
   assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
- console.log("Video controls, local playback, credits, external chest press and two exact local IDs, aspect and a no-video exercise verified at 320px.");
+ console.log("Video controls, local playback, credits, external chest press and four exact local IDs, aspect and a no-video exercise verified at 320px.");
 } finally {await browser.close();}

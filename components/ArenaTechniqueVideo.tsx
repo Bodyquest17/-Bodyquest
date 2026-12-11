@@ -25,6 +25,28 @@ const clips: ReadonlyMap<string,Clip> = new Map([
     author:"FitnessScape",source:"https://commons.wikimedia.org/wiki/File:Bench_press_-_exercise_demonstration_video.webm",
     license:"CC BY 3.0",licenseUrl:"https://creativecommons.org/licenses/by/3.0/",
   }],
+  ["gym-25",{
+    kind:"recorded",src:"/arena-media/langhantel-kniebeuge-technik-v1.mp4",poster:"/arena-media/langhantel-kniebeuge-technik-v1.webp",
+    name:"Kniebeuge mit Langhantel",
+    notes:{
+      de:"Stange am oberen Rücken ablegen und die Sicherheitsablagen einstellen. Hüfte und Knie gemeinsam beugen, dann mit festem Stand wieder aufrichten.",
+      en:"Rest the bar across your upper back and set the safety arms. Bend your hips and knees together, then stand back up with both feet planted.",
+      ru:"Положи гриф на верх спины и выставь страховочные упоры. Одновременно согни колени и тазобедренные суставы, затем встань, не отрывая стоп.",
+    },
+    author:"FitnessScape",source:"https://commons.wikimedia.org/wiki/File:Squat_-_exercise_demonstration_video.webm",
+    license:"CC BY 3.0",licenseUrl:"https://creativecommons.org/licenses/by/3.0/",
+  }],
+  ["calisthenics-pull-up",{
+    kind:"recorded",src:"/arena-media/klimmzug-obergriff-technik-v1.mp4",poster:"/arena-media/klimmzug-obergriff-technik-v1.webp",
+    name:"Klimmzug im Obergriff",
+    notes:{
+      de:"Die Handflächen zeigen von dir weg. Zieh dich ohne Schwung nach oben und lass dich langsam wieder ab.",
+      en:"Grip with your palms facing away. Pull yourself up without swinging, then lower slowly.",
+      ru:"Держись за перекладину ладонями от себя. Подтянись без раскачки, затем плавно опустись.",
+    },
+    author:"FitnessScape",source:"https://commons.wikimedia.org/wiki/File:Pull-ups_-_exercise_demonstration_video.webm",
+    license:"CC BY 3.0",licenseUrl:"https://creativecommons.org/licenses/by/3.0/",
+  }],
 ]);
 const captions:Record<HomeLanguage,readonly [string,string,string,string]> = {
  de:["Reale Aufnahme","KI-Demo","Quelle","Für die App geschnitten oder komprimiert."],
