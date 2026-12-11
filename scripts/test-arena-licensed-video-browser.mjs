@@ -36,6 +36,7 @@ try {
   ["gym-06","recorded","Anil Sharma","latzug-gerade-stange",1],
   ["gym-18","recorded","Tima Miroshnichenko","trizepsdruecken-kabel",1,432],
   ["gym-20","recorded","Igor Vieira","beinpresse",1],
+  ["cardio-rowing-ergometer","recorded","Tima Miroshnichenko","ruderergometer",1],
   ["stationary-bike","recorded","shaand jiafitness","ergometer-locker",1],
   ["bodyweight-06","generated",null,"kniebeugen"],
  ]){
@@ -75,5 +76,5 @@ try {
  await page.goto(origin+"/arena?uebung=gym-07");
  assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
   assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
- console.log("Video controls, local playback, credits, inline chest press and fourteen other exact local IDs, aspect and a no-video exercise verified at 320px.");
+ console.log("Video controls, local playback, credits, inline chest press and fifteen other exact local IDs, aspect and a no-video exercise verified at 320px.");
 } finally {await browser.close();}
