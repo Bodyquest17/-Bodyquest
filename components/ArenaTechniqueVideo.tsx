@@ -4,7 +4,7 @@ import { arenaExerciseName } from "@/lib/arenaExerciseName.mjs";
 import type { HomeLanguage } from "@/lib/home-locale";
 
 type Notes = Readonly<Partial<Record<HomeLanguage,string>> & {de:string}>;
-type BaseClip = {src:string;poster:string;name:string;notes:Notes};
+type BaseClip = {src:string;poster:string;name:string;notes:Notes;portrait?:boolean};
 type Clip = BaseClip & ({kind:"generated"}|{kind:"recorded";author:string;source:string;license:string;licenseUrl:string}|{kind:"recorded";author:string;source?:never;license?:never;licenseUrl?:never});
 const clips: ReadonlyMap<string,Clip> = new Map([
   ["bodyweight-06", {
@@ -117,6 +117,42 @@ const clips: ReadonlyMap<string,Clip> = new Map([
     author:"Anil Sharma",source:"https://www.pexels.com/video/young-woman-exercising-on-lat-pulldown-machine-36871349/",
     license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
   }],
+  ["gym-18",{
+    kind:"recorded",src:"/arena-media/trizepsdruecken-kabel-technik-v1.mp4",poster:"/arena-media/trizepsdruecken-kabel-technik-v1.webp",
+    name:"Trizepsdrücken am Kabel",portrait:true,
+    notes:{
+      de:"Halt die Ellenbogen nah am Rumpf. Drück den Griff nach unten und lass die Unterarme langsam wieder hochkommen, ohne Schwung zu holen.",
+      en:"Keep your elbows close to your torso. Push the handle down, then let your forearms rise slowly without swinging.",
+      tr:"Dirseklerini gövdene yakın tut. Tutacağı aşağı it, ardından ön kollarını savurmadan yavaşça geri kaldır.",
+      ar:"أبقِ مرفقيك قريبين من جسمك. ادفع المقبض إلى الأسفل ثم أعد ساعديك إلى الأعلى ببطء ودون تأرجح.",
+      fr:"Garde les coudes près du corps. Pousse la poignée vers le bas puis laisse les avant-bras remonter lentement, sans élan.",
+      es:"Mantén los codos cerca del torso. Empuja el agarre hacia abajo y deja que los antebrazos vuelvan a subir despacio, sin impulso.",
+      it:"Tieni i gomiti vicini al busto. Spingi l’impugnatura verso il basso, poi lascia risalire lentamente gli avambracci senza slancio.",
+      pl:"Trzymaj łokcie blisko tułowia. Wciśnij uchwyt w dół, a potem powoli unieś przedramiona, bez zamachu.",
+      uk:"Тримай лікті біля тулуба. Натисни руків’я вниз і повільно поверни передпліччя вгору без розгойдування.",
+      ru:"Держи локти близко к корпусу. Выжми рукоятку вниз и медленно верни предплечья вверх без рывков.",
+    },
+    author:"Tima Miroshnichenko",source:"https://www.pexels.com/video/a-man-working-out-inside-the-gym-5319433/",
+    license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
+  }],
+  ["gym-20",{
+    kind:"recorded",src:"/arena-media/beinpresse-technik-v1.mp4",poster:"/arena-media/beinpresse-technik-v1.webp",
+    name:"Beinpresse",
+    notes:{
+      de:"Lass Rücken und Gesäß am Polster. Drück mit dem ganzen Fuß, bis die Beine fast gestreckt sind, und lass den Schlitten kontrolliert zurückkommen.",
+      en:"Keep your back and hips against the pad. Press with your whole foot until your legs are almost straight, then lower the sled under control.",
+      tr:"Sırtını ve kalçanı pedden ayırma. Bacakların neredeyse düzleşene kadar ayağının tamamıyla it ve kızağı kontrollü şekilde geri getir.",
+      ar:"أبقِ ظهرك وحوضك ملاصقين للوسادة. ادفع بكامل القدم حتى تكاد الساقان تستقيمان ثم أعد الزلاجة ببطء.",
+      fr:"Garde le dos et les fessiers contre le coussin. Pousse avec tout le pied jusqu’à presque tendre les jambes, puis ramène le chariot en contrôlant la descente.",
+      es:"Mantén la espalda y los glúteos apoyados. Empuja con todo el pie hasta casi estirar las piernas y deja que el carro vuelva de forma controlada.",
+      it:"Tieni schiena e glutei contro l’imbottitura. Spingi con tutto il piede fino a distendere quasi del tutto le gambe, poi lascia tornare il carrello lentamente.",
+      pl:"Trzymaj plecy i pośladki przy oparciu. Naciskaj całą stopą, aż nogi będą prawie wyprostowane, po czym opuść sanki w kontrolowany sposób.",
+      uk:"Тримай спину й сідниці на опорі. Штовхай усією стопою до майже повного випрямлення ніг, потім плавно поверни платформу.",
+      ru:"Держи спину и ягодицы прижатыми к опоре. Толкай всей стопой до почти полного выпрямления ног, затем плавно опусти платформу.",
+    },
+    author:"Igor Vieira",source:"https://www.pexels.com/video/intense-leg-workout-using-leg-press-machine-32239228/",
+    license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
+  }],
   ["stationary-bike",{
     kind:"recorded",src:"/arena-media/ergometer-locker-technik-v1.mp4",poster:"/arena-media/ergometer-locker-technik-v1.webp",
     name:"Locker Rad fahren",
@@ -162,7 +198,7 @@ export function ArenaTechniqueVideo({slug,onError}:{slug:string;onError:()=>void
   const [recorded,generated,source,changes]=captions[language];
   const name=arenaExerciseName({slug,name:clip.name},language);
   return <figure data-arena-technique-video={slug} data-arena-technique-media-kind={clip.kind} lang={language} dir={direction} className="mt-2 overflow-hidden rounded-xl border border-accent/25 bg-black/30">
-    <video src={clip.src} poster={clip.poster} aria-label={name} onError={onError} playsInline controls preload="none" muted={slug==="gym-01"} className={clip.kind==="recorded"?"block aspect-video w-full object-contain":"mx-auto block aspect-[9/16] w-full max-w-[16rem] object-contain"}/>
+    <video src={clip.src} poster={clip.poster} aria-label={name} onError={onError} playsInline controls preload="none" muted={slug==="gym-01"} className={clip.kind==="recorded"&&!clip.portrait?"block aspect-video w-full object-contain":"mx-auto block aspect-[9/16] w-full max-w-[16rem] object-contain"}/>
     <figcaption className="space-y-1 px-3 py-2 text-xs">
       <p className="font-semibold text-accent">{name} <span className="font-normal text-muted">· {clip.kind==="recorded"?recorded:generated}</span></p>
       <p lang={clip.notes[language]?language:"de"} dir="auto">{clip.notes[language]??clip.notes.de}</p>
