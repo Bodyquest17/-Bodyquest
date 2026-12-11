@@ -317,7 +317,7 @@ async function finish(){
     setBusy(false);
   }
 }
-if(loading||ownerId!==draftOwner)return <p className="card">{ui.loading}</p>;
+if(loading||ownerId!==draftOwner)return <p className="card" {...draftLocale}>{ui.loading}</p>;
 if(requestedExercise!==null&&!active) {
   if(!profile?.onboarding_done) return <p className="card">Bitte melde dich an oder vervollständige dein Profil, um die Übung anzusehen.</p>;
   const workout=starterExercises.find(item=>item.slug===exerciseSlug);
@@ -339,7 +339,7 @@ if(requestedExercise!==null&&!active) {
     </article>:<p className="card" role="status">Diese Übung wurde nicht gefunden. In der Trainings-Arena kannst du nach Übungen suchen.</p>}
   </section>;
 }
-return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold uppercase tracking-widest text-accent">BodyQuest</p><h1 className="font-display text-3xl font-bold">{ui.title}</h1><p className="text-sm text-muted">{ui.intro}</p></div>
+return <div className="space-y-5 pb-12" lang={language} dir={direction}><div><p className="text-sm font-bold uppercase tracking-widest text-accent">BodyQuest</p><h1 className="font-display text-3xl font-bold">{ui.title}</h1><p className="text-sm text-muted">{ui.intro}</p></div>
 {!active&&<ArenaQuickAccess canBuild={!guideOnlyView&&!premium} onResume={started&&hasDraft&&!premium?()=>{setActive(true);setTimerMinimized(true);setMsg("");setConfirmDiscard(false);}:undefined}/>}
 {!active&&<ArenaRoutinePicker key={"routine-picker:"+(ownerId??"anonymous")} language={language} section={planSection} onSection={setPlanSection} searchHandle={planSearch} ownerId={profile?.onboarding_done?profile.id:null} chosen={chosen} canAdd={Boolean(profile?.onboarding_done) && !premium && !frozenLock} onAdd={items=>setChosen(current=>mergeArenaExercises(current,items))}/>}
 {msg&&<div className="card grid gap-2 border border-accent/30 text-sm"><p role="status">{msg}</p>
@@ -362,7 +362,7 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
   <p className="text-xs text-muted">Ohne Zeitvorgabe, Trainingseintrag oder XP. Laufende Entwürfe bleiben erhalten.</p>
 </section>}
 {!active&&<div id="arena-exercise-tools" className="scroll-m-4 space-y-2">
-  <input type="search" className="field" aria-label={ui.search} placeholder={ui.placeholder} value={query} onChange={e=>{setQuery(e.target.value);setVisibleCount(12);setGuideCount(8);}}/>
+  <input type="search" dir="auto" className="field" aria-label={ui.search} placeholder={ui.placeholder} value={query} onChange={e=>{setQuery(e.target.value);setVisibleCount(12);setGuideCount(8);}}/>
   <div className="grid gap-1">
     <label htmlFor="arena-muscle-filter" lang={language} dir={direction} className="text-xs font-semibold text-muted">{exerciseMuscleGroupLabel}</label>
     <div role="group" aria-label={exerciseMuscleGroupLabel} lang={language} dir={direction} className="flex flex-wrap gap-1.5" data-arena-quick-muscle>
@@ -429,5 +429,5 @@ return <div className="space-y-5 pb-12"><div><p className="text-sm font-bold upp
   visibleCount={guideCount} recovery={recoveryView} onMore={()=>setGuideCount(n=>n+8)} onResetCount={()=>setGuideCount(8)} />
 </>}
 {profile&&<ArenaHistory key={"arena-history:"+profile.id} refresh={historyRefresh} ownerId={profile.id} withSetDetails={arenaSetDetailsEnabled}/>}</div>}
-function ArenaLoading(){const {language}=useBodyQuestLocale();return <p className="card">{arenaInterfaceCopy(language).suspense}</p>;}
+function ArenaLoading(){const {language,direction}=useBodyQuestLocale();return <p className="card" lang={language} dir={direction}>{arenaInterfaceCopy(language).suspense}</p>;}
 export default function ArenaPage(){return <Suspense fallback={<ArenaLoading/>}><ArenaContent/></Suspense>}

@@ -1,3 +1,5 @@
+import type { HomeLanguage } from "./home-locale";
+
 // Static interface copy only. Exercise descriptions and member-entered data keep their source language.
 const copy = {
   "de": {
@@ -71,15 +73,192 @@ const copy = {
     "more": "Show more workout exercises",
     "none": "No exercises found. Try a different search or filter.",
     "reset": "Reset search and filters"
+  },
+  "tr": {
+    "title": "Antrenman alanı",
+    "intro": "Baskı olmadan, kendi hızında antrenman yap.",
+    "loading": "Antrenman alanı yükleniyor…",
+    "suspense": "Alan yükleniyor…",
+    "search": "Egzersiz ara",
+    "placeholder": "Egzersiz, kas veya ekipman",
+    "start": "Antrenmanı başlat",
+    "active": "Devam eden antrenman",
+    "finish": "Antrenmanı bitir",
+    "saving": "Antrenman kaydediliyor…",
+    "back": "Egzersiz seçimine dön",
+    "section": "Antrenman egzersizleri",
+    "getStarted": "«+ Antrenmana ekle» ile en az bir egzersiz seç. Kardiyo sekmesinde egzersiz seçmeden de zamanlayıcıyı başlatabilirsin.",
+    "planPrompt": "Her seti kendin başlat ve bitir. Seti bitirdiğinde seçtiğin dinlenme süresi başlar.",
+    "needSet": "En az bir tamamlanmış set kaydet.",
+    "running": "Önce devam eden seti bitir veya iptal et.",
+    "details": "Teknik, güvenlik ve kaslar",
+    "add": "+ Antrenmana ekle",
+    "remove": "Kaldır",
+    "more": "Daha fazla egzersiz göster",
+    "none": "Egzersiz bulunamadı. Başka bir arama terimi veya filtre dene.",
+    "reset": "Aramayı ve filtreleri sıfırla"
+  },
+  "ar": {
+    "title": "ساحة التدريب",
+    "intro": "تدرّب بالوتيرة التي تناسبك ومن دون ضغط.",
+    "loading": "جارٍ تحميل ساحة التدريب…",
+    "suspense": "جارٍ تحميل الساحة…",
+    "search": "البحث عن تمارين",
+    "placeholder": "تمرين أو عضلة أو معدّات",
+    "start": "ابدأ التدريب",
+    "active": "التدريب الجاري",
+    "finish": "أنه التدريب",
+    "saving": "جارٍ حفظ التدريب…",
+    "back": "العودة إلى اختيار التمارين",
+    "section": "تمارين التدريب",
+    "getStarted": "أضف تمرينًا واحدًا على الأقل باستخدام «+ أضف إلى التدريب». يمكنك تشغيل المؤقّت من تبويب تمارين القلب دون اختيار تمرين.",
+    "planPrompt": "ابدأ كل مجموعة وأنهِها بنفسك. عند إنهاء المجموعة يبدأ مؤقّت الراحة الذي ضبطته.",
+    "needSet": "سجّل مجموعة مكتملة واحدة على الأقل.",
+    "running": "أنهِ المجموعة الجارية أو ألغها أولًا.",
+    "details": "التقنية والسلامة والعضلات",
+    "add": "+ أضف إلى التدريب",
+    "remove": "إزالة",
+    "more": "عرض المزيد من تمارين التدريب",
+    "none": "لم يُعثر على تمارين. جرّب عبارة بحث أو عامل تصفية آخر.",
+    "reset": "إعادة ضبط البحث وعوامل التصفية"
+  },
+  "fr": {
+    "title": "Arène d’entraînement",
+    "intro": "Entraîne-toi à ton rythme, sans pression.",
+    "loading": "Chargement de l’arène d’entraînement…",
+    "suspense": "Chargement de l’arène…",
+    "search": "Rechercher des exercices",
+    "placeholder": "Exercice, muscle ou matériel",
+    "start": "Démarrer la séance",
+    "active": "Séance en cours",
+    "finish": "Terminer la séance",
+    "saving": "Enregistrement de la séance…",
+    "back": "Revenir au choix des exercices",
+    "section": "Exercices de la séance",
+    "getStarted": "Ajoute au moins un exercice avec « + Ajouter à la séance ». Dans l’onglet Cardio, tu peux lancer le minuteur sans choisir d’exercice.",
+    "planPrompt": "Lance et termine chaque série toi-même. Le temps de repos choisi démarre à la fin de la série.",
+    "needSet": "Enregistre au moins une série terminée.",
+    "running": "Termine ou annule d’abord la série en cours.",
+    "details": "Technique, sécurité et muscles",
+    "add": "+ Ajouter à la séance",
+    "remove": "Retirer",
+    "more": "Afficher plus d’exercices",
+    "none": "Aucun exercice trouvé. Essaie un autre terme de recherche ou un autre filtre.",
+    "reset": "Réinitialiser la recherche et les filtres"
+  },
+  "es": {
+    "title": "Arena de entrenamiento",
+    "intro": "Entrena a tu ritmo y sin presión.",
+    "loading": "Cargando la arena de entrenamiento…",
+    "suspense": "Cargando la arena…",
+    "search": "Buscar ejercicios",
+    "placeholder": "Ejercicio, músculo o equipo",
+    "start": "Empezar el entrenamiento",
+    "active": "Entrenamiento en curso",
+    "finish": "Terminar el entrenamiento",
+    "saving": "Guardando el entrenamiento…",
+    "back": "Volver a la selección de ejercicios",
+    "section": "Ejercicios del entrenamiento",
+    "getStarted": "Añade al menos un ejercicio con «+ Añadir al entrenamiento». En la pestaña Cardio, puedes iniciar el temporizador sin elegir un ejercicio.",
+    "planPrompt": "Inicia y termina cada serie manualmente. Al terminar la serie, empieza el tiempo de descanso que hayas elegido.",
+    "needSet": "Registra al menos una serie completada.",
+    "running": "Termina o cancela primero la serie en curso.",
+    "details": "Técnica, seguridad y músculos",
+    "add": "+ Añadir al entrenamiento",
+    "remove": "Quitar",
+    "more": "Mostrar más ejercicios",
+    "none": "No se encontraron ejercicios. Prueba otro término de búsqueda u otro filtro.",
+    "reset": "Restablecer la búsqueda y los filtros"
+  },
+  "it": {
+    "title": "Arena di allenamento",
+    "intro": "Allenati al tuo ritmo, senza pressioni.",
+    "loading": "Caricamento dell’arena di allenamento…",
+    "suspense": "Caricamento dell’arena…",
+    "search": "Cerca esercizi",
+    "placeholder": "Esercizio, muscolo o attrezzatura",
+    "start": "Inizia l’allenamento",
+    "active": "Allenamento in corso",
+    "finish": "Termina l’allenamento",
+    "saving": "Salvataggio dell’allenamento…",
+    "back": "Torna alla scelta degli esercizi",
+    "section": "Esercizi dell’allenamento",
+    "getStarted": "Aggiungi almeno un esercizio con «+ Aggiungi all’allenamento». Nella scheda Cardio puoi avviare il timer senza scegliere un esercizio.",
+    "planPrompt": "Avvia e termina ogni serie manualmente. Quando termini la serie, parte il timer di recupero impostato.",
+    "needSet": "Registra almeno una serie completata.",
+    "running": "Prima termina o annulla la serie in corso.",
+    "details": "Tecnica, sicurezza e muscoli",
+    "add": "+ Aggiungi all’allenamento",
+    "remove": "Rimuovi",
+    "more": "Mostra altri esercizi",
+    "none": "Nessun esercizio trovato. Prova un altro termine di ricerca o un altro filtro.",
+    "reset": "Azzera la ricerca e i filtri"
+  },
+  "pl": {
+    "title": "Arena treningowa",
+    "intro": "Trenuj we własnym tempie, bez presji.",
+    "loading": "Wczytywanie areny treningowej…",
+    "suspense": "Wczytywanie areny…",
+    "search": "Szukaj ćwiczeń",
+    "placeholder": "Ćwiczenie, mięsień lub sprzęt",
+    "start": "Rozpocznij trening",
+    "active": "Trening w toku",
+    "finish": "Zakończ trening",
+    "saving": "Zapisywanie treningu…",
+    "back": "Wróć do wyboru ćwiczeń",
+    "section": "Ćwiczenia w treningu",
+    "getStarted": "Dodaj co najmniej jedno ćwiczenie przyciskiem „+ Dodaj do treningu”. W zakładce Cardio możesz uruchomić minutnik bez wybierania ćwiczenia.",
+    "planPrompt": "Rozpoczynaj i kończ każdą serię samodzielnie. Po zakończeniu serii ruszy ustawiony minutnik przerwy.",
+    "needSet": "Zapisz co najmniej jedną ukończoną serię.",
+    "running": "Najpierw zakończ lub anuluj bieżącą serię.",
+    "details": "Technika, bezpieczeństwo i mięśnie",
+    "add": "+ Dodaj do treningu",
+    "remove": "Usuń",
+    "more": "Pokaż więcej ćwiczeń",
+    "none": "Nie znaleziono ćwiczeń. Wypróbuj inne hasło lub filtr.",
+    "reset": "Zresetuj wyszukiwanie i filtry"
+  },
+  "uk": {
+    "title": "Тренувальна арена",
+    "intro": "Тренуйся у своєму темпі, без тиску.",
+    "loading": "Завантаження тренувальної арени…",
+    "suspense": "Завантаження арени…",
+    "search": "Пошук вправ",
+    "placeholder": "Вправа, м’яз або обладнання",
+    "start": "Почати тренування",
+    "active": "Поточне тренування",
+    "finish": "Завершити тренування",
+    "saving": "Збереження тренування…",
+    "back": "Повернутися до вибору вправ",
+    "section": "Вправи тренування",
+    "getStarted": "Додай хоча б одну вправу кнопкою «+ До тренування». На вкладці кардіо таймер можна запустити без вибору вправи.",
+    "planPrompt": "Починай і завершуй кожен підхід самостійно. Після завершення підходу почнеться вибрана перерва.",
+    "needSet": "Запиши хоча б один завершений підхід.",
+    "running": "Спочатку заверши або скасуй поточний підхід.",
+    "details": "Техніка, безпека та м’язи",
+    "add": "+ До тренування",
+    "remove": "Вилучити",
+    "more": "Показати більше вправ",
+    "none": "Вправ не знайдено. Спробуй інший пошуковий запит або фільтр.",
+    "reset": "Скинути пошук і фільтри"
   }
 } as const;
 
+const localizedCopy: Readonly<Record<HomeLanguage, Readonly<Record<keyof typeof copy.de, string>>>> = copy;
+
 export function arenaInterfaceCopy(language: string) {
-  return language === "ru" ? copy.ru : language === "en" ? copy.en : copy.de;
+  return Object.hasOwn(localizedCopy, language) ? localizedCopy[language as HomeLanguage] : localizedCopy.de;
 }
 
 export function arenaBuilderHeading(language: string, count: number) {
   if (language === "ru") return `Моя тренировка (упражнений: ${count})`;
   if (language === "en") return `My workout (${count} ${count === 1 ? "exercise" : "exercises"})`;
+  if (language === "tr") return `Antrenmanım (${count} egzersiz)`;
+  if (language === "ar") return `تدريبي (عدد التمارين: ${new Intl.NumberFormat("ar").format(count)})`;
+  if (language === "fr") return `Ma séance (${count} exercice${count > 1 ? "s" : ""})`;
+  if (language === "es") return `Mi entrenamiento (${count} ${count === 1 ? "ejercicio" : "ejercicios"})`;
+  if (language === "it") return `Il mio allenamento (${count} ${count === 1 ? "esercizio" : "esercizi"})`;
+  if (language === "pl") return `Mój trening (liczba ćwiczeń: ${count})`;
+  if (language === "uk") return `Моє тренування (кількість вправ: ${count})`;
   return `Mein Workout (${count} Übungen)`;
 }
