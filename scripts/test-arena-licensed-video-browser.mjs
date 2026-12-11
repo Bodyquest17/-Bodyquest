@@ -42,6 +42,9 @@ try {
   ["bodyweight-17","recorded","Klaus Nielsen","seitstuetz",1,432],
   ["elliptical","recorded","Anil Sharma","crosstrainer",1,432],
   ["cardio-battle-rope-alternating-waves","recorded","Julio Lopez","trainingsseil-wellen",1,432],
+  ["knee-push-up", "recorded", "Gustavo Fring", "liegestuetz-auf-knien", 1, 768],
+  ["bodyweight-08", "recorded", "Mikhail Nilov", "ausfallschritt-rueckwaerts", 1, 432],
+  ["bodyweight-09", "recorded", "Aliaksei Masiukevich", "ausfallschritt-vorwaerts", 1, 768],
   ["stationary-bike","recorded","shaand jiafitness","ergometer-locker",1],
   ["bodyweight-06","recorded","Gustavo Fring","kniebeuge-eigengewicht",2],
   ["cardio-controlled-jumping-jack","recorded","Polina Tankilevitch","hampelmann",1,432],
@@ -82,5 +85,5 @@ try {
  await page.goto(origin+"/arena?uebung=gym-04");
  assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
   assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
- console.log("Video controls, local playback, credits, inline chest press and twenty-one other exact local IDs, aspect and a no-video exercise verified at 320px.");
+ console.log("Video controls, local playback, credits, inline chest press and twenty-four other exact local IDs, aspect and a no-video exercise verified at 320px.");
 } finally {await browser.close();}
