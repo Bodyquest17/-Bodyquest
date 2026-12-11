@@ -1,6 +1,6 @@
 export type RoutinePlace = "all"|"home"|"gym"|"calisthenics";
 export type RoutineGoal = "all"|"full"|"upper"|"lower"|"core"|"cardio"|"easy";
-export type RoutineEquipment = "all"|"none"|"dumbbells"|"machines"|"cable"|"barbell";
+export type RoutineEquipment = "all"|"none"|"dumbbells"|"machines"|"cable"|"barbell"|"medicineball";
 export type RoutineDifficulty = 1|2|3|4|5;
 export type RoutineTime = "all"|"15"|"25"|"35";
 export type ArenaRoutine = {

@@ -1,14 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import {arenaWorkoutExercises as starterExercises} from "./helpers/arena-workout-test-catalog.mjs";
 import {makeArenaPlanSearchIndex,searchArenaPlans,isArenaStarterPlan} from "../lib/arenaPlanSearch.mjs";
 import {matchesArenaMuscle} from "../lib/arenaMuscles.mjs";
 import {arenaRoutines,filterArenaRoutines,routineDifficulties,routineEquipment,routineExercises,routineGoals,routinePlaces} from "../lib/arenaRoutines.mjs";
-
-// The catalog is a typed export of a JSON-compatible array.
-const raw=readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"utf8");
-const {1:entries}=raw.match(/export const starterExercises:[^=]+=(\s*\[[\s\S]*\]);\s*$/);
-const starterExercises=JSON.parse(entries);
 
 test("each strength area offers all five explicit difficulty levels",()=>{
   assert.deepEqual(routineDifficulties,{1:"Anfänger",2:"Mittel",3:"Fortgeschritten",4:"Schwer",5:"Sehr schwer"});
@@ -56,17 +51,17 @@ test("the existing templates are preserved in order",()=>{
 });
 
 test("Gym: Bauch search, torso filter and beginner filter resolve complete core routines",()=>{
-  const gym=filterArenaRoutines({place:"gym",goal:"core"});
+  const gym=filterArenaRoutines({place:"gym",goal:"core",equipment:"cable"});
   const index=makeArenaPlanSearchIndex(arenaRoutines,item=>[
     item.label,item.level,item.gear,item.description,routineGoals[item.goal],
     ...routineExercises(item,starterExercises).map(exercise=>exercise.name),
   ]);
   const searchResults=searchArenaPlans(index,"Bauch").filter(item=>item.place==="gym");
   for(const query of ["Bauchtraining","Bauchmuskeltraining","Rumpftraining","Core","Core Training","Core-Workout","Bauch Workout"]){
-    const found=searchArenaPlans(index,query).filter(item=>item.place==="gym"&&item.goal==="core");
+    const found=searchArenaPlans(index,query).filter(item=>item.place==="gym"&&item.goal==="core"&&item.equipment.includes("cable"));
     assert.deepEqual(found.map(item=>item.id),gym.map(item=>item.id),query);
   }
-  assert.deepEqual(searchArenaPlans(index,"Core Training Anfänger").filter(item=>item.place==="gym"&&item.goal==="core").map(item=>item.id),["gym-core-starter"]);
+  assert.deepEqual(searchArenaPlans(index,"Core Training Anfänger").filter(item=>item.place==="gym"&&item.goal==="core").map(item=>item.id),["gym-core-starter","gym-core-medball-start"]);
   const muscleResults=filterArenaRoutines({place:"gym"}).filter(
     item=>item.slugs.some(slug=>matchesArenaMuscle(slug,"torso")),
   );
@@ -84,7 +79,7 @@ test("Gym: Bauch search, torso filter and beginner filter resolve complete core 
 });
 
 test("fifteen additional templates span Gym, Zuhause and Calisthenics with useful search terms",()=>{
-  assert.equal(arenaRoutines.length,80);
+  assert.equal(arenaRoutines.length,82);
   const added=arenaRoutines.slice(59,74);
   for(const place of ["gym","home","calisthenics"]) assert.equal(added.filter(plan=>plan.place===place).length,5);
   const index=makeArenaPlanSearchIndex(added,plan=>[plan.label,plan.description]);
@@ -110,5 +105,21 @@ test("six new workouts fill previously empty place, goal and level combinations"
     const oldIds=new Set(arenaRoutines.slice(0,74).map(plan=>plan.id));
     assert.equal(filterArenaRoutines(filter).some(plan=>oldIds.has(plan.id)),false);
     assert.ok(routineExercises(filterArenaRoutines(filter)[0],starterExercises).length>=2);
+  }
+});
+
+test("two Gym core levels can be found with a medicine ball and no cable machine",()=>{
+  const filter={place:"gym",goal:"core",equipment:"medicineball"};
+  const choices=filterArenaRoutines(filter);
+  assert.deepEqual(choices.map(p=>[p.id,p.difficulty]),[["gym-core-medball-start",1],["gym-core-medball-stability",3]]);
+  const index=makeArenaPlanSearchIndex(choices,p=>[p.label,p.gear,p.description,routineGoals[p.goal]]);
+  for(const phrase of ["Bauchtraining","Rumpftraining","Core Training","Medizinball"]) assert.deepEqual(searchArenaPlans(index,phrase),choices,phrase);
+  assert.equal(filterArenaRoutines({...filter,maxMinutes:"15"})[0].id,choices[0].id);
+  for(const p of choices){
+    const exercises=routineExercises(p,starterExercises);
+    assert.deepEqual(exercises.map(x=>x.slug),p.slugs);
+    assert.ok(exercises.every(x=>matchesArenaMuscle(x.slug,"torso")));
+    assert.ok(exercises.some(x=>x.category==="gym"));
+    assert.ok(exercises.every(x=>!/kabel|seilzug|wurfwand/i.test(x.equipment)));
   }
 });

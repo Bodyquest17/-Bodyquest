@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {arenaWorkoutExercises as rows} from "./helpers/arena-workout-test-catalog.mjs";
 import {arenaRoutines} from "../lib/arenaRoutines.mjs";
 import {savedArenaWorkoutsKey,workoutRepGoal,validateWorkoutCopy,readWorkoutCopies,resolveWorkoutCopy} from "../lib/savedArenaWorkouts.mjs";
 
@@ -48,11 +48,9 @@ test("Gym copies accept only the curated bodyweight core exercises in addition t
   assert.equal(validateWorkoutCopy(selection([rows[3]]),spoofed),null);
 });
 
-test("all 80 current built-in strength templates can be saved, read back and loaded as-is",()=>{
-  const source=readFileSync(new URL("../lib/arenaExercises.ts",import.meta.url),"utf8");
-  const rows=JSON.parse(source.slice(source.indexOf("[\n")).trim().replace(/;$/,""));
+test("all 82 current built-in strength templates can be saved, read back and loaded as-is",()=>{
   const bySlug=new Map(rows.map(item=>[item.slug,item]));
-  assert.equal(arenaRoutines.length,80);
+  assert.equal(arenaRoutines.length,82);
   for(const item of arenaRoutines){
     const planned=validateWorkoutCopy({id:"routine-test",name:item.label,place:item.place,exercises:item.slugs.map(slug=>bySlug.get(slug))},rows);
     assert.ok(planned,item.id);
