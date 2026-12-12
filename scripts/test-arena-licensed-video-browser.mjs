@@ -24,6 +24,9 @@ try {
  });
  const page=await ctx.newPage();
  for(const [id,kind,author,filename,version=1,width=768] of [
+   ["gym-11","recorded","Goulart (wger)","schulterpresse-maschine-wger",1,640],
+   ["gym-22","recorded","Goulart (wger)","beinbeuger-sitzend-wger",1,640],
+   ["gym-23","recorded","Goulart (wger)","beinbeuger-liegend-wger",1,640],
    ["gym-02","recorded","FitnessScape","bankdruecken",2],
   ["gym-25","recorded","FitnessScape","langhantel-kniebeuge",1],
   ["calisthenics-pull-up","recorded","FitnessScape","klimmzug-obergriff",1],
