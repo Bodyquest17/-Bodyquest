@@ -24,6 +24,8 @@ try {
  });
  const page=await ctx.newPage();
  for(const [id,kind,author,filename,version=1,width=768] of [
+   ["hack-squat-sled","recorded","Goulart (wger)","hackenschmidt-kniebeuge-wger",1,640],
+   ["machine-seated-row","recorded","Goulart (wger)","rudern-maschine-wger",1,640],
    ["gym-14","recorded","Goulart (wger)","reverse-butterfly-wger",1,640],
    ["gym-19","recorded","Goulart (wger)","trizepsstrecken-ueber-kopf-wger",1,640],
    ["standing-dumbbell-shrug","recorded","Goulart (wger)","schulterheben-kurzhanteln-wger",1,640],
