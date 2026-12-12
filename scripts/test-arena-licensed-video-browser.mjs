@@ -35,6 +35,7 @@ try {
   ["bodyweight-13","recorded","심으뜸의 마이너스 라이프 (Euddeume)","glute-bridge-einbeinig-commons",1,640],
   ["bodyweight-19","recorded","심으뜸의 마이너스 라이프 (Euddeume)","bird-dog-commons",1,640],
   ["home-bent-knee-hip-extension","recorded","심으뜸의 마이너스 라이프 (Euddeume)","beinheben-vierfuessler-commons",1,640],
+  ["supine-hamstring","recorded","심으뜸의 마이너스 라이프 (Euddeume)","oberschenkelrueckseite-liegend-commons",1,640],
   ["hack-squat-sled","recorded","Goulart (wger)","hackenschmidt-kniebeuge-wger",1,640],
    ["machine-seated-row","recorded","Goulart (wger)","rudern-maschine-wger",1,640],
    ["gym-14","recorded","Goulart (wger)","reverse-butterfly-wger",1,640],
