@@ -28,6 +28,8 @@ try {
   ["gym-dumbbell-rear-foot-elevated-split-squat","recorded","Goulart (wger)","bulgarische-kniebeuge-kurzhanteln-wger",1,640],
   ["gym-17","recorded","Goulart (wger)","bizepscurls-kabel-wger",1,640],
   ["machine-biceps","recorded","Goulart (wger)","bizepscurl-maschine-wger",1,640],
+  ["gym-08","recorded","Goulart (wger)","brustgestuetztes-rudern-wger",1,640],
+  ["leg-abduction","recorded","Goulart (wger)","hueftabduktion-maschine-wger",1,640],
   ["hack-squat-sled","recorded","Goulart (wger)","hackenschmidt-kniebeuge-wger",1,640],
    ["machine-seated-row","recorded","Goulart (wger)","rudern-maschine-wger",1,640],
    ["gym-14","recorded","Goulart (wger)","reverse-butterfly-wger",1,640],
@@ -119,7 +121,7 @@ try {
  await page.waitForFunction(()=>document.querySelector('[data-arena-technique-video="gym-01"] video')?.currentTime>18.15);
  assert.equal(await press.evaluate(v=>v.videoWidth),320);
  assert.equal((await ctx.request.get(origin+"/arena-media/brustpresse-technik-v1.mp4")).status(),404);
- await page.goto(origin+"/arena?uebung=gym-08");
+ await page.goto(origin+"/arena?uebung=gym-09");
  assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
   assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
  console.log("Video controls, local playback, credits, inline chest press and all other registered clips, portrait/landscape aspect and a no-video exercise verified at 320px.");
