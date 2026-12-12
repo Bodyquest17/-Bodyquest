@@ -24,6 +24,9 @@ try {
  });
  const page=await ctx.newPage();
  for(const [id,kind,author,filename,version=1,width=768] of [
+   ["gym-14","recorded","Goulart (wger)","reverse-butterfly-wger",1,640],
+   ["gym-19","recorded","Goulart (wger)","trizepsstrecken-ueber-kopf-wger",1,640],
+   ["standing-dumbbell-shrug","recorded","Goulart (wger)","schulterheben-kurzhanteln-wger",1,640],
    ["gym-11","recorded","Goulart (wger)","schulterpresse-maschine-wger",1,640],
    ["gym-22","recorded","Goulart (wger)","beinbeuger-sitzend-wger",1,640],
    ["gym-23","recorded","Goulart (wger)","beinbeuger-liegend-wger",1,640],
@@ -110,7 +113,7 @@ try {
  await page.waitForFunction(()=>document.querySelector('[data-arena-technique-video="gym-01"] video')?.currentTime>18.15);
  assert.equal(await press.evaluate(v=>v.videoWidth),320);
  assert.equal((await ctx.request.get(origin+"/arena-media/brustpresse-technik-v1.mp4")).status(),404);
- await page.goto(origin+"/arena?uebung=gym-14");
+ await page.goto(origin+"/arena?uebung=gym-08");
  assert.equal(await page.locator("[data-arena-technique-video]").count(),0);
   assert.equal(api.every(([m,p])=>m==="GET"||m==="OPTIONS"||p.endsWith("/arena_has_access")),true);
  console.log("Video controls, local playback, credits, inline chest press and all other registered clips, portrait/landscape aspect and a no-video exercise verified at 320px.");
