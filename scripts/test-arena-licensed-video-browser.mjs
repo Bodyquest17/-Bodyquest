@@ -30,6 +30,7 @@ try {
   ["machine-biceps","recorded","Goulart (wger)","bizepscurl-maschine-wger",1,640],
   ["gym-08","recorded","Goulart (wger)","brustgestuetztes-rudern-wger",1,640],
   ["leg-abduction","recorded","Goulart (wger)","hueftabduktion-maschine-wger",1,640],
+  ["machine-hip-adduction","recorded","심으뜸의 마이너스 라이프 (Euddeume)","hueftadduktion-maschine-commons",1,640],
   ["hack-squat-sled","recorded","Goulart (wger)","hackenschmidt-kniebeuge-wger",1,640],
    ["machine-seated-row","recorded","Goulart (wger)","rudern-maschine-wger",1,640],
    ["gym-14","recorded","Goulart (wger)","reverse-butterfly-wger",1,640],
