@@ -94,3 +94,7 @@ remains separately labelled as such.
 ### Schmetterlingssitz
 
 - `recovery-seated-butterfly`: [Pavel Danilyuk, Pexels 4367540](https://www.pexels.com/video/a-man-doing-leg-stretches-4367540/), [Pexels-Lizenz](https://www.pexels.com/license/). 0,20–5,00 s zeigen die Halteposition (Fußsohlen zusammen, Knie seitlich ohne Druck); vor dem Lösen geschnitten. Ausschnitt enger gefasst, Schatten aufgehellt, ohne Ton als H.264 (640 × 480), mit WebP-Standbild.
+
+### Schattenboxen ohne Sprung oder Kontakt
+
+- `cardio-shadowboxing-no-contact`: [RDNE Stock project, Pexels 8402082](https://www.pexels.com/video/a-man-shadow-boxing-outside-a-building-8402082/), [Pexels-Lizenz](https://www.pexels.com/license/). 5,55–9,35 s: freie gerade Schläge mit sichtbarem Stand ohne Sprünge oder Kontakt. Der Clip endet vor dem späteren Tritt. Ausschnitt enger gefasst, Schatten aufgehellt, ohne Ton als H.264, mit WebP-Standbild.

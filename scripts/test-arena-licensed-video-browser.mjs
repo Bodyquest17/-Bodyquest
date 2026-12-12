@@ -42,6 +42,7 @@ try {
   ["recovery-seated-hamstring-hinge","recorded","Pressmaster","oberschenkelrueckseite-stuhl-pexels",1,640],
   ["standing-band-pull-apart","recorded","Pavel Danilyuk","band-pull-apart-brusthoehe-pexels",1,640],
   ["single-suitcase-carry","recorded","Taco Fleur","einarmiges-koffertragen-fleur-commons",1,640],
+  ["cardio-shadowboxing-no-contact","recorded","RDNE Stock project","schattenboxen-pexels",1,640],
   ["recovery-seated-butterfly","recorded","Pavel Danilyuk","schmetterlingssitz-pexels",1,640],
   ["bodyweight-11","recorded","Pavel Danilyuk","split-squat-pexels",1,360],
   ["recovery-shoulder-roll","recorded","Pavel Danilyuk","schultern-kreisen-pexels",1,360],
