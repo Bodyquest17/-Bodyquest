@@ -42,6 +42,7 @@ try {
   ["recovery-seated-hamstring-hinge","recorded","Pressmaster","oberschenkelrueckseite-stuhl-pexels",1,640],
   ["standing-band-pull-apart","recorded","Pavel Danilyuk","band-pull-apart-brusthoehe-pexels",1,640],
   ["single-suitcase-carry","recorded","Taco Fleur","einarmiges-koffertragen-fleur-commons",1,640],
+  ["bodyweight-25","recorded","심으뜸의 마이너스 라이프 (Euddeume)","superman-halten-commons",1,640],
   ["half-kneeling-hip-flexor","recorded","심으뜸의 마이너스 라이프 (Euddeume)","hueftbeuger-halbkniestand-commons",1,640],
   ["recovery-child-pose-reach","recorded","심으뜸의 마이너스 라이프 (Euddeume)","ruecken-fersensitz-commons",1,640],
   ["gym-kneeling-ab-wheel-rollout","recorded","MART PRODUCTION","bauchroller-kniestand-pexels",1,640],
