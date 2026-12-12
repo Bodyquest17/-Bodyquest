@@ -24,7 +24,11 @@ try {
  });
  const page=await ctx.newPage();
  for(const [id,kind,author,filename,version=1,width=768] of [
-   ["hack-squat-sled","recorded","Goulart (wger)","hackenschmidt-kniebeuge-wger",1,640],
+   ["gym-lying-ez-triceps-extension","recorded","Goulart (wger)","trizepsstrecken-sz-stange-wger",1,640],
+  ["gym-dumbbell-rear-foot-elevated-split-squat","recorded","Goulart (wger)","bulgarische-kniebeuge-kurzhanteln-wger",1,640],
+  ["gym-17","recorded","Goulart (wger)","bizepscurls-kabel-wger",1,640],
+  ["machine-biceps","recorded","Goulart (wger)","bizepscurl-maschine-wger",1,640],
+  ["hack-squat-sled","recorded","Goulart (wger)","hackenschmidt-kniebeuge-wger",1,640],
    ["machine-seated-row","recorded","Goulart (wger)","rudern-maschine-wger",1,640],
    ["gym-14","recorded","Goulart (wger)","reverse-butterfly-wger",1,640],
    ["gym-19","recorded","Goulart (wger)","trizepsstrecken-ueber-kopf-wger",1,640],
