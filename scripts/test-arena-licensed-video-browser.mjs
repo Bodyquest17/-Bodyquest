@@ -38,6 +38,8 @@ try {
   ["bodyweight-01","recorded","Ketut Subiyanto","wandliegestuetze-pexels",1,640],
   ["gym-26","recorded","Goulart (wger)","rumaenisches-kreuzheben-wger",1,640],
   ["gym-dumbbell-pullover","recorded","Goulart (wger)","kurzhantel-ueberzug-wger",1,640],
+  ["quad-stretch-standing","recorded","Ketut Subiyanto","vorderer-oberschenkel-wand-pexels",1,640],
+  ["recovery-seated-hamstring-hinge","recorded","Pressmaster","oberschenkelrueckseite-stuhl-pexels",1,640],
   ["gym-standing-barbell-curl","recorded","Pavel Danilyuk","langhantel-bizepscurl-pexels",1,640],
   ["cardio-step-jack-no-jump","recorded","심으뜸의 마이너스 라이프 (Euddeume)","step-jack-ohne-sprung-commons",1,640],
   ["recovery-roller-front-thigh","recorded","심으뜸의 마이너스 라이프 (Euddeume)","oberschenkelvorderseite-rolle-commons",1,640],
