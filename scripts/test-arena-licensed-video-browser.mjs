@@ -35,6 +35,7 @@ try {
   ["bodyweight-13","recorded","심으뜸의 마이너스 라이프 (Euddeume)","glute-bridge-einbeinig-commons",1,640],
   ["bodyweight-19","recorded","심으뜸의 마이너스 라이프 (Euddeume)","bird-dog-commons",1,640],
   ["home-bent-knee-hip-extension","recorded","심으뜸의 마이너스 라이프 (Euddeume)","beinheben-vierfuessler-commons",1,640],
+  ["gym-standing-barbell-curl","recorded","Pavel Danilyuk","langhantel-bizepscurl-pexels",1,640],
   ["cardio-step-jack-no-jump","recorded","심으뜸의 마이너스 라이프 (Euddeume)","step-jack-ohne-sprung-commons",1,640],
   ["recovery-roller-front-thigh","recorded","심으뜸의 마이너스 라이프 (Euddeume)","oberschenkelvorderseite-rolle-commons",1,640],
   ["recovery-roller-glutes","recorded","심으뜸의 마이너스 라이프 (Euddeume)","gesaess-rolle-commons",1,640],
