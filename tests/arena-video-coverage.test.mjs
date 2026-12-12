@@ -43,6 +43,6 @@ test("Arena video inventory counts only unique, mapped and playable real recordi
    }else assert.equal(id.text,"gym-01","Only the CDC clip uses the dedicated attribution notice");
   }
  }
- assert(recordedIds.size>=77,"Do not accidentally remove an existing recording");
+ assert(recordedIds.size>=78,"Do not accidentally remove an existing recording");
  t.diagnostic(`${recordedIds.size} real recordings / ${known.size} unique exercises; ${known.size-recordedIds.size} still need a real recording; ${usedIds.size-recordedIds.size} separately identified AI demonstrations.`);
 });
