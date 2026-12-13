@@ -98,3 +98,7 @@ remains separately labelled as such.
 ### Schattenboxen ohne Sprung oder Kontakt
 
 - `cardio-shadowboxing-no-contact`: [RDNE Stock project, Pexels 8402082](https://www.pexels.com/video/a-man-shadow-boxing-outside-a-building-8402082/), [Pexels-Lizenz](https://www.pexels.com/license/). 5,55–9,35 s: freie gerade Schläge mit sichtbarem Stand ohne Sprünge oder Kontakt. Der Clip endet vor dem späteren Tritt. Ausschnitt enger gefasst, Schatten aufgehellt, ohne Ton als H.264, mit WebP-Standbild.
+
+### Tanzen ohne Sprünge
+
+- `dance-no-jumps`: [Kampus Production, Pexels 8955994](https://www.pexels.com/video/women-dancing-together-8955994/), [Pexels-Lizenz](https://www.pexels.com/license/). Der Ausschnitt 3,90–7,50 s zeigt kleine seitliche Schritte und rhythmische Gewichtsverlagerung ohne Sprung oder schnelle Drehung. Kopf und Schuhe der vorderen Gruppe sind zu sehen. Engerer Ausschnitt, ohne Ton als H.264, mit WebP-Standbild.

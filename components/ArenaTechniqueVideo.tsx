@@ -14,6 +14,16 @@ const clips: ReadonlyMap<string,Clip> = new Map([
   ["recovery-seated-hamstring-hinge",{kind:"recorded",src:"/arena-media/oberschenkelrueckseite-stuhl-pexels-technik-v1.mp4",poster:"/arena-media/oberschenkelrueckseite-stuhl-pexels-technik-v1.webp",name:"Oberschenkelrückseite im Sitzen dehnen",notes:{de:"Setz dich auf einen stabilen Stuhl. Stell eine Ferse auf, lass das andere Bein gebeugt und neig dich mit langem Rücken leicht aus der Hüfte nach vorn. Du musst den Fuß nicht berühren. Richte dich langsam wieder auf.",en:"Sit on a stable chair. Rest one heel down, keep the other knee bent, and hinge forward slightly from the hips. You do not need to touch your foot. Slowly sit upright again."},author:"Pressmaster",source:"https://www.pexels.com/video/an-instructor-showing-elderly-some-exercise-steps-while-sitting-down-3196290/",license:"Pexels",licenseUrl:"https://www.pexels.com/license/"}],
   ["standing-band-pull-apart",{kind:"recorded",src:"/arena-media/band-pull-apart-brusthoehe-pexels-technik-v1.mp4",poster:"/arena-media/band-pull-apart-brusthoehe-pexels-technik-v1.webp",name:"Trainingsband auf Brusthöhe auseinanderziehen",notes:{de:"Halte ein leichtes Band mit beiden Händen vor der Brust. Zieh die Hände ruhig nach außen, ohne die Schultern hochzuziehen. Führ sie kontrolliert zurück.",en:"Hold a light resistance band in front of your chest with both hands. Pull your hands apart without shrugging. Bring them back together under control."},author:"Pavel Danilyuk",source:"https://www.pexels.com/video/a-man-holding-a-resistance-band-6326761/",license:"Pexels",licenseUrl:"https://www.pexels.com/license/"}],
   ["single-suitcase-carry",{kind:"recorded",src:"/arena-media/einarmiges-koffertragen-fleur-commons-technik-v1.mp4",poster:"/arena-media/einarmiges-koffertragen-fleur-commons-technik-v1.webp",name:"Einarmiges Koffertragen",notes:{de:"Trag die Kettlebell nah am Bein und geh mit kurzen, ruhigen Schritten. Bleib aufrecht, ohne dich zur Seite ziehen zu lassen. Stell das Gewicht sicher ab, bevor du wechselst.",en:"Keep one kettlebell close to your side and take short, controlled steps. Stay upright without leaning to one side. Set the bell down securely before switching."},author:"Taco Fleur",source:"https://commons.wikimedia.org/wiki/File:Kettlebell_Farmer_Walks.webm",license:"CC BY-SA 4.0",licenseUrl:"https://creativecommons.org/licenses/by-sa/4.0/"}],
+  ["dance-no-jumps",{
+    kind:"recorded",src:"/arena-media/tanzen-ohne-spruenge-pexels-technik-v1.mp4",poster:"/arena-media/tanzen-ohne-spruenge-pexels-technik-v1.webp",
+    name:"Tanzen ohne Sprünge",
+    notes:{
+      de:"Mach kleine Schritte zur Seite und verlagere dein Gewicht im Takt. Lass die Arme locker mitgehen und behalte immer mindestens einen Fuß am Boden.",
+      en:"Take small side steps and shift your weight in rhythm. Let your arms move loosely and keep at least one foot on the floor.",
+    },
+    author:"Kampus Production",source:"https://www.pexels.com/video/women-dancing-together-8955994/",
+    license:"Pexels",licenseUrl:"https://www.pexels.com/license/",
+  }],
   ["cardio-shadowboxing-no-contact",{
     kind:"recorded",src:"/arena-media/schattenboxen-pexels-technik-v1.mp4",poster:"/arena-media/schattenboxen-pexels-technik-v1.webp",
     name:"Schattenboxen ohne Sprung oder Kontakt",
