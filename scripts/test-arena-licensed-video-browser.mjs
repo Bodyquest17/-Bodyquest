@@ -42,6 +42,7 @@ try {
   ["recovery-seated-hamstring-hinge","recorded","Pressmaster","oberschenkelrueckseite-stuhl-pexels",1,640],
   ["standing-band-pull-apart","recorded","Pavel Danilyuk","band-pull-apart-brusthoehe-pexels",1,640],
   ["single-suitcase-carry","recorded","Taco Fleur","einarmiges-koffertragen-fleur-commons",1,640],
+  ["gym-two-kettlebell-front-squat","recorded","Taco Fleur","frontkniebeuge-zwei-kettlebells-fleur-commons",1,480],
   ["home-band-hip-hinge","recorded","Antoni Shkraba","hueftbeuge-trainingsband-pexels",1,360],
   ["wall-calf","recorded","Ketut Subiyanto","wadendehnung-wand-pexels",1,640],
   ["easy-walk","recorded","Msrmesa","zuegiges-gehen-commons",1,640],

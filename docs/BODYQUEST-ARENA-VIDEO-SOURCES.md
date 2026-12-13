@@ -114,3 +114,7 @@ remains separately labelled as such.
 ### Hüftbeuge mit Trainingsband
 
 - `home-band-hip-hinge`: [Antoni Shkraba, Pexels 5149322](https://www.pexels.com/video/a-woman-using-elastic-rubber-in-exercising-5149322/), [Pexels-Lizenz](https://www.pexels.com/license/). Der Ausschnitt 0,12–6,62 s zeigt kontrolliertes Abbeugen aus der Hüfte mit langen Armen und Band unter beiden Schuhen. Originalformat, stumm, H.264 und WebP-Standbild.
+
+### Frontkniebeuge mit zwei Kettlebells
+
+- `gym-two-kettlebell-front-squat`: [Taco Fleur, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kettlebell_racked_squat.webm), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Ausschnitt 1,15–4,85 s: zwei Kugelhanteln, Rack an beiden Schultern und eine vollständige Wiederholung; zweite Kugel seitlich teilweise verdeckt, Füße und Körper sichtbar. Beschnitten, gekürzt, ohne Ton als H.264 und separates WebP-Standbild. Beide abgeleiteten Dateien ebenfalls CC BY-SA 4.0.
