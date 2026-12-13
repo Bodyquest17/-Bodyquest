@@ -118,3 +118,7 @@ remains separately labelled as such.
 ### Frontkniebeuge mit zwei Kettlebells
 
 - `gym-two-kettlebell-front-squat`: [Taco Fleur, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kettlebell_racked_squat.webm), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Ausschnitt 1,15–4,85 s: zwei Kugelhanteln, Rack an beiden Schultern und eine vollständige Wiederholung; zweite Kugel seitlich teilweise verdeckt, Füße und Körper sichtbar. Beschnitten, gekürzt, ohne Ton als H.264 und separates WebP-Standbild. Beide abgeleiteten Dateien ebenfalls CC BY-SA 4.0.
+
+### Kniebeugen mit Pause
+
+- `bodyweight-07`: [Bodyweight Squats.gif](https://commons.wikimedia.org/wiki/File:Bodyweight_Squats.gif) by Danielflefil (own recorded work), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Full-body unweighted squat with a brief visible hold at the bottom, one complete rep. Converted the original GIF to muted H.264 and created a WebP poster, without framing or speed changes; both adaptations remain under CC BY-SA 4.0.

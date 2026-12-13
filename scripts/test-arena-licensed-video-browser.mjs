@@ -24,6 +24,7 @@ try {
  });
  const page=await ctx.newPage();
  for(const [id,kind,author,filename,version=1,width=768] of [
+  ["bodyweight-07","recorded","Danielflefil","kniebeugen-mit-pause-flefil-commons",1,640],
    ["gym-lying-ez-triceps-extension","recorded","Goulart (wger)","trizepsstrecken-sz-stange-wger",1,640],
   ["gym-dumbbell-rear-foot-elevated-split-squat","recorded","Goulart (wger)","bulgarische-kniebeuge-kurzhanteln-wger",1,640],
   ["gym-17","recorded","Goulart (wger)","bizepscurls-kabel-wger",1,640],
