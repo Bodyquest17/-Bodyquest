@@ -106,3 +106,7 @@ remains separately labelled as such.
 ### Zügiges Gehen
 
 - `easy-walk`: [Fit walking, eigenes Werk von Msrmesa](https://commons.wikimedia.org/wiki/File:Fit_walking.webmhd.webm), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). 38,30–43,30 s: zügiges gleichmäßiges Gehen auf ebenem Weg in der Seitenansicht. Anderer Abschnitt als beim Ausgehen (95,10–99,22 s); Originaltempo unverändert. Zugeschnitten, stumm, H.264 und WebP-Standbild, beide Bearbeitungen unter derselben Lizenz.
+
+### Wadendehnung an der Wand
+
+- `wall-calf`: [Ketut Subiyanto, Pexels 4858889](https://www.pexels.com/video/couple-doing-exercise-together-4858889/), [Pexels-Lizenz](https://www.pexels.com/license/). Der Ausschnitt 0,60–5,25 s zeigt die Wandstütze und die statische Dehnung mit langem hinterem Bein und sichtbarer Ferse. Nicht die Variante mit gebeugtem hinterem Knie. Gekürzt und skaliert, ohne Ton als H.264, mit WebP-Standbild.

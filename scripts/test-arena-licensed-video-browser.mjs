@@ -42,6 +42,7 @@ try {
   ["recovery-seated-hamstring-hinge","recorded","Pressmaster","oberschenkelrueckseite-stuhl-pexels",1,640],
   ["standing-band-pull-apart","recorded","Pavel Danilyuk","band-pull-apart-brusthoehe-pexels",1,640],
   ["single-suitcase-carry","recorded","Taco Fleur","einarmiges-koffertragen-fleur-commons",1,640],
+  ["wall-calf","recorded","Ketut Subiyanto","wadendehnung-wand-pexels",1,640],
   ["easy-walk","recorded","Msrmesa","zuegiges-gehen-commons",1,640],
   ["dance-no-jumps","recorded","Kampus Production","tanzen-ohne-spruenge-pexels",1,640],
   ["cardio-shadowboxing-no-contact","recorded","RDNE Stock project","schattenboxen-pexels",1,640],
