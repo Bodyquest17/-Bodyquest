@@ -102,3 +102,7 @@ remains separately labelled as such.
 ### Tanzen ohne Sprünge
 
 - `dance-no-jumps`: [Kampus Production, Pexels 8955994](https://www.pexels.com/video/women-dancing-together-8955994/), [Pexels-Lizenz](https://www.pexels.com/license/). Der Ausschnitt 3,90–7,50 s zeigt kleine seitliche Schritte und rhythmische Gewichtsverlagerung ohne Sprung oder schnelle Drehung. Kopf und Schuhe der vorderen Gruppe sind zu sehen. Engerer Ausschnitt, ohne Ton als H.264, mit WebP-Standbild.
+
+### Zügiges Gehen
+
+- `easy-walk`: [Fit walking, eigenes Werk von Msrmesa](https://commons.wikimedia.org/wiki/File:Fit_walking.webmhd.webm), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). 38,30–43,30 s: zügiges gleichmäßiges Gehen auf ebenem Weg in der Seitenansicht. Anderer Abschnitt als beim Ausgehen (95,10–99,22 s); Originaltempo unverändert. Zugeschnitten, stumm, H.264 und WebP-Standbild, beide Bearbeitungen unter derselben Lizenz.
