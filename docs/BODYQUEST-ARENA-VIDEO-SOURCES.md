@@ -110,3 +110,7 @@ remains separately labelled as such.
 ### Wadendehnung an der Wand
 
 - `wall-calf`: [Ketut Subiyanto, Pexels 4858889](https://www.pexels.com/video/couple-doing-exercise-together-4858889/), [Pexels-Lizenz](https://www.pexels.com/license/). Der Ausschnitt 0,60–5,25 s zeigt die Wandstütze und die statische Dehnung mit langem hinterem Bein und sichtbarer Ferse. Nicht die Variante mit gebeugtem hinterem Knie. Gekürzt und skaliert, ohne Ton als H.264, mit WebP-Standbild.
+
+### Hüftbeuge mit Trainingsband
+
+- `home-band-hip-hinge`: [Antoni Shkraba, Pexels 5149322](https://www.pexels.com/video/a-woman-using-elastic-rubber-in-exercising-5149322/), [Pexels-Lizenz](https://www.pexels.com/license/). Der Ausschnitt 0,12–6,62 s zeigt kontrolliertes Abbeugen aus der Hüfte mit langen Armen und Band unter beiden Schuhen. Originalformat, stumm, H.264 und WebP-Standbild.
