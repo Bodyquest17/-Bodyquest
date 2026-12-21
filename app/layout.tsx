@@ -7,6 +7,8 @@ const body = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], variabl
 const display = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-display" });
 
 export const metadata: Metadata = {
+  // Pages must opt in explicitly; member, admin and auth UI stay out of search.
+  robots: { index: false, follow: false },
   title: { default: `BODY QUEST | ${BODYQUEST_MISSION}`, template: "%s · BODY QUEST" },
   description: `Tägliche Fitness-Quests, XP und Challenges. ${BODYQUEST_MOTTO}`,
   applicationName: "BODY QUEST",
