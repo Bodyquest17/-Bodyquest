@@ -32,16 +32,17 @@ export function BodyQuestHome() {
 
   useEffect(() => {
     let active = true;
+    let revealed = false;
     const stop = startHomeBoot(async () => {
       const { data, error } = await getSupabase().auth.getSession();
       const signedIn = !error && Boolean(data.session);
       // Public visitors get the real landing page immediately. Show the
       // transition only for an existing session without changing auth.
-      if (active && signedIn) setChecking(true);
+      if (active && signedIn && !revealed) setChecking(true);
       return signedIn;
     }, {
       onProgress: setProgress,
-      onReveal: () => setChecking(false),
+      onReveal: () => { revealed = true; setChecking(false); },
       onDashboard: () => { beginDashboardHandoff(); router.replace("/dashboard"); },
     }, window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     return () => { active = false; stop(); };
